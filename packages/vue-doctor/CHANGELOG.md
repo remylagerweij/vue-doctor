@@ -1,5 +1,14 @@
 # @remylagerweij/vue-doctor
 
+## 2.2.0
+
+### Minor Changes
+
+- 15eb8b0: `vue-doctor agents install` can now install hooks, both opt-in. `--hooks` adds an end-of-turn hook for Claude Code (`Stop` in `.claude/settings.json`) and Cursor (`stop` in `.cursor/hooks.json`) that scans the files the agent changed and hands new findings back to it. It reports a given set of findings once per session and never loops, is fast (changed files only, no dead-code analysis, no network from the scan), and fails open. `--pre-commit` adds an advisory git pre-commit hook that prints findings and never fails the commit; it is only written when no pre-commit hook exists, and husky, lefthook and simple-git-hooks projects get a snippet to add instead. Settings are merged without touching other keys, re-runs change nothing, and `--remove` with the same flags takes the hooks out again. New options: `--hooks`, `--pre-commit`, `--runner <command>`, `-y, --yes`.
+- 461856b: Add `--diff-lines` (config: `diffLines`) to report only the findings a change introduces. It implies `--diff` and keeps findings whose line was added or modified versus the same merge base (a zero-context `git diff` of the working tree); new and untracked files count as fully changed, renames follow the new path, and a finding without a line is kept when its file changed. A diff scan analyses changed source files only, so dead code (knip) and findings on non-source files such as `.env`, lockfiles or `package.json` (including the dependency audit) never appear in it. The config key applies to the scan command's `--diff` mode, not to `ci run`. Findings off the changed lines are dropped before the baseline, score and gate, so the text report, JSON report and exit code agree; the JSON report marks the scope with `changedLinesOnly` and counts what was left out in `outsideChangedLines`.
+- 87e4e91: Add `--no-inline-disables` (API: `diagnose(dir, { inlineDisables: false })`, MCP `scan`: `ignore_inline_disables`) for audits: `vue-doctor-disable` comments are ignored, so every finding is reported and counts toward score and gates. The report gains an optional `inlineDisables` field with the number of findings the comments would have hidden. Config `ignore` entries and baselines still apply.
+- 541533a: The `@remylagerweij/vue-doctor/eslint-plugin` export now ships `configs.recommended` and `configs.nuxt` rule sets, usable from `oxlint.config.ts` and ESLint flat configs. New guides cover editor integration (Oxlint and ESLint) and pre-commit hooks.
+
 ## 2.1.2
 
 ### Patch Changes
