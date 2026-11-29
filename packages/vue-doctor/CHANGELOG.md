@@ -9,6 +9,10 @@
 - 87e4e91: Add `--no-inline-disables` (API: `diagnose(dir, { inlineDisables: false })`, MCP `scan`: `ignore_inline_disables`) for audits: `vue-doctor-disable` comments are ignored, so every finding is reported and counts toward score and gates. The report gains an optional `inlineDisables` field with the number of findings the comments would have hidden. Config `ignore` entries and baselines still apply.
 - 541533a: The `@remylagerweij/vue-doctor/eslint-plugin` export now ships `configs.recommended` and `configs.nuxt` rule sets, usable from `oxlint.config.ts` and ESLint flat configs. New guides cover editor integration (Oxlint and ESLint) and pre-commit hooks.
 
+### Patch Changes
+
+- Update runtime dependencies: eslint 10.16, @typescript-eslint/parser 8.74 and knip 6.49.
+
 ## 2.1.2
 
 ### Patch Changes
