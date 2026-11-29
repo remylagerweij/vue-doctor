@@ -211,6 +211,7 @@ const analyzeProject = async (
     config: options.config,
     baseline: options.baseline,
     offline: options.offline,
+    inlineDisables: options.inlineDisables,
     audit: options.audit,
     cache: options.cache,
     ...hooks,
@@ -266,6 +267,14 @@ const renderOutcome = async (outcome: ScanOutcome, options: ScanOptions): Promis
   if (result.outsideChangedLines) {
     const noun = result.outsideChangedLines === 1 ? "finding" : "findings";
     logger.log(`  ${pc.dim(`${result.outsideChangedLines} ${noun} outside the changed lines not reported (--diff-lines)`)}`);
+    logger.break();
+  }
+
+  if (result.unsuppressed) {
+    const { count } = result.unsuppressed;
+    logger.log(
+      `  ${pc.dim(`Audit mode: vue-doctor-disable comments ignored, ${count} ${count === 1 ? "finding" : "findings"} reported that they would have hidden`)}`,
+    );
     logger.break();
   }
 
