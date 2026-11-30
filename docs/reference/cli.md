@@ -18,7 +18,7 @@ npx @remylagerweij/vue-doctor@latest [directory] [options]
 | `vue-doctor init [directory]` | Interactive wizard to set up configuration and CI |
 | `vue-doctor rules` | List all registered diagnostic rules and severities |
 | `vue-doctor explain <ruleId>` | View full rule documentation and agent guidance |
-| `vue-doctor agents install` | Install AI agent instructions (Claude, Cursor, Copilot, etc.) |
+| `vue-doctor agents install` | Install AI agent instructions (Claude, Cursor, Copilot, etc.); `--hooks` adds end-of-turn hooks, `--pre-commit` an advisory git hook |
 | `vue-doctor mcp` | Launch Model Context Protocol (MCP) server over stdio |
 
 ---
@@ -30,6 +30,7 @@ npx @remylagerweij/vue-doctor@latest [directory] [options]
 - `--score`: Print only the numeric health score (0–100) and exit.
 - `--output <file>`: Write formatted output to file instead of stdout.
 - `--diff [branch]`: Only scan files changed compared to git base branch or working tree.
+- `--diff-lines`: Implies `--diff`; only report findings on added or modified lines (a finding without a line is kept when its file changed; dead code and non-source files are never part of a diff scan). The score and gate cover only those findings.
 - `--fix`: Fix the reported findings of fixable rules with deterministic codemods, then scan the fixed code (see [Fixing findings](/guide/cli-usage#fixing-findings)).
 - `--dry-run`: With `--fix`, print the fixes as a unified diff on stdout instead of writing them, and skip the scan.
 - `--fail-on <severity>`: Gate threshold (`none`, `error`, `warning`). Default: `none`.
@@ -39,6 +40,7 @@ npx @remylagerweij/vue-doctor@latest [directory] [options]
 - `--baseline <file>`: Path to baseline file to suppress known issues.
 - `--audit`: Enable OSV.dev dependency vulnerability checks.
 - `--offline`: Guarantee zero network calls.
+- `--no-inline-disables`: Audit mode: ignore `vue-doctor-disable` comments so every finding is reported.
 - `--no-lint`: Skip AST and template lint checks.
 - `--no-dead-code`: Skip Knip dead code analysis.
 - `--no-cache`: Disable content-hash cache in `node_modules/.cache/vue-doctor`.
