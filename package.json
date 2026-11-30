@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "knip": "^6.46.0",
     "oxlint": "1.86.0",
     "typescript": "^7.0.2",
