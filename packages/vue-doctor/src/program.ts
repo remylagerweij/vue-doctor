@@ -4,7 +4,7 @@ import { Command, CommanderError, InvalidArgumentError, Option } from "commander
 import { registerBaselineCommand } from "./commands/baseline.js";
 import { registerCiCommand } from "./commands/ci.js";
 import { registerInitCommand } from "./commands/init.js";
-import { registerRulesCommand, registerExplainCommand } from "./commands/rules.js";
+import { registerRulesCommand } from "./commands/rules.js";
 import { registerAgentsCommand } from "./commands/agents.js";
 import { registerMcpCommand } from "./commands/mcp.js";
 import { loadConfig } from "./config/load-config.js";
@@ -132,6 +132,7 @@ export const createProgram = (): Command => {
     .option("--baseline <file>", "Treat findings in this baseline file as known (status: baseline); see `vue-doctor baseline`")
     .option("--fix", "Fix the reported findings of fixable rules with deterministic codemods, then scan the fixed code", false)
     .option("--dry-run", "With --fix: print the fixes as a unified diff instead of writing them (no scan)", false)
+    .option("-w, --watch", "Watch for file changes and re-scan incrementally", false)
     .action(async (directoryArg: string, options: Record<string, any>) => {
       try {
         if (options.quiet && options.debug) {
@@ -168,6 +169,14 @@ export const createProgram = (): Command => {
 
         if (options.fix && isFromCli("lint") && options.lint === false) {
           throw new InvalidArgumentError("--fix cannot be combined with --no-lint: fixes are applied to lint findings.");
+        }
+        if (options.watch) {
+          if (options.fix || options.dryRun) {
+            throw new InvalidArgumentError("--watch cannot be combined with --fix or --dry-run.");
+          }
+          if (options.output || format !== "text") {
+            throw new InvalidArgumentError("--watch only supports text output without --output.");
+          }
         }
 
         // Prepared one after another (config, diff), then scanned together so knip runs once per monorepo.
@@ -239,6 +248,29 @@ export const createProgram = (): Command => {
             process.exitCode = EXIT_CODES.ok;
             return;
           }
+        }
+
+        if (options.watch) {
+          const target = prepared[0] ?? { directory: resolvedDirectory, config: null, includePaths: [] };
+          if (prepared.length > 1) {
+            logger.warn(
+              `--watch monitors one project at a time; watching ${path.basename(target.directory)}. Use --project to pick another.`,
+            );
+          }
+          const { watchProject } = await import("./commands/watch.js");
+          await watchProject(target.directory, {
+            lint: isFromCli("lint") ? options.lint : undefined,
+            deadCode: isFromCli("deadCode") ? options.deadCode : undefined,
+            cache: isFromCli("cache") ? options.cache : undefined,
+            offline: options.offline,
+            inlineDisables: isFromCli("inlineDisables") ? options.inlineDisables : undefined,
+            audit: isFromCli("audit") ? options.audit : undefined,
+            force: options.force ?? false,
+            config: target.config,
+            baseline: options.baseline === undefined ? undefined : path.resolve(options.baseline),
+          });
+          process.exitCode = EXIT_CODES.ok;
+          return;
         }
 
         const scans: Array<ProjectScan & { config: VueDoctorConfig | null }> = [];
@@ -320,7 +352,14 @@ export const createProgram = (): Command => {
   registerCiCommand(program);
   registerInitCommand(program);
   registerRulesCommand(program);
-  registerExplainCommand(program);
+  program
+    .command("explain <rule>")
+    .description("Show documentation, explanation, and agent guidance for a rule")
+    .option("--json", "Output explanation as JSON", false)
+    .action(async (rule: string, options: { json?: boolean }) => {
+      const { runExplainCommand } = await import("./commands/explain.js");
+      runExplainCommand(rule, options);
+    });
   registerAgentsCommand(program);
   registerMcpCommand(program);
 

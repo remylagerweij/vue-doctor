@@ -30,6 +30,7 @@ export default defineConfig({
         // `knip-worker.ts` runs only as a spawned child (its protocol is tested via run-knip.test.ts).
         "src/cli.ts",
         "src/utils/knip-worker.ts",
+        "src/utils/eslint-worker.ts",
       ],
       reporter: ["text-summary", "lcov", "json-summary"],
       // CI fails when coverage of src/ drops below these. Measured at the time of writing:
