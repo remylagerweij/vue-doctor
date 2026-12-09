@@ -37,6 +37,7 @@ export default defineConfig({
       { text: "Guide", link: "/guide/getting-started" },
       { text: "Rules", link: "/rules/" },
       { text: "Reference", link: "/reference/cli" },
+      { text: "Contributing", link: "/contributing/false-positive-policy" },
     ],
     sidebar: {
       "/guide/": [
@@ -45,6 +46,9 @@ export default defineConfig({
           items: [
             { text: "Getting started", link: "/guide/getting-started" },
             { text: "CLI usage", link: "/guide/cli-usage" },
+            { text: "Editor integration", link: "/guide/editor" },
+            { text: "Plugin rule lists", link: "/guide/oxlint-rules" },
+            { text: "Pre-commit", link: "/guide/pre-commit" },
             { text: "Continuous integration", link: "/guide/ci" },
             { text: "Secure fork PRs", link: "/guide/fork-prs" },
             { text: "Baselines & adoption", link: "/guide/baseline" },
@@ -580,6 +584,15 @@ export default defineConfig({
             { text: "CLI", link: "/reference/cli" },
             { text: "Configuration", link: "/reference/config" },
             { text: "Report format", link: "/reference/report" },
+          ],
+        },
+      ],
+      "/contributing/": [
+        {
+          text: "Contributing",
+          items: [
+            { text: "False-positive policy", link: "/contributing/false-positive-policy" },
+            { text: "Rule retirements", link: "/contributing/rule-retirements" },
           ],
         },
       ],

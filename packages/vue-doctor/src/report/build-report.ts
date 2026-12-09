@@ -184,7 +184,13 @@ const buildProject = ({ directory, result }: ProjectResult, options: BuildReport
     typescript: result.project.hasTypeScript,
     sourceFiles: result.project.sourceFileCount,
     scope: result.isDiffMode
-      ? { mode: "changed", files: result.includePaths.length }
+      ? {
+          mode: "changed",
+          files: result.includePaths.length,
+          ...(result.outsideChangedLines === undefined
+            ? {}
+            : { changedLinesOnly: true, outsideChangedLines: result.outsideChangedLines }),
+        }
       : { mode: "full" },
     score: {
       value: result.score,
@@ -206,6 +212,9 @@ const buildProject = ({ directory, result }: ProjectResult, options: BuildReport
     // Timings differ on every run, so they go together with the timestamp.
     ...(options.generatedAt ? { timings: result.timings } : {}),
     suppressed: { count: result.suppressed.count, byRule: result.suppressed.byRule },
+    ...(result.unsuppressed
+      ? { inlineDisables: { ignored: true as const, unsuppressed: result.unsuppressed } }
+      : {}),
     ...(baseline && baselinePath
       ? {
           baseline: {

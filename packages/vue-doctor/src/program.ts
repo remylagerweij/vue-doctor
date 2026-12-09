@@ -25,8 +25,9 @@ import { renderMarkdown } from "./report/format-markdown.js";
 import { formatReport, REPORT_FORMATS, type ReportFormat } from "./report/format-report.js";
 import { scanProjects, type ProjectScan } from "./scan.js";
 import type { ScanOptions } from "./types.js";
+import type { ChangedLines } from "./utils/changed-lines.js";
 import { relativeToSourceRoot } from "./utils/find-source-root.js";
-import { getDiffInfo, filterSourceFiles } from "./utils/get-diff-files.js";
+import { getDiffInfo, filterSourceFiles, getChangedLines } from "./utils/get-diff-files.js";
 import { handleError } from "./utils/handle-error.js";
 import { configureLogger, logger, output } from "./utils/logger.js";
 import { createPrivateTempDirectory } from "./utils/private-temp.js";
@@ -109,10 +110,12 @@ export const createProgram = (): Command => {
     .option("--report", "Deprecated: use --format html --output <file>. Writes the HTML report to a private temporary directory (never the project) and prints its path")
     .option("--github-summary", "Write results to GitHub Actions step summary")
     .option("--diff [branch]", "Only scan files changed vs. a branch or current changes")
+    .option("--diff-lines", "With --diff (implied): only report findings on changed lines, not elsewhere in changed files")
     .option("-y, --yes", "Skip interactive prompts")
     .option("--project <names>", "Workspace project(s) to scan (comma-separated)")
     .option("--audit", "Check installed dependency versions for known vulnerabilities via OSV.dev (sends package names and versions; needs the network, skipped with --offline)")
     .option("--offline", "Guarantee zero network access (also: VUE_DOCTOR_OFFLINE=1)")
+    .option("--no-inline-disables", "Audit mode: ignore vue-doctor-disable comments so every finding is reported")
     .option("-f, --force", "Bypass Vue dependency check")
     .addOption(
       new Option("--fail-on <severity>", "Exit with code 1 when findings of this severity (or worse) exist")
@@ -127,8 +130,8 @@ export const createProgram = (): Command => {
     .option("--min-score <score>", "Exit with code 1 when the score is below this value (0-100)", parseScore)
     .option("--strict", "Exit with code 3 when an analyzer could not run")
     .option("--baseline <file>", "Treat findings in this baseline file as known (status: baseline); see `vue-doctor baseline`")
-    .option("--fix", "Automatically apply deterministic codemods to source files", false)
-    .option("--dry-run", "Show diff of fixes without writing changes to disk", false)
+    .option("--fix", "Fix the reported findings of fixable rules with deterministic codemods, then scan the fixed code", false)
+    .option("--dry-run", "With --fix: print the fixes as a unified diff instead of writing them (no scan)", false)
     .action(async (directoryArg: string, options: Record<string, any>) => {
       try {
         if (options.quiet && options.debug) {
@@ -163,55 +166,29 @@ export const createProgram = (): Command => {
           );
         }
 
-        if (options.fix) {
-          const { runFixes } = await import("./fix/runner.js");
-          for (const projectDirectory of projectDirectories) {
-            const fixReport = runFixes(projectDirectory, { dryRun: options.dryRun });
-            if (options.dryRun) {
-              if (fixReport.diffs.length > 0) {
-                console.log(fixReport.diffs.join("\n\n"));
-              } else {
-                logger.log("No fixable issues found.");
-              }
-            } else if (fixReport.filesFixed > 0) {
-              const ruleCount = Object.values(fixReport.rulesFixed).reduce((a, b) => a + b, 0);
-              logger.success(
-                `Applied fixes to ${fixReport.filesFixed} file${fixReport.filesFixed === 1 ? "" : "s"} (${ruleCount} rules repaired).`,
-              );
-            }
-          }
-          if (options.dryRun) {
-            process.exitCode = EXIT_CODES.ok;
-            return;
-          }
+        if (options.fix && isFromCli("lint") && options.lint === false) {
+          throw new InvalidArgumentError("--fix cannot be combined with --no-lint: fixes are applied to lint findings.");
         }
 
         // Prepared one after another (config, diff), then scanned together so knip runs once per monorepo.
-        const scans: Array<ProjectScan & { config: VueDoctorConfig | null }> = [];
+        const prepared: Array<{
+          directory: string;
+          config: VueDoctorConfig | null;
+          includePaths: string[];
+          changedLines?: ChangedLines;
+        }> = [];
 
         for (const projectDirectory of projectDirectories) {
           const loadedConfig = await loadConfig(projectDirectory);
           const config = loadedConfig?.config ?? null;
           logger.debug("config", loadedConfig ? `loaded ${loadedConfig.filePath}` : `no config file in ${projectDirectory}`);
-          const scanOptions: ScanOptions = {
-            // Unset unless passed on the command line, so the project config applies.
-            lint: isFromCli("lint") ? options.lint : undefined,
-            deadCode: isFromCli("deadCode") ? options.deadCode : undefined,
-            cache: isFromCli("cache") ? options.cache : undefined,
-            verbose: options.verbose ?? config?.verbose ?? false,
-            timings: options.timings ?? false,
-            scoreOnly: options.score ?? false,
-            offline: options.offline,
-            // Unset unless passed, so the config's audit.enabled applies.
-            audit: isFromCli("audit") ? options.audit : undefined,
-            json: format !== "text",
-            force: options.force ?? false,
-            includePaths: [],
-            config,
-            baseline: options.baseline === undefined ? undefined : path.resolve(options.baseline),
-          };
+          let includePaths: string[] = [];
+          let changedLines: ChangedLines | undefined;
 
-          const diff = options.diff ?? (config?.diff === false ? undefined : config?.diff);
+          // --diff-lines implies --diff; the config's diffLines only refines a diff scan.
+          const diff =
+            options.diff ?? (config?.diff === false ? undefined : config?.diff) ?? (options.diffLines ? true : undefined);
+          const diffLines = options.diffLines ?? config?.diffLines ?? false;
 
           // Handle diff mode
           if (diff !== undefined) {
@@ -233,9 +210,58 @@ export const createProgram = (): Command => {
                 logger.dim(`No changed source files in ${scope} for ${projectDirectory}; nothing to scan.`);
                 continue;
               }
-              scanOptions.includePaths = changedSourceFiles;
+              includePaths = changedSourceFiles;
+              if (diffLines) {
+                const lines = getChangedLines(projectDirectory, diffInfo.mergeBase, changedSourceFiles);
+                if (lines) changedLines = lines;
+                else logger.warn(`--diff-lines is unavailable (git failed to diff ${projectDirectory}); reporting whole changed files.`);
+              }
             }
           }
+
+          prepared.push({ directory: projectDirectory, config, includePaths, changedLines });
+        }
+
+        if (options.fix) {
+          // Fixes follow the findings of this run (config, suppressions, --diff), then the scan
+          // below reports on the fixed code. With --dry-run, the diffs are the whole output.
+          const { runFixPass } = await import("./fix/runner.js");
+          await runFixPass(prepared, {
+            dryRun: options.dryRun === true,
+            displayRoot: resolvedDirectory,
+            lint: isFromCli("lint") ? options.lint : undefined,
+            cache: isFromCli("cache") ? options.cache : undefined,
+            force: options.force ?? false,
+            offline: options.offline,
+            onDebug: logger.debug,
+          });
+          if (options.dryRun) {
+            process.exitCode = EXIT_CODES.ok;
+            return;
+          }
+        }
+
+        const scans: Array<ProjectScan & { config: VueDoctorConfig | null }> = [];
+        for (const { directory: projectDirectory, config, includePaths, changedLines } of prepared) {
+          const scanOptions: ScanOptions = {
+            // Unset unless passed on the command line, so the project config applies.
+            lint: isFromCli("lint") ? options.lint : undefined,
+            deadCode: isFromCli("deadCode") ? options.deadCode : undefined,
+            cache: isFromCli("cache") ? options.cache : undefined,
+            verbose: options.verbose ?? config?.verbose ?? false,
+            timings: options.timings ?? false,
+            scoreOnly: options.score ?? false,
+            offline: options.offline,
+            inlineDisables: isFromCli("inlineDisables") ? options.inlineDisables : undefined,
+            // Unset unless passed, so the config's audit.enabled applies.
+            audit: isFromCli("audit") ? options.audit : undefined,
+            json: format !== "text",
+            force: options.force ?? false,
+            includePaths,
+            changedLines,
+            config,
+            baseline: options.baseline === undefined ? undefined : path.resolve(options.baseline),
+          };
 
           scans.push({ directory: projectDirectory, options: scanOptions, config });
         }
