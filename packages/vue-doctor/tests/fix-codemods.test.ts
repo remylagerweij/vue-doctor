@@ -6,8 +6,20 @@ import {
   CODEMODS,
   applyCodemods,
   createUnifiedDiff,
+  fixClientPassiveEventListeners,
   fixFullLodashImport,
+  fixJsHoistRegexp,
+  fixJsToSortedImmutable,
+  fixMissingAwaitNextTick,
+  fixNoPermanentWillChange,
+  fixNoPreventDefault,
+  fixNoTransitionAll,
+  fixNuxtNoAElement,
+  fixNuxtNoHeadImport,
+  fixSecureCookieFlags,
+  fixServerNoConsoleInHandler,
   fixTemplateTargetBlank,
+  fixVueUnusedVars,
   toUtf16Column,
   type FixLocation,
 } from "../src/fix/codemods.js";
@@ -60,6 +72,13 @@ describe("fix: registry and codemods agree", () => {
 
   it("has no codemod for vue/require-v-for-key (a key cannot be guessed)", () => {
     expect(CODEMODS.has("vue/require-v-for-key")).toBe(false);
+  });
+
+  it("registers at least 14 codemods with explicit safety levels", () => {
+    expect(CODEMODS.size).toBeGreaterThanOrEqual(14);
+    for (const codemod of CODEMODS.values()) {
+      expect(["safe", "unsafe"]).toContain(codemod.safety);
+    }
   });
 });
 
@@ -198,6 +217,237 @@ describe("fix: applyCodemods", () => {
     const source = `const html = '<a href="https://x.dev" target="_blank">x</a>';\n`;
     const result = applyCodemods(source, "src/a.ts", new Map([[TARGET_BLANK, [locate(source, "target")]]]));
     expect(result.changed).toBe(false);
+  });
+
+  it("skips unsafe codemods unless { unsafe: true } is passed", () => {
+    const source = `export const sorted = [...items].sort();\n`;
+    const findings = new Map([["vue-doctor/performance/js-tosorted-immutable", [locate(source, "[...items]")] ]]);
+    const safeOnly = applyCodemods(source, "src/a.ts", findings);
+    expect(safeOnly.changed).toBe(false);
+    expect(safeOnly.code).toBe(source);
+
+    const withUnsafe = applyCodemods(source, "src/a.ts", findings, { unsafe: true });
+    expect(withUnsafe.changed).toBe(true);
+    expect(withUnsafe.code).toBe(`export const sorted = items.toSorted();\n`);
+    expect(withUnsafe.fixedRules).toEqual({ "vue-doctor/performance/js-tosorted-immutable": 1 });
+  });
+});
+
+describe("fix: vue-doctor/performance/client-passive-event-listeners", () => {
+  it("adds { passive: true } when options are omitted or boolean false", () => {
+    const source = `window.addEventListener("wheel", onWheel);\nel.addEventListener("touchstart", onTouch, false);\n`;
+    const first = fixTwice(fixClientPassiveEventListeners, source, ["window.addEventListener", "el.addEventListener"]);
+    expect(first.fixed).toBe(2);
+    expect(first.code).toBe(
+      `window.addEventListener("wheel", onWheel, { passive: true });\nel.addEventListener("touchstart", onTouch, { passive: true });\n`,
+    );
+  });
+
+  it("merges passive: true into an existing options object", () => {
+    const source = `el.addEventListener("touchmove", onMove, { capture: true });\n`;
+    const result = fixTwice(fixClientPassiveEventListeners, source, ["el"]);
+    expect(result.code).toBe(`el.addEventListener("touchmove", onMove, { capture: true, passive: true });\n`);
+  });
+
+  it("leaves already-passive listeners and dynamic options untouched", () => {
+    const source = `el.addEventListener("touchmove", onMove, { passive: false });\nel.addEventListener("wheel", onWheel, opts);\n`;
+    expect(fixClientPassiveEventListeners(source, [locate(source, "el", 0), locate(source, "el", 1)])).toEqual({
+      code: source,
+      fixed: 0,
+    });
+  });
+});
+
+describe("fix: vue-doctor/nuxt/nuxt-no-a-element", () => {
+  it("rewrites static internal <a href='/...'> to <NuxtLink to='/...'>", () => {
+    const source = `<template>\n  <a href="/about" class="nav"><span>About</span></a>\n</template>\n`;
+    const result = fixTwice(fixNuxtNoAElement, source, ["<a"]);
+    expect(result.code).toBe(`<template>\n  <NuxtLink to="/about" class="nav"><span>About</span></NuxtLink>\n</template>\n`);
+  });
+
+  it("leaves external URLs, target=_blank, download, and dynamic :href untouched", () => {
+    const source = [
+      "<template>",
+      '  <a href="https://example.com">Ext</a>',
+      '  <a href="/tab" target="_blank">Tab</a>',
+      '  <a href="/file.pdf" download>DL</a>',
+      '  <a :href="route">Dyn</a>',
+      "</template>",
+    ].join("\n");
+    const locations = [0, 1, 2, 3].map((i) => locate(source, "<a", i));
+    expect(fixNuxtNoAElement(source, locations)).toEqual({ code: source, fixed: 0 });
+  });
+});
+
+describe("fix: vue-doctor/nuxt/nuxt-no-head-import", () => {
+  it("removes redundant useHead / useSeoMeta imports", () => {
+    const source = `import { ref } from "vue";\nimport { useHead, useSeoMeta } from "@unhead/vue";\nconst x = ref(1);\n`;
+    const result = fixTwice(fixNuxtNoHeadImport, source, ["import { useHead"]);
+    expect(result.code).toBe(`import { ref } from "vue";\nconst x = ref(1);\n`);
+  });
+
+  it("leaves imports with other bindings, aliases, or type imports untouched", () => {
+    const source = [
+      'import { createHead, useHead } from "@vueuse/head";',
+      'import { useHead as h } from "@unhead/vue";',
+      'import head from "@vueuse/head";',
+    ].join("\n");
+    const locations = [0, 1, 2].map((i) => locate(source, "import", i));
+    expect(fixNuxtNoHeadImport(source, locations)).toEqual({ code: source, fixed: 0 });
+  });
+});
+
+describe("fix: vue-doctor/server/secure-cookie-flags", () => {
+  it("adds missing flags to existing options or creates options when missing", () => {
+    const source = [
+      `setCookie(event, "session", "123");`,
+      `setCookie(event, "auth_token", "xyz", { secure: true });`,
+    ].join("\n") + "\n";
+    const result = fixTwice(fixSecureCookieFlags, source, ['setCookie(event, "session"', 'setCookie(event, "auth_token"']);
+    expect(result.fixed).toBe(2);
+    expect(result.code).toBe(
+      [
+        `setCookie(event, "session", "123", { httpOnly: true, secure: true, sameSite: "lax" });`,
+        `setCookie(event, "auth_token", "xyz", { secure: true, httpOnly: true, sameSite: "lax" });`,
+      ].join("\n") + "\n",
+    );
+  });
+
+  it("does not overwrite explicit false flags", () => {
+    const source = `setCookie(event, "jwt", "1", { httpOnly: false, secure: true, sameSite: "lax" });\n`;
+    expect(fixSecureCookieFlags(source, [locate(source, "setCookie")])).toEqual({ code: source, fixed: 0 });
+  });
+});
+
+describe("fix: vue/no-unused-vars", () => {
+  it("prefixes only the reported unused v-for or slot-scope identifier", () => {
+    const source = `<template>\n  <li v-for="(item, index) in items" :key="item.id">{{ item.name }}</li>\n  <Comp v-slot="{ row, unused }">{{ row }}</Comp>\n</template>\n`;
+    const result = fixTwice(fixVueUnusedVars, source, ["index", "unused"]);
+    expect(result.fixed).toBe(2);
+    expect(result.code).toBe(
+      `<template>\n  <li v-for="(item, _index) in items" :key="item.id">{{ item.name }}</li>\n  <Comp v-slot="{ row, _unused }">{{ row }}</Comp>\n</template>\n`,
+    );
+  });
+
+  it("skips already underscore-prefixed identifiers", () => {
+    const source = `<template><li v-for="_item in items" :key="1">x</li></template>\n`;
+    expect(fixVueUnusedVars(source, [locate(source, "_item")])).toEqual({ code: source, fixed: 0 });
+  });
+});
+
+describe("fix: vue-doctor/reactivity/no-missing-await-nextTick", () => {
+  it("inserts await inside async functions and leaves sync/top-level untouched", () => {
+    const source = [
+      "export async function focus(el) {",
+      "  open.value = true;",
+      "  nextTick();",
+      "  items.forEach(() => { nextTick(); });",
+      "}",
+      "export function syncFn() { nextTick(); }",
+    ].join("\n") + "\n";
+    const locations = [0, 1, 2].map((i) => locate(source, "nextTick", i));
+    const first = fixMissingAwaitNextTick(source, locations);
+    const second = fixMissingAwaitNextTick(first.code, locations);
+    expect(second).toEqual({ code: first.code, fixed: 0 });
+    expect(first.fixed).toBe(1);
+    expect(first.code).toContain("  await nextTick();\n");
+    expect(first.code).toContain("items.forEach(() => { nextTick(); });");
+    expect(first.code).toContain("export function syncFn() { nextTick(); }");
+  });
+});
+
+describe("fix: vue-doctor/performance/no-permanent-will-change", () => {
+  it("removes CSS will-change declarations and JS willChange properties", () => {
+    const sfc = `<script setup>\nconst s = { overflow: "auto", willChange: "transform" };\n</script>\n<template><div style="color: red; will-change: opacity;"></div></template>\n<style>\n.a {\n  will-change: transform;\n  color: red;\n}\n</style>\n`;
+    const result = fixTwice(fixNoPermanentWillChange, sfc, ["willChange:", "will-change: opacity;", "will-change: transform;"]);
+    expect(result.fixed).toBe(3);
+    expect(result.code).toBe(
+      `<script setup>\nconst s = { overflow: "auto" };\n</script>\n<template><div style="color: red;"></div></template>\n<style>\n.a {\n  color: red;\n}\n</style>\n`,
+    );
+  });
+
+  it("keeps will-change: auto untouched", () => {
+    const source = `<style>.a { will-change: auto; }</style>\n`;
+    expect(fixNoPermanentWillChange(source, [locate(source, "will-change")])).toEqual({ code: source, fixed: 0 });
+  });
+});
+
+describe("fix: vue-doctor/correctness/no-prevent-default", () => {
+  it("rewrites inline arrow and $event preventDefault handlers to .prevent modifier", () => {
+    const source = [
+      "<template>",
+      '  <form @submit="(e) => { e.preventDefault(); save(); }" />',
+      '  <form @submit="$event.preventDefault(); submitForm()" />',
+      '  <form @submit="(e) => { e.preventDefault(); submitWith(e); }" />',
+      "</template>",
+    ].join("\n") + "\n";
+    const result = fixTwice(fixNoPreventDefault, source, ["@submit", '@submit="$event', '@submit="(e) => { e.preventDefault(); submitWith']);
+    expect(result.fixed).toBe(2);
+    expect(result.code).toBe(
+      [
+        "<template>",
+        '  <form @submit.prevent="save()" />',
+        '  <form @submit.prevent="submitForm()" />',
+        '  <form @submit="(e) => { e.preventDefault(); submitWith(e); }" />',
+        "</template>",
+      ].join("\n") + "\n",
+    );
+  });
+});
+
+describe("fix: vue-doctor/performance/js-hoist-regexp", () => {
+  it("hoists literal new RegExp out of a loop and declines stateful /g or dynamic args", () => {
+    const source = [
+      "export function check(lines: string[], term: string) {",
+      "  for (const line of lines) {",
+      '    if (new RegExp("^a+$", "i").test(line)) return true;',
+      '    new RegExp("x", "g").test(line);',
+      "    new RegExp(term).test(line);",
+      "  }",
+      "  return false;",
+      "}",
+    ].join("\n") + "\n";
+    const result = fixTwice(fixJsHoistRegexp, source, ['new RegExp("^a+$"', 'new RegExp("x"', "new RegExp(term)"]);
+    expect(result.fixed).toBe(1);
+    expect(result.code).toContain('  const hoistedRegex = new RegExp("^a+$", "i");\n  for (const line of lines) {\n    if (hoistedRegex.test(line)) return true;');
+    expect(result.code).toContain('new RegExp("x", "g")');
+    expect(result.code).toContain("new RegExp(term)");
+  });
+});
+
+describe("fix: vue-doctor/performance/js-tosorted-immutable", () => {
+  it("rewrites [...arr].sort(...) to arr.toSorted(...) and declines multi-spreads", () => {
+    const source = `const a = [...items].sort((x, y) => x - y);\nconst b = [...x, ...y].sort();\n`;
+    const result = fixTwice(fixJsToSortedImmutable, source, ["[...items]", "[...x"]);
+    expect(result.fixed).toBe(1);
+    expect(result.code).toBe(`const a = items.toSorted((x, y) => x - y);\nconst b = [...x, ...y].sort();\n`);
+  });
+});
+
+describe("fix: vue-doctor/performance/no-transition-all", () => {
+  it("rewrites transition: all while preserving duration/easing suffix", () => {
+    const source = `const s = { transition: "all 0.3s ease" };\nconst css = "a { transition: all .2s }";\n`;
+    const result = fixTwice(fixNoTransitionAll, source, ["transition:", '"a {']);
+    expect(result.fixed).toBe(2);
+    expect(result.code).toBe(
+      `const s = { transition: "opacity 0.3s ease, transform 0.3s ease" };\nconst css = "a { transition: opacity .2s, transform .2s }";\n`,
+    );
+  });
+});
+
+describe("fix: vue-doctor/server/server-no-console-in-handler", () => {
+  it("removes standalone console.log statements and declines non-standalone expressions", () => {
+    const source = [
+      "export default defineEventHandler(() => {",
+      '  console.log("debug");',
+      "  return console.log('inline') ?? [];",
+      "});",
+    ].join("\n") + "\n";
+    const result = fixTwice(fixServerNoConsoleInHandler, source, ['console.log("debug")', "console.log('inline')"]);
+    expect(result.fixed).toBe(1);
+    expect(result.code).toBe(
+      ["export default defineEventHandler(() => {", "  return console.log('inline') ?? [];", "});"].join("\n") + "\n",
+    );
   });
 });
 

@@ -7,7 +7,7 @@
 | **Category** | Server |
 | **Default Severity** | `warning` |
 | **Confidence** | medium |
-| **Fixable** | No |
+| **Fixable** | Yes (`--fix`) |
 | **Engine** | `oxlint` |
 | **Since** | v1.0.0 |
 | **Frameworks** | nuxt |
@@ -20,7 +20,7 @@ Remove debug `console.log/debug/trace` calls from request handlers; they flood p
 
 ## How to fix
 
-Review the finding and update the code according to best practices below.
+This rule is automatically fixable. Run `npx @remylagerweij/vue-doctor@latest . --fix` to apply the codemod.
 
 ## Agent Guidance
 

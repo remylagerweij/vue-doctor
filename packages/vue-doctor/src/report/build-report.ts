@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { AnalyzerName, DiagnoseResult } from "../core/diagnose.js";
+import { CODEMODS, applyCodemods } from "../fix/codemods.js";
 import { getRuleMeta, PLUGIN_NAME } from "../plugin/registry.js";
 import { ruleIdOf } from "../plugin/rule-ids.js";
 import type { Diagnostic } from "../types.js";
@@ -67,28 +68,35 @@ const ruleDocsUrl = (category: string, ruleId: string): string =>
     ? docsUrl(`rules/${ruleId.slice(PLUGIN_NAME.length + 1)}`)
     : docsUrl(`rules/${slugify(category)}/${ruleId.replaceAll("/", "-")}`);
 
-/** Reads source lines read-only, once per file; unreadable files simply have no code frames. */
+interface SourceFile {
+  raw: string;
+  lines: string[];
+}
+
+/** Reads source text and lines read-only, once per file; unreadable files simply have no code frames. */
 const createSourceReader = (projectRoot: string) => {
-  const cache = new Map<string, string[] | null>();
-  return (relativeFile: string): string[] | null => {
+  const cache = new Map<string, SourceFile | null>();
+  return (relativeFile: string): SourceFile | null => {
     const cached = cache.get(relativeFile);
     if (cached !== undefined) return cached;
     const absolute = path.resolve(projectRoot, relativeFile);
-    let lines: string[] | null = null;
+    let source: SourceFile | null = null;
     // Findings of linters are project-relative, but never read outside the project regardless.
     if (isInside(projectRoot, absolute)) {
       try {
-        lines = fs.readFileSync(absolute, "utf-8").split(/\r?\n/);
+        const raw = fs.readFileSync(absolute, "utf-8");
+        source = { raw, lines: raw.split(/\r?\n/) };
       } catch {
-        lines = null;
+        source = null;
       }
     }
-    cache.set(relativeFile, lines);
-    return lines;
+    cache.set(relativeFile, source);
+    return source;
   };
 };
 
-const createCodeFrame = (sourceLines: string[] | null, line: number): string | undefined => {
+const createCodeFrame = (source: SourceFile | null, line: number): string | undefined => {
+  const sourceLines = source?.lines;
   if (!sourceLines || line < 1 || line > sourceLines.length) return undefined;
   const first = Math.max(1, line - CODE_FRAME_CONTEXT_LINES);
   const last = Math.min(sourceLines.length, line + CODE_FRAME_CONTEXT_LINES);
@@ -102,6 +110,32 @@ const createCodeFrame = (sourceLines: string[] | null, line: number): string | u
   return frame.join("\n");
 };
 
+const computeSafeSuggestion = (
+  source: SourceFile | null,
+  file: string,
+  ruleId: string,
+  line: number,
+  column: number,
+  isCritical: boolean | undefined,
+): ReportFinding["suggestion"] => {
+  if (!source || isCritical || line < 1 || line > source.lines.length) return undefined;
+  const codemod = CODEMODS.get(ruleId);
+  if (!codemod || codemod.safety !== "safe" || !codemod.appliesTo(file)) return undefined;
+  const result = applyCodemods(source.raw, file, new Map([[ruleId, [{ line, column }]]]), { unsafe: false });
+  if (!result.changed) return undefined;
+  const fixedLines = result.code.split(/\r?\n/);
+  if (fixedLines.length !== source.lines.length) return undefined;
+  let changedIndex = -1;
+  for (let i = 0; i < source.lines.length; i++) {
+    if (fixedLines[i] !== source.lines[i]) {
+      if (changedIndex !== -1) return undefined;
+      changedIndex = i;
+    }
+  }
+  if (changedIndex !== line - 1) return undefined;
+  return { kind: "text", text: fixedLines[changedIndex] };
+};
+
 const compareText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 const compareFindings = (left: ReportFinding, right: ReportFinding): number =>
@@ -113,13 +147,17 @@ const compareFindings = (left: ReportFinding, right: ReportFinding): number =>
 const toFinding = (
   diagnostic: Diagnostic,
   projectRoot: string,
-  readSource: (file: string) => string[] | null,
+  readSource: (file: string) => SourceFile | null,
   promptRoot: string,
 ): ReportFinding => {
   const absolute = path.resolve(projectRoot, diagnostic.filePath);
   const file = isInside(projectRoot, absolute) ? relativePosix(projectRoot, absolute) : toPosix(diagnostic.filePath);
   const ruleId = ruleIdOf(diagnostic);
   const meta = getRuleMeta(diagnostic.plugin, diagnostic.rule);
+  const source = readSource(file);
+  const suggestion = meta?.fixable
+    ? computeSafeSuggestion(source, file, ruleId, diagnostic.line, diagnostic.column, meta.critical)
+    : undefined;
   const base = {
     ruleId,
     category: diagnostic.category,
@@ -134,10 +172,11 @@ const toFinding = (
     help: diagnostic.help,
     docsUrl: ruleDocsUrl(diagnostic.category, ruleId),
     // A frame of a credential finding would print the credential itself: it never leaves the scanner.
-    codeFrame: meta?.critical ? undefined : createCodeFrame(readSource(file), diagnostic.line),
+    codeFrame: meta?.critical ? undefined : createCodeFrame(source, diagnostic.line),
     ...(diagnostic.fingerprint ? { fingerprint: diagnostic.fingerprint } : {}),
     ...(diagnostic.status ? { status: diagnostic.status } : {}),
     fixable: meta?.fixable ?? false,
+    ...(suggestion ? { suggestion } : {}),
   };
   const withoutPrompt = { ...base, agentPrompt: "" };
   return { ...withoutPrompt, agentPrompt: buildAgentPrompt(withoutPrompt, { projectRoot: promptRoot }) };

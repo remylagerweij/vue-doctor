@@ -58,7 +58,7 @@ export default defineRule({
     frameworks: ["nuxt"],
     cwe: ["CWE-614", "CWE-1004"],
     owasp: "A05:2021",
-    fixable: false,
+    fixable: true,
     since: "2.0.0",
     help: "Set `httpOnly: true`, `secure: true`, and `sameSite: 'lax'` (or `'strict'`) on sensitive authentication/session cookies",
     agentGuidance:

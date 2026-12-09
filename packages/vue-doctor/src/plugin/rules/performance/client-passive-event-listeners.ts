@@ -22,7 +22,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "high",
     frameworks: ["vue", "nuxt"],
-    fixable: false,
+    fixable: true,
     skipTestFiles: true,
     since: "1.0.0",
     help: "Add `{ passive: true }` as the third argument: `addEventListener('touchmove', handler, { passive: true })`",

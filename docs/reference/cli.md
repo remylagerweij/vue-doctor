@@ -33,6 +33,7 @@ npx @remylagerweij/vue-doctor@latest [directory] [options]
 - `--diff-lines`: Implies `--diff`; only report findings on added or modified lines (a finding without a line is kept when its file changed; dead code and non-source files are never part of a diff scan). The score and gate cover only those findings.
 - `--fix`: Fix the reported findings of fixable rules with deterministic codemods, then scan the fixed code (see [Fixing findings](/guide/cli-usage#fixing-findings)).
 - `--dry-run`: With `--fix`, print the fixes as a unified diff on stdout instead of writing them, and skip the scan.
+- `--unsafe`: With `--fix`, also apply codemods marked unsafe that may alter edge-case behaviour.
 - `--fail-on <severity>`: Gate threshold (`none`, `error`, `warning`). Default: `none`.
 - `--gate <scope>`: Gate scope (`all` or `new`). Default: `all`.
 - `--min-score <score>`: Fail gate if score is below this threshold (0–100).
