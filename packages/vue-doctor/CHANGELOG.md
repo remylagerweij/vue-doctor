@@ -1,5 +1,11 @@
 # @remylagerweij/vue-doctor
 
+## 2.2.1
+
+### Patch Changes
+
+- Dependency updates: `eslint-plugin-vue` 10.13, `vue-eslint-parser` 10.5, `knip` 6.51 and `minimatch` 11.0.12 (fixes GHSA-3924-r96c-gp9w). The repository also gains a rule fuzzing harness (`npm run fuzz`) and a 25-repo benchmark with a regression gate; neither changes the published package.
+
 ## 2.2.0
 
 ### Minor Changes
