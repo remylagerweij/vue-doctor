@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { createProjectGitignoreMatcher } from "./gitignore.js";
 
 /** Files the analyzers lint: Vue SFCs and JS/TS modules. */
 export const LINTABLE_FILE_PATTERN = /\.(vue|[cm]?[jt]sx?)$/;
@@ -24,6 +25,7 @@ const listFilesWithGit = (rootDirectory: string): string[] | null => {
 };
 
 const walkFiles = (rootDirectory: string): string[] => {
+  const matcher = createProjectGitignoreMatcher(rootDirectory);
   const files: string[] = [];
   const walk = (directory: string): void => {
     let entries: fs.Dirent[];
@@ -35,8 +37,11 @@ const walkFiles = (rootDirectory: string): string[] => {
     for (const entry of entries) {
       if (entry.name.startsWith(".") || SKIPPED_DIRECTORY_NAMES.has(entry.name)) continue;
       const fullPath = path.join(directory, entry.name);
-      if (entry.isDirectory()) walk(fullPath);
-      else if (entry.isFile()) files.push(path.relative(rootDirectory, fullPath));
+      const relativePath = normalizeRelativePath(path.relative(rootDirectory, fullPath));
+      const isDirectory = entry.isDirectory();
+      if (matcher.ignores(relativePath, isDirectory)) continue;
+      if (isDirectory) walk(fullPath);
+      else if (entry.isFile()) files.push(relativePath);
     }
   };
   walk(rootDirectory);

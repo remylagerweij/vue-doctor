@@ -160,7 +160,7 @@ npx @remylagerweij/vue-doctor@latest [directory] [options]
 | \`vue-doctor baseline [directory]\` | Record current findings into a baseline file |
 | \`vue-doctor init [directory]\` | Interactive wizard to set up configuration and CI |
 | \`vue-doctor rules\` | List all registered diagnostic rules and severities |
-| \`vue-doctor explain <ruleId>\` | View full rule documentation and agent guidance |
+| \`vue-doctor explain <rule>\` | View full rule documentation and agent guidance (\`--json\` for JSON output) |
 | \`vue-doctor agents install\` | Install AI agent instructions (Claude, Cursor, Copilot, etc.); \`--hooks\` adds end-of-turn hooks, \`--pre-commit\` an advisory git hook |
 | \`vue-doctor mcp\` | Launch Model Context Protocol (MCP) server over stdio |
 
@@ -187,6 +187,8 @@ npx @remylagerweij/vue-doctor@latest [directory] [options]
 - \`--no-lint\`: Skip AST and template lint checks.
 - \`--no-dead-code\`: Skip Knip dead code analysis.
 - \`--no-cache\`: Disable content-hash cache in \`node_modules/.cache/vue-doctor\`.
+- \`-v, --verbose\`: Show file details, remediation hints, and safe code frames per rule.
+- \`-w, --watch\`: Watch for file changes and re-scan incrementally using the analysis cache.
 
 ---
 

@@ -1,9 +1,9 @@
-import fs from "node:fs";
 import path from "node:path";
 import type { AnalyzerName, DiagnoseResult } from "../core/diagnose.js";
 import { getRuleMeta, PLUGIN_NAME } from "../plugin/registry.js";
 import { ruleIdOf } from "../plugin/rule-ids.js";
 import type { Diagnostic } from "../types.js";
+import { buildCodeFrame, createSourceLineReader, isInsideDirectory } from "../utils/code-frame.js";
 import { docsUrl } from "../utils/docs-url.js";
 import { buildAgentPrompt, buildGroupPrompt } from "./agent-prompt.js";
 import { SCORE_VERSION } from "../constants.js";
@@ -47,11 +47,6 @@ export interface BuildReportOptions {
 
 const toPosix = (filePath: string): string => filePath.replaceAll("\\", "/");
 
-const isInside = (parent: string, child: string): boolean => {
-  const relative = path.relative(parent, child);
-  return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
-};
-
 /** `path` as POSIX, relative to `base`; falls back to the absolute path when there is no relative form. */
 const relativePosix = (base: string, target: string): string => {
   const relative = path.relative(base, target);
@@ -66,41 +61,6 @@ const ruleDocsUrl = (category: string, ruleId: string): string =>
   ruleId.startsWith(`${PLUGIN_NAME}/`)
     ? docsUrl(`rules/${ruleId.slice(PLUGIN_NAME.length + 1)}`)
     : docsUrl(`rules/${slugify(category)}/${ruleId.replaceAll("/", "-")}`);
-
-/** Reads source lines read-only, once per file; unreadable files simply have no code frames. */
-const createSourceReader = (projectRoot: string) => {
-  const cache = new Map<string, string[] | null>();
-  return (relativeFile: string): string[] | null => {
-    const cached = cache.get(relativeFile);
-    if (cached !== undefined) return cached;
-    const absolute = path.resolve(projectRoot, relativeFile);
-    let lines: string[] | null = null;
-    // Findings of linters are project-relative, but never read outside the project regardless.
-    if (isInside(projectRoot, absolute)) {
-      try {
-        lines = fs.readFileSync(absolute, "utf-8").split(/\r?\n/);
-      } catch {
-        lines = null;
-      }
-    }
-    cache.set(relativeFile, lines);
-    return lines;
-  };
-};
-
-const createCodeFrame = (sourceLines: string[] | null, line: number): string | undefined => {
-  if (!sourceLines || line < 1 || line > sourceLines.length) return undefined;
-  const first = Math.max(1, line - CODE_FRAME_CONTEXT_LINES);
-  const last = Math.min(sourceLines.length, line + CODE_FRAME_CONTEXT_LINES);
-  const gutterWidth = String(last).length;
-  const frame: string[] = [];
-  for (let lineNumber = first; lineNumber <= last; lineNumber++) {
-    const text = sourceLines[lineNumber - 1];
-    const shown = text.length > CODE_FRAME_MAX_LINE_LENGTH ? `${text.slice(0, CODE_FRAME_MAX_LINE_LENGTH)}…` : text;
-    frame.push(`${lineNumber === line ? ">" : " "} ${String(lineNumber).padStart(gutterWidth)} | ${shown}`);
-  }
-  return frame.join("\n");
-};
 
 const compareText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -117,7 +77,7 @@ const toFinding = (
   promptRoot: string,
 ): ReportFinding => {
   const absolute = path.resolve(projectRoot, diagnostic.filePath);
-  const file = isInside(projectRoot, absolute) ? relativePosix(projectRoot, absolute) : toPosix(diagnostic.filePath);
+  const file = isInsideDirectory(projectRoot, absolute) ? relativePosix(projectRoot, absolute) : toPosix(diagnostic.filePath);
   const ruleId = ruleIdOf(diagnostic);
   const meta = getRuleMeta(diagnostic.plugin, diagnostic.rule);
   const base = {
@@ -134,7 +94,12 @@ const toFinding = (
     help: diagnostic.help,
     docsUrl: ruleDocsUrl(diagnostic.category, ruleId),
     // A frame of a credential finding would print the credential itself: it never leaves the scanner.
-    codeFrame: meta?.critical ? undefined : createCodeFrame(readSource(file), diagnostic.line),
+    codeFrame: meta?.critical
+      ? undefined
+      : buildCodeFrame(readSource(file), diagnostic.line, {
+          contextLines: CODE_FRAME_CONTEXT_LINES,
+          maxLineLength: CODE_FRAME_MAX_LINE_LENGTH,
+        }),
     ...(diagnostic.fingerprint ? { fingerprint: diagnostic.fingerprint } : {}),
     ...(diagnostic.status ? { status: diagnostic.status } : {}),
     fixable: meta?.fixable ?? false,
@@ -159,7 +124,7 @@ const buildRuleGroups = (findings: ReportFinding[], projectRoot: string): Report
 
 const buildProject = ({ directory, result }: ProjectResult, options: BuildReportOptions): ReportProject => {
   const projectRoot = path.resolve(directory);
-  const readSource = createSourceReader(projectRoot);
+  const readSource = createSourceLineReader(projectRoot);
   const root = relativePosix(path.resolve(options.scanDirectory), projectRoot);
   const findings = result.diagnostics
     .map((diagnostic) => toFinding(diagnostic, projectRoot, readSource, root))
@@ -218,7 +183,7 @@ const buildProject = ({ directory, result }: ProjectResult, options: BuildReport
     ...(baseline && baselinePath
       ? {
           baseline: {
-            path: isInside(projectRoot, baselinePath) ? relativePosix(projectRoot, baselinePath) : toPosix(baselinePath),
+            path: isInsideDirectory(projectRoot, baselinePath) ? relativePosix(projectRoot, baselinePath) : toPosix(baselinePath),
             matched: baseline.matched,
             new: baseline.new,
             fixed: baseline.fixed,

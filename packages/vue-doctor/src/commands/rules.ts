@@ -2,9 +2,8 @@ import type { Command } from "commander";
 import pc from "picocolors";
 import { RULE_REGISTRY, getCanonicalRuleId, categorySlug } from "../plugin/registry.js";
 import type { RuleMeta } from "../plugin/define-rule.js";
+import { resolveRuleKey } from "../plugin/rule-ids.js";
 import { docsUrl } from "../utils/docs-url.js";
-import { EXIT_CODES } from "../core/gate.js";
-import { logger } from "../utils/logger.js";
 
 export interface RuleInfo {
   ruleId: string;
@@ -48,12 +47,22 @@ export const toRuleInfo = (meta: RuleMeta): RuleInfo => ({
 
 export const findRuleMeta = (query: string): RuleMeta | undefined => {
   const normalized = query.trim().toLowerCase();
-  return RULE_REGISTRY.find((meta) => {
+  if (!normalized) return undefined;
+
+  const direct = RULE_REGISTRY.find((meta) => {
     const canonical = getCanonicalRuleId(meta).toLowerCase();
     const id = meta.id.toLowerCase();
     const diag = `${categorySlug(meta.category)}/${id}`.toLowerCase();
     return canonical === normalized || id === normalized || diag === normalized;
   });
+  if (direct) return direct;
+
+  const resolution = resolveRuleKey(normalized);
+  if (resolution.known && resolution.replacements.length > 0) {
+    const replacementId = resolution.replacements[0].toLowerCase();
+    return RULE_REGISTRY.find((meta) => getCanonicalRuleId(meta).toLowerCase() === replacementId);
+  }
+  return undefined;
 };
 
 export const registerRulesCommand = (program: Command): void => {
@@ -94,54 +103,6 @@ export const registerRulesCommand = (program: Command): void => {
           console.log(`          ${pc.dim(r.help)}`);
         }
       }
-      console.log("");
-    });
-};
-
-export const registerExplainCommand = (program: Command): void => {
-  program
-    .command("explain <ruleId>")
-    .description("Show documentation, explanation, and agent guidance for a rule")
-    .option("--json", "Output explanation as JSON", false)
-    .action((ruleIdArg: string, options: { json?: boolean }) => {
-      const meta = findRuleMeta(ruleIdArg);
-      if (!meta) {
-        logger.error(`Rule not found: "${ruleIdArg}". Run \`vue-doctor rules\` to list all rules.`);
-        process.exitCode = EXIT_CODES.usageError;
-        return;
-      }
-
-      const info = toRuleInfo(meta);
-
-      if (options.json) {
-        console.log(JSON.stringify(info, null, 2));
-        return;
-      }
-
-      const sevColor = info.severity === "error" ? pc.red : pc.yellow;
-
-      console.log("");
-      console.log(pc.bold(`🩺 Rule: ${info.ruleId}`));
-      console.log("─".repeat(Math.min(process.stdout.columns || 80, 80)));
-      console.log(`  ${pc.bold("Category:")}    ${info.category}`);
-      console.log(`  ${pc.bold("Severity:")}    ${sevColor(info.severity)}`);
-      console.log(`  ${pc.bold("Confidence:")}  ${info.confidence}`);
-      console.log(`  ${pc.bold("Fixable:")}     ${info.fixable ? pc.green("Yes") : "No"}`);
-      console.log(`  ${pc.bold("Since:")}       v${info.since}`);
-      console.log(`  ${pc.bold("Engine:")}      ${info.engine}`);
-      if (info.cwe && info.cwe.length > 0) {
-        console.log(`  ${pc.bold("CWE:")}         ${info.cwe.join(", ")}`);
-      }
-      if (info.owasp) {
-        console.log(`  ${pc.bold("OWASP:")}       ${info.owasp}`);
-      }
-      console.log(`  ${pc.bold("Docs:")}        ${info.docsUrl}`);
-      console.log("");
-      console.log(pc.bold("Why it matters & remediation:"));
-      console.log(`  ${info.help}`);
-      console.log("");
-      console.log(pc.bold("🤖 Agent Guidance:"));
-      console.log(`  ${info.agentGuidance}`);
       console.log("");
     });
 };
