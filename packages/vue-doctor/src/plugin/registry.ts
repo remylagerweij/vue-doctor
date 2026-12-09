@@ -207,6 +207,10 @@ export const createTemplateRuleConfig = (
         continue;
       }
     }
+    if (meta.id === "vue/no-unused-vars" && (!override || override.options.length === 0)) {
+      rules[meta.id] = [severity, { ignorePattern: "^_" }];
+      continue;
+    }
     rules[meta.id] =
       override && override.options.length > 0 ? [severity, ...override.options] : severity;
   }

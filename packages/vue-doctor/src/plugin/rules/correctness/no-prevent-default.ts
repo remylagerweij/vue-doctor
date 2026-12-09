@@ -51,7 +51,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "medium",
     frameworks: ["vue", "nuxt"],
-    fixable: false,
+    fixable: true,
     skipTestFiles: true,
     since: "1.0.0",
     help: "Use Vue's `.prevent` modifier: `@submit.prevent` instead of calling `event.preventDefault()`",

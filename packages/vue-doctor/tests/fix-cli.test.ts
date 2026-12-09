@@ -60,32 +60,41 @@ describe("vue-doctor --fix (built CLI)", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("--- a/template-issues.vue");
     expect(result.stdout).toContain('+    <a href="https://example.com" target="_blank" rel="noopener noreferrer">External</a>');
-    // Sorting findings have no codemod; the default lodash import is not fixable.
+    expect(result.stdout).toContain("--- a/js-perf-issues.ts");
+    expect(result.stdout).toContain('+const hoistedRegex = new RegExp("abc");');
+    expect(result.stdout).toContain("--- a/performance-issues.vue");
+    expect(result.stdout).toContain("   // nuxt-no-window-in-ssr (using window)\n-});\n+}, { passive: true });");
+    // Unsafe sorting/transition codemods do not run without --unsafe; default lodash import & :key are not fixable.
     expect(result.stdout).not.toContain("toSorted");
-    expect(result.stdout).not.toContain("js-perf-issues");
     expect(result.stdout).not.toContain("lodash/");
     expect(result.stdout).not.toContain(":key");
     expect(result.stderr).toContain("No files were changed.");
     expect(hashTree(directory)).toEqual(before);
   });
 
-  it("fixes the reported findings, then reports on the fixed code, and is idempotent", () => {
+  it("fixes the reported safe findings, then reports on the fixed code, and is idempotent", () => {
     const directory = copyFixture();
     const untouched = read(directory, "bundle-issues.vue");
 
     const result = runCli([directory, ...FAST, "--fix", "--json"]);
 
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stderr).toContain("Fixed 1 finding in 1 file");
+    expect(result.stderr).toContain("Fixed 4 findings in 3 files");
     const jsPerf = read(directory, "js-perf-issues.ts");
     expect(jsPerf).toContain("items.sort(); // Wait");
     expect(jsPerf).toContain("items.sort()[0];");
+    expect(jsPerf).toContain('const hoistedRegex = new RegExp("abc");');
     expect(read(directory, "template-issues.vue")).toContain('target="_blank" rel="noopener noreferrer"');
+    expect(read(directory, "performance-issues.vue")).toContain("{ passive: true }");
     expect(read(directory, "bundle-issues.vue")).toBe(untouched);
 
     const remaining = ruleIds(result.stdout);
     expect(remaining).toContain("vue-doctor/performance/js-tosorted-immutable");
+    expect(remaining).toContain("vue-doctor/performance/no-transition-all");
     expect(remaining).not.toContain("vue/no-template-target-blank");
+    expect(remaining).not.toContain("vue-doctor/performance/client-passive-event-listeners");
+    expect(remaining).not.toContain("vue-doctor/performance/no-permanent-will-change");
+    expect(remaining).not.toContain("vue-doctor/performance/js-hoist-regexp");
     expect(remaining).toContain("vue-doctor/bundle-size/no-full-lodash-import");
     expect(remaining).toContain("vue/require-v-for-key");
 
@@ -94,6 +103,69 @@ describe("vue-doctor --fix (built CLI)", () => {
     expect(again.status, again.stderr).toBe(0);
     expect(again.stderr).toContain("No fixable findings.");
     expect(hashTree(directory)).toEqual(fixedTree);
+  });
+
+  it("applies unsafe codemods when --fix --unsafe is passed, and is idempotent", () => {
+    const directory = copyFixture();
+
+    const dryRun = runCli([directory, ...FAST, "--fix", "--unsafe", "--dry-run"]);
+    expect(dryRun.status, dryRun.stderr).toBe(0);
+    expect(dryRun.stdout).toContain("toSorted");
+    expect(dryRun.stdout).toContain("opacity 0.3s ease, transform 0.3s ease");
+
+    const applied = runCli([directory, ...FAST, "--fix", "--unsafe", "--json"]);
+    expect(applied.status, applied.stderr).toBe(0);
+    expect(read(directory, "js-perf-issues.ts")).toContain("items.toSorted();");
+    expect(read(directory, "js-perf-issues.vue")).toContain("items.toSorted((a, b) => a - b)");
+    expect(read(directory, "performance-issues.vue")).toContain("opacity 0.3s ease, transform 0.3s ease");
+
+    const remaining = ruleIds(applied.stdout);
+    expect(remaining).not.toContain("vue-doctor/performance/js-tosorted-immutable");
+    expect(remaining).not.toContain("vue-doctor/performance/no-transition-all");
+
+    const fixedTree = hashTree(directory);
+    const secondRun = runCli([directory, ...FAST, "--fix", "--unsafe", "--score"]);
+    expect(secondRun.status, secondRun.stderr).toBe(0);
+    expect(secondRun.stderr).toContain("No fixable findings.");
+    expect(hashTree(directory)).toEqual(fixedTree);
+  });
+
+  it("fixes vue/no-unused-vars by prefixing with _ so the re-scan is clean", () => {
+    const directory = copyFixture();
+    const file = path.join(directory, "unused-var.vue");
+    fs.writeFileSync(
+      file,
+      `<script setup>\nconst items = [{ id: 1 }];\n</script>\n<template>\n  <ul><li v-for="(item, idx) in items" :key="item.id">{{ item.id }}</li></ul>\n</template>\n`,
+    );
+
+    const result = runCli([directory, ...FAST, "--fix", "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(read(directory, "unused-var.vue")).toContain('v-for="(item, _idx) in items"');
+    const parsed = JSON.parse(result.stdout) as {
+      projects: Array<{ findings: Array<{ ruleId: string; file: string }> }>;
+    };
+    const unusedInFile = parsed.projects[0].findings.filter(
+      (f) => f.file === "unused-var.vue" && f.ruleId === "vue/no-unused-vars",
+    );
+    expect(unusedInFile).toEqual([]);
+  });
+
+  it("populates single-line safe suggestion in --format json output", () => {
+    const directory = copyFixture();
+    const result = runCli([directory, ...FAST, "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    const parsed = JSON.parse(result.stdout) as {
+      projects: Array<{
+        findings: Array<{ ruleId: string; suggestion?: { kind: string; text: string } }>;
+      }>;
+    };
+    const targetBlank = parsed.projects[0].findings.find((f) => f.ruleId === "vue/no-template-target-blank");
+    expect(targetBlank?.suggestion).toEqual({
+      kind: "text",
+      text: '    <a href="https://example.com" target="_blank" rel="noopener noreferrer">External</a>',
+    });
+    const toSorted = parsed.projects[0].findings.find((f) => f.ruleId === "vue-doctor/performance/js-tosorted-immutable");
+    expect(toSorted?.suggestion).toBeUndefined();
   });
 
   it("leaves findings hidden by a suppression comment unfixed", () => {
@@ -110,7 +182,7 @@ describe("vue-doctor --fix (built CLI)", () => {
     expect(fs.readFileSync(file, "utf8")).toBe(suppressed);
   });
 
-  it("never rewrites [...x].sort() to toSorted, whatever x is", () => {
+  it("never rewrites [...x].sort() to toSorted without --unsafe, whatever x is", () => {
     const directory = copyFixture();
     const file = path.join(directory, "sorted-set.ts");
     const source = "const tags = getTags();\nexport const sorted = [...tags].sort();\nexport const letters = (word: string) => [...word].sort();\n";
