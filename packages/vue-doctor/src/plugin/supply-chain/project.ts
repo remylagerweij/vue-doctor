@@ -1,5 +1,5 @@
 import type { FsRuleContext } from "../define-fs-rule.js";
-import { findLockfileNames, parseLockfile, readRegistryHosts, type LockedPackage } from "./lockfile.js";
+import { findLockfileNames, parseLockfile, readRegistryHosts, stripBom, type LockedPackage } from "./lockfile.js";
 
 /** Furthest ancestor directory searched for a monorepo root that holds the lockfile. */
 const MAX_ANCESTOR_DEPTH = 6;
@@ -13,8 +13,9 @@ export interface Manifest {
 
 /** The project's `package.json`, or `null` when it is missing or not valid JSON. */
 export const readManifest = (context: Pick<FsRuleContext, "readFile">): Manifest | null => {
-  const content = context.readFile("package.json");
-  if (content === null) return null;
+  const raw = context.readFile("package.json");
+  if (raw === null) return null;
+  const content = stripBom(raw);
   let json: Record<string, unknown>;
   try {
     json = JSON.parse(content);
@@ -34,10 +35,35 @@ export const readManifest = (context: Pick<FsRuleContext, "readFile">): Manifest
   return { content, dependencies };
 };
 
+const KEY_LINE_PATTERN = /^\s*"((?:\\.|[^"\\])*)"\s*:/;
+
+/** Builds a 1-based line lookup for `"key":` entries in a JSON text in a single linear pass. */
+export const buildKeyLineIndex = (jsonText: string): Map<string, number> => {
+  const index = new Map<string, number>();
+  const lines = stripBom(jsonText).split(/\r?\n/);
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const match = KEY_LINE_PATTERN.exec(lines[lineIndex]);
+    if (!match) continue;
+    const rawKey = match[1];
+    let key = rawKey;
+    if (rawKey.includes("\\")) {
+      try {
+        key = JSON.parse(`"${rawKey}"`) as string;
+      } catch {
+        key = rawKey;
+      }
+    }
+    if (!index.has(key)) index.set(key, lineIndex + 1);
+  }
+  return index;
+};
+
 /** 1-based line of a `"key":` in a JSON text; 1 when absent. */
 export const findKeyLine = (jsonText: string, key: string): number => {
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const index = jsonText.split(/\r?\n/).findIndex((line) => new RegExp(`^\\s*"${escaped}"\\s*:`).test(line));
+  const index = stripBom(jsonText)
+    .split(/\r?\n/)
+    .findIndex((line) => new RegExp(`^\\s*"${escaped}"\\s*:`).test(line));
   return index === -1 ? 1 : index + 1;
 };
 
@@ -52,8 +78,10 @@ const joinPath = (directory: string, name: string): string => (directory === "" 
 const isWorkspaceRoot = (context: FsRuleContext, directory: string, fileNames: readonly string[]): boolean => {
   if (fileNames.includes("pnpm-workspace.yaml")) return true;
   if (!fileNames.includes("package.json")) return false;
+  const raw = context.readFile(joinPath(directory, "package.json"));
+  if (raw === null) return false;
   try {
-    return Boolean(JSON.parse(context.readFile(joinPath(directory, "package.json")) ?? "null")?.workspaces);
+    return Boolean(JSON.parse(stripBom(raw))?.workspaces);
   } catch {
     return false;
   }

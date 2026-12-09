@@ -65,7 +65,7 @@ export const COMMON_DESCRIPTOR_WORDS: readonly string[] = [
  * `secret`/`password`/`token`/`test`. The whole value must match, and an empty value counts.
  */
 const ENV_PLACEHOLDER_VALUE =
-  /^(?:<.*>|\$\{.*\}|\$[A-Z_]+|\{\{.*\}\}|x{3,}|\*{3,}|\.{3}|(?:your|my|put|insert|replace|example|dummy|fake|sample|todo|change[-_ ]?me)(?:[-_ ].*)?|secret|password|token|test|tbd|changeme)$/i;
+  /^(?:<[^<>]*>|\$\{.*\}|\$[A-Z_]+|\{\{.*\}\}|x{3,}|\*{3,}|\.{3}|(?:your|my|put|insert|replace|example|dummy|fake|sample|todo|change[-_ ]?me)(?:[-_ ].*)?|secret|password|token|test|tbd|changeme)$/i;
 
 export const isEnvPlaceholderValue = (value: string): boolean => {
   const trimmed = value.trim();
@@ -79,7 +79,7 @@ export const isEnvPlaceholderValue = (value: string): boolean => {
  * not a placeholder here; callers test emptiness themselves.
  */
 const LITERAL_PLACEHOLDER_VALUE =
-  /^(?:x{3,}|\*+|\.{3,}|-+|_+|0+|1234\d*|test\w*|demo|dummy|sample|example|changeme|change[-_ ]?me|replace[-_ ]?me|todo|tbd|none|null|undefined|secret|password|token|redacted|your[-_ ].*|my[-_ ].*|<.*>|\$\{.*\}|\{\{.*\}\}|%.*%)$|^(?:x{4,}|\*{4,})|your[-_ ]?(?:api|secret|token|key|password)|placeholder|changeme|example|dummy|<[^>]+>|\{\{|\$\{|process\.env|import\.meta\.env/i;
+  /^(?:x{3,}|\*+|\.{3,}|-+|_+|0+|1234\d*|test\w*|demo|dummy|sample|example|changeme|change[-_ ]?me|replace[-_ ]?me|todo|tbd|none|null|undefined|secret|password|token|redacted|your[-_ ].*|my[-_ ].*|<[^<>]*>|\$\{.*\}|\{\{.*\}\}|%.*%)$|^(?:x{4,}|\*{4,})|your[-_ ]?(?:api|secret|token|key|password)|placeholder|changeme|example|dummy|<[^<>]+>|\{\{|\$\{|process\.env|import\.meta\.env/i;
 
 export const isLiteralPlaceholderValue = (value: string): boolean => LITERAL_PLACEHOLDER_VALUE.test(value.trim());
 

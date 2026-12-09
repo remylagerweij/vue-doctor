@@ -68,3 +68,55 @@ Knip needs the dependencies installed to resolve imports, which is slow and the 
 `results.json` records the date, Vue Doctor version, Node/platform, and per repo the pinned SHA, directory, duration, totals and per-rule counts; the git history of that file is the trend. Timings depend on the machine and are only indicative.
 
 The [`Benchmark` workflow](../.github/workflows/benchmark.yml) runs weekly, on demand, and on pull requests that touch `packages/vue-doctor/src/plugin/**`, `src/utils/**`, `src/core/**`, `src/scan.ts`, the package's `package.json`, the root `package-lock.json` (so an oxlint, eslint-plugin-vue or knip bump is gated) or the benchmark files. It fails on a regression, writes the tables and the delta to the job summary, and uploads `benchmark-results.json` as an artifact. It never commits or pushes; copy the artifact over `results.json` to refresh the baseline.
+
+## Labeled precision sampling (`precision.json`)
+
+Counts in `results.json` track volume across the 25 benchmark repositories; [`precision.json`](./precision.json) tracks **labeled finding quality** (`tp` vs `fp`) against Vue Doctor's precision SLOs:
+
+- **`error` rules:** strictly `< 1%` false-positive rate on labeled samples.
+- **`warning` rules:** strictly `< 5%` false-positive rate on labeled samples.
+
+### Running the precision harness
+
+```bash
+# Check labeled samples in benchmarks/precision.json against the SLOs (exits 1 on breach)
+npm run benchmark:precision --workspace=@remylagerweij/vue-doctor -- --check
+
+# Initialize a fresh benchmarks/precision.json schema (use --sample when $BENCHMARK_DIR has cached checkouts)
+npm run benchmark:precision --workspace=@remylagerweij/vue-doctor -- --init --force
+npm run benchmark:precision --workspace=@remylagerweij/vue-doctor -- --init --sample --per-rule 5 --force
+```
+
+| Option | Effect |
+| --- | --- |
+| `--check` | Evaluate labeled samples in `benchmarks/precision.json` against SLOs (default; exits `1` on breach) |
+| `--init` | Write an initial `precision.json` (`--force` to overwrite an existing file) |
+| `--sample` | With `--init`: sample findings from already-cached checkouts in `$BENCHMARK_DIR` as `"unlabeled"` |
+| `--repo <id>` | With `--init --sample`: restrict sampling to specific benchmark repos (repeatable) |
+| `--per-rule <n>` | With `--init --sample`: cap sampled findings per rule (default `5`) |
+| `--file <path>` | Read or write an alternate precision JSON file |
+
+### Schema
+
+Each entry in `samples` records one finding and its human classification (`"tp"`, `"fp"`, or `"unlabeled"`):
+
+```json
+{
+  "format": "vue-doctor/precision@1",
+  "generatedAt": "2026-12-09",
+  "slos": { "error": 0.01, "warning": 0.05 },
+  "samples": [
+    {
+      "repo": "nuxt-com",
+      "ruleId": "vue-doctor/correctness/no-direct-dom-manipulation",
+      "severity": "warning",
+      "file": "app/components/Example.vue",
+      "line": 42,
+      "verdict": "tp",
+      "notes": "Direct document.querySelector in component"
+    }
+  ]
+}
+```
+
+Unlabeled samples are counted in `total` and `unlabeled` but excluded from the false-positive rate denominator (`fp / (tp + fp)`).

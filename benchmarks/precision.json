@@ -1,0 +1,9 @@
+{
+  "format": "vue-doctor/precision@1",
+  "generatedAt": "2026-12-09",
+  "slos": {
+    "error": 0.01,
+    "warning": 0.05
+  },
+  "samples": []
+}

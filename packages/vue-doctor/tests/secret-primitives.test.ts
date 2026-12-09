@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { looksLikeSecretValue } from "../src/plugin/secrets/heuristics.js";
 import {
   COMMON_DESCRIPTOR_WORDS,
   COMMON_PUBLIC_WORDS,
@@ -86,5 +87,21 @@ describe("decodeJwtPayload", () => {
     expect(decodeJwtPayload(`a.${segment("text")}.c`)).toBeUndefined();
     expect(decodeJwtPayload(`a.${segment(null)}.c`)).toBeUndefined();
     expect(decodeJwtPayload(`.${segment({})}.c`)).toBeUndefined();
+  });
+});
+
+describe("ReDoS resilience and secret value length cap", () => {
+  it("avoids catastrophic backtracking on repeated '<' characters and caps oversized values", () => {
+    const start = performance.now();
+    expect(isLiteralPlaceholderValue("<".repeat(40_000))).toBe(false);
+    expect(isLiteralPlaceholderValue("<a".repeat(20_000))).toBe(false);
+    expect(looksLikeSecretValue("<".repeat(40_000), "token")).toBe(false);
+    expect(looksLikeSecretValue("A1b2C3d4!".repeat(600), "token")).toBe(false);
+    expect(performance.now() - start).toBeLessThan(100);
+
+    // Real placeholders and normal secrets remain unaffected.
+    expect(isLiteralPlaceholderValue("<your-api-key>")).toBe(true);
+    expect(looksLikeSecretValue("k9Xm2pLq8vWz4nRt7yBc", "token")).toBe(true);
+    expect(looksLikeSecretValue("hunter2hunter2", "password")).toBe(true);
   });
 });
