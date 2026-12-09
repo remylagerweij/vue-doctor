@@ -1,6 +1,6 @@
 import { defineFsRule } from "../../define-fs-rule.js";
 import { classifyDependencySpec } from "../../supply-chain/lockfile.js";
-import { findKeyLine, readManifest } from "../../supply-chain/project.js";
+import { buildKeyLineIndex, readManifest } from "../../supply-chain/project.js";
 
 const DESCRIPTIONS = {
   git: "a git repository without a pinned commit — whatever the branch or tag points at on install day is what you get",
@@ -28,12 +28,14 @@ export default defineFsRule({
     const manifest = readManifest(context);
     if (!manifest) return;
 
+    let keyLines: Map<string, number> | undefined;
     for (const [name, { spec }] of manifest.dependencies) {
       const kind = classifyDependencySpec(spec);
       if (!kind) continue;
+      keyLines ??= buildKeyLineIndex(manifest.content);
       context.report({
         file: "package.json",
-        line: findKeyLine(manifest.content, name),
+        line: keyLines.get(name) ?? 1,
         message: `"${name}" is installed from ${DESCRIPTIONS[kind]}`,
       });
     }

@@ -94,6 +94,7 @@
     "docs:gen": "jiti scripts/generate-all-docs.ts",
     "snapshot:update": "vitest run tests/fixture-snapshots.test.ts -u",
     "benchmark": "node scripts/benchmark/benchmark.mjs",
+    "benchmark:precision": "node scripts/benchmark/precision.mjs",
     "schema:update": "vitest run tests/config.test.ts tests/report.test.ts -u"
   },
   "dependencies": {

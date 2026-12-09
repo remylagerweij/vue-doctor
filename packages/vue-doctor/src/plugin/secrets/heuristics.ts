@@ -82,6 +82,7 @@ const IDENTIFIER_LIKE = /^[a-z][a-z0-9]*(?:[._:/-][a-z][a-z0-9]*)+$/;
 
 const PASSWORD_MIN_LENGTH = 6;
 const TOKEN_MIN_LENGTH = 16;
+const MAX_SECRET_VALUE_LENGTH = 4096;
 const PASSWORD_MIN_ENTROPY = 2.5;
 const TOKEN_MIN_ENTROPY = 3.2;
 
@@ -105,7 +106,8 @@ const isPublicJwt = (value: string): boolean => {
  */
 export const looksLikeSecretValue = (value: string, kind: NameKind): boolean => {
   const trimmed = value.trim();
-  if (trimmed.length === 0 || isLiteralPlaceholderValue(trimmed) || isPublicJwt(trimmed)) return false;
+  if (trimmed.length === 0 || trimmed.length > MAX_SECRET_VALUE_LENGTH) return false;
+  if (isLiteralPlaceholderValue(trimmed) || isPublicJwt(trimmed)) return false;
   if (kind === "authorization") {
     const credential = BASIC_BEARER.exec(trimmed)?.[1];
     return credential !== undefined && !isLiteralPlaceholderValue(credential) && shannonEntropy(credential) >= TOKEN_MIN_ENTROPY;

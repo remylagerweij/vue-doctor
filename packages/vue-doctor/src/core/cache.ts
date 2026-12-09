@@ -93,6 +93,11 @@ const readCacheFile = (filePath: string): CacheFile => {
   }
 };
 
+export interface AnalyzeFilesOptions {
+  /** Return true for files whose fresh result must not be persisted (e.g. a host error). */
+  shouldSkipCache?: (relativePath: string) => boolean;
+}
+
 export interface AnalysisCache {
   /**
    * Returns cached findings for unchanged files and runs `analyze` on the rest (never with an
@@ -102,6 +107,7 @@ export interface AnalysisCache {
     analyzer: CachedAnalyzer,
     relativePaths: string[],
     analyze: (relativePaths: string[]) => Promise<Diagnostic[]>,
+    options?: AnalyzeFilesOptions,
   ) => Promise<Diagnostic[]>;
   /** Whole-project cache for dead code, keyed by a hash of every input that can change its result. */
   analyzeProject: (key: string, analyze: () => Promise<Diagnostic[]>) => Promise<Diagnostic[]>;
@@ -150,7 +156,7 @@ export const openAnalysisCache = (
   };
   let dirty = false;
 
-  const analyzeFiles: AnalysisCache["analyzeFiles"] = async (analyzer, relativePaths, analyze) => {
+  const analyzeFiles: AnalysisCache["analyzeFiles"] = async (analyzer, relativePaths, analyze, options) => {
     const cached: Diagnostic[] = [];
     const misses: Array<{ relativePath: string; hash: string | null }> = [];
 
@@ -178,13 +184,13 @@ export const openAnalysisCache = (
     }
 
     for (const { relativePath, hash } of misses) {
-      if (hash === null) continue;
+      if (hash === null || options?.shouldSkipCache?.(relativePath)) continue;
       const entry = cache.files[relativePath];
       // A new content hash invalidates the other analyzers' findings for this file too.
       const base: FileEntry = entry?.hash === hash ? entry : { hash };
       cache.files[relativePath] = { ...base, [analyzer]: freshByFile.get(relativePath) ?? [] };
+      dirty = true;
     }
-    dirty = true;
     return [...cached, ...fresh];
   };
 

@@ -23,6 +23,38 @@ import { resolveBatchConcurrency } from "./run-bounded.js";
 const esmRequire = createRequire(import.meta.url);
 
 const FILEPATH_WITH_LOCATION_PATTERN = /\S+\.\w+:\d+:\d+[\s\S]*$/;
+const HOST_ERROR_PATTERN = /^Error running JS plugin/;
+const FILE_PATH_LINE_PATTERN = /^File path:\s*(.+)$/m;
+
+export interface OxlintHostError {
+  filePath: string;
+  reason: string;
+}
+
+export interface ParsedOxlintOutput {
+  diagnostics: Diagnostic[];
+  hostErrors: OxlintHostError[];
+}
+
+const formatHostErrorReason = (message: string): string => {
+  const lines = message
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const firstLine = lines[0] ?? "Error running JS plugin.";
+  const detailLine = lines.find((line, index) => index > 0 && !line.startsWith("File path:"));
+  return detailLine ? `${firstLine} ${detailLine}` : firstLine;
+};
+
+const extractHostErrorFile = (filename: unknown, message: string, workingDirectory?: string): string => {
+  const raw =
+    typeof filename === "string" && filename.length > 0
+      ? filename
+      : (FILE_PATH_LINE_PATTERN.exec(message)?.[1]?.trim() ?? "");
+  if (!raw) return "";
+  const relative = workingDirectory && path.isAbsolute(raw) ? path.relative(workingDirectory, raw) : raw;
+  return normalizeRelativePath(relative);
+};
 
 const cleanDiagnosticMessage = (
   message: string,
@@ -122,8 +154,8 @@ const spawnOxlint = (
     });
   });
 
-const parseOxlintOutput = (stdout: string): Diagnostic[] => {
-  if (!stdout) return [];
+export const parseOxlintOutput = (stdout: string, workingDirectory?: string): ParsedOxlintOutput => {
+  if (!stdout) return { diagnostics: [], hostErrors: [] };
 
   let output: OxlintOutput;
   try {
@@ -134,28 +166,48 @@ const parseOxlintOutput = (stdout: string): Diagnostic[] => {
     );
   }
 
-  return output.diagnostics
-    .filter((diagnostic) => diagnostic.code && VUE_FILE_PATTERN.test(diagnostic.filename))
-    .map((diagnostic) => {
-      const { plugin, rule } = parseRuleCode(diagnostic.code);
-      const primaryLabel = diagnostic.labels[0];
+  const diagnostics: Diagnostic[] = [];
+  const hostErrors: OxlintHostError[] = [];
 
-      const cleaned = cleanDiagnosticMessage(diagnostic.message, diagnostic.help, plugin, rule);
-      const meta = getRuleMeta(plugin, rule);
+  for (const diagnostic of output.diagnostics) {
+    if (!diagnostic.code) {
+      if (HOST_ERROR_PATTERN.test(diagnostic.message)) {
+        const filePath = extractHostErrorFile(diagnostic.filename, diagnostic.message, workingDirectory);
+        if (!filePath || VUE_FILE_PATTERN.test(filePath) || /\.[cm]?[jt]sx?$/.test(filePath)) {
+          hostErrors.push({
+            filePath,
+            reason: formatHostErrorReason(diagnostic.message),
+          });
+        }
+      }
+      continue;
+    }
 
-      return {
-        filePath: diagnostic.filename,
-        plugin,
-        // Own rules are reported by canonical ID (`vue-doctor/<category>/<rule>`), not oxlint's flat name.
-        rule: meta ? toDiagnosticRule(meta) : rule,
-        severity: diagnostic.severity,
-        message: cleaned.message,
-        help: cleaned.help,
-        line: primaryLabel?.span.line ?? 0,
-        column: primaryLabel?.span.column ?? 0,
-        category: resolveDiagnosticCategory(plugin, rule),
-      };
+    if (typeof diagnostic.filename !== "string" || !VUE_FILE_PATTERN.test(diagnostic.filename)) {
+      continue;
+    }
+
+    const { plugin, rule } = parseRuleCode(diagnostic.code);
+    const primaryLabel = diagnostic.labels[0];
+
+    const cleaned = cleanDiagnosticMessage(diagnostic.message, diagnostic.help, plugin, rule);
+    const meta = getRuleMeta(plugin, rule);
+
+    diagnostics.push({
+      filePath: diagnostic.filename,
+      plugin,
+      // Own rules are reported by canonical ID (`vue-doctor/<category>/<rule>`), not oxlint's flat name.
+      rule: meta ? toDiagnosticRule(meta) : rule,
+      severity: diagnostic.severity,
+      message: cleaned.message,
+      help: cleaned.help,
+      line: primaryLabel?.span.line ?? 0,
+      column: primaryLabel?.span.column ?? 0,
+      category: resolveDiagnosticCategory(plugin, rule),
     });
+  }
+
+  return { diagnostics, hostErrors };
 };
 
 export const runOxlint = async (
@@ -167,6 +219,7 @@ export const runOxlint = async (
   onCommand?: CommandListener,
   ruleOptions?: RuleOptionsById,
   disabledRules?: ReadonlySet<string>,
+  onHostError?: (filePath: string, reason: string) => void,
 ): Promise<Diagnostic[]> => {
   if (includePaths !== undefined && includePaths.length === 0) {
     return [];
@@ -207,19 +260,23 @@ export const runOxlint = async (
       args: string[],
       paths: string[],
       workingDirectory: string,
-    ): Promise<Diagnostic[]> => {
-      const batchDiagnostics = await mapWithConcurrency(
+    ): Promise<ParsedOxlintOutput> => {
+      const batchOutputs = await mapWithConcurrency(
         batchIncludePaths(args, paths),
         batchConcurrency,
         async (batch) =>
           parseOxlintOutput(
             await spawnOxlint([...args, ...batch], workingDirectory, nodeBinaryPath, onCommand),
+            workingDirectory,
           ),
       );
-      return batchDiagnostics.flat();
+      return {
+        diagnostics: batchOutputs.flatMap((output) => output.diagnostics),
+        hostErrors: batchOutputs.flatMap((output) => output.hostErrors),
+      };
     };
 
-    const projectDiagnostics = await runBatches(
+    const projectOutput = await runBatches(
       baseArgs,
       includePaths !== undefined ? includePaths : ["."],
       rootDirectory,
@@ -229,20 +286,33 @@ export const runOxlint = async (
     // off. Those comments must not hide Vue Doctor findings, so files that contain them are linted
     // again from a defused copy in the OS temp directory; project files are never modified.
     const defusedFiles = findFilesWithForeignDirectives(rootDirectory, includePaths);
-    if (defusedFiles.length === 0) return projectDiagnostics;
+    if (defusedFiles.length === 0) {
+      for (const hostError of projectOutput.hostErrors) {
+        onHostError?.(hostError.filePath, hostError.reason);
+      }
+      return projectOutput.diagnostics;
+    }
 
     mirror = createDefusedMirror(defusedFiles);
-    const defusedPaths = new Set(mirror.relativePaths);
+    const defusedPaths = new Set(mirror.relativePaths.map(normalizeRelativePath));
     const mirrorArgs = tsconfigRel
       ? [...baseArgs.slice(0, -1), path.join(rootDirectory, tsconfigRel)]
       : baseArgs;
-    const mirrorDiagnostics = await runBatches(mirrorArgs, mirror.relativePaths, mirror.directory);
+    const mirrorOutput = await runBatches(mirrorArgs, mirror.relativePaths, mirror.directory);
+
+    const hostErrors = [
+      ...projectOutput.hostErrors.filter((error) => !defusedPaths.has(error.filePath)),
+      ...mirrorOutput.hostErrors,
+    ];
+    for (const hostError of hostErrors) {
+      onHostError?.(hostError.filePath, hostError.reason);
+    }
 
     return [
-      ...projectDiagnostics.filter(
+      ...projectOutput.diagnostics.filter(
         (diagnostic) => !defusedPaths.has(normalizeRelativePath(diagnostic.filePath)),
       ),
-      ...mirrorDiagnostics,
+      ...mirrorOutput.diagnostics,
     ];
   } finally {
     mirror?.dispose();
