@@ -1,7 +1,9 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Diagnostic } from "../src/types.js";
-import { runOxlint } from "../src/utils/run-oxlint.js";
+import { parseOxlintOutput, runOxlint } from "../src/utils/run-oxlint.js";
 
 const FIXTURES_DIRECTORY = path.resolve(import.meta.dirname, "fixtures");
 const BASIC_VUE_DIRECTORY = path.join(FIXTURES_DIRECTORY, "basic-vue");
@@ -34,6 +36,13 @@ const describeRules = (
 };
 
 let basicVueDiagnostics: Diagnostic[];
+const temporaryDirectories: string[] = [];
+
+afterEach(() => {
+  for (const directory of temporaryDirectories.splice(0)) {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 describe("runOxlint", () => {
   it("loads basic-vue diagnostics", async () => {
@@ -164,4 +173,71 @@ describe("runOxlint", () => {
     },
     () => basicVueDiagnostics,
   );
+
+  describe("host errors", () => {
+    it("parses JS plugin host errors without a rule code while dropping other uncoded diagnostics", () => {
+      const parsed = parseOxlintOutput(
+        JSON.stringify({
+          diagnostics: [
+            {
+              message: "Error running JS plugin.\nFile path: /tmp/project/src/deep.ts\nRangeError: Maximum call stack size exceeded\n    at walk",
+              severity: "error",
+              filename: "src/deep.ts",
+              labels: [],
+            },
+            {
+              message: "Error running JS plugin.\nFile path: /tmp/project/src/fallback.ts\nRangeError: boom",
+              severity: "error",
+              filename: "",
+              labels: [],
+            },
+            {
+              code: "",
+              message: "Some syntax note without code",
+              severity: "warning",
+              filename: "src/syntax.ts",
+              labels: [],
+            },
+          ],
+        }),
+        "/tmp/project",
+      );
+
+      expect(parsed.diagnostics).toEqual([]);
+      expect(parsed.hostErrors).toEqual([
+        { filePath: "src/deep.ts", reason: "Error running JS plugin. RangeError: Maximum call stack size exceeded" },
+        { filePath: "src/fallback.ts", reason: "Error running JS plugin. RangeError: boom" },
+      ]);
+    });
+
+    it("surfaces real oxlint JS plugin host errors via onHostError without dropping other files", async () => {
+      const directory = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-host-error-"));
+      temporaryDirectories.push(directory);
+      fs.writeFileSync(path.join(directory, "package.json"), JSON.stringify({ name: "host-error-app", dependencies: { vue: "^3.5.0" } }));
+      fs.mkdirSync(path.join(directory, "src"));
+      fs.writeFileSync(
+        path.join(directory, "src", "deep.ts"),
+        `export const value = ${Array.from({ length: 3600 }, (_unused, index) => `"s${index}"`).join(" + ")};\n`,
+      );
+      fs.writeFileSync(path.join(directory, "src", "eval.ts"), 'export const x = eval("1 + 1");\n');
+
+      const hostErrors: Array<{ filePath: string; reason: string }> = [];
+      const diagnostics = await runOxlint(
+        directory,
+        false,
+        "vite",
+        undefined,
+        process.execPath,
+        undefined,
+        undefined,
+        undefined,
+        (filePath, reason) => hostErrors.push({ filePath, reason }),
+      );
+
+      expect(diagnostics.some((diagnostic) => diagnostic.filePath === "src/eval.ts")).toBe(true);
+      expect(hostErrors).toHaveLength(1);
+      expect(hostErrors[0].filePath).toBe("src/deep.ts");
+      expect(hostErrors[0].reason).toMatch(/^Error running JS plugin/);
+    }, 60_000);
+  });
 });

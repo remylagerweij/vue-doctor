@@ -1,6 +1,6 @@
 import { defineFsRule } from "../../define-fs-rule.js";
 import { hasOnlyTrivialInstallScripts, readInstallScriptPolicy } from "../../supply-chain/install-scripts.js";
-import { findKeyLine, findLockfiles, readLockfiles, readManifest } from "../../supply-chain/project.js";
+import { buildKeyLineIndex, findLockfiles, readLockfiles, readManifest } from "../../supply-chain/project.js";
 
 // Direct dependencies only, from the lockfile; reviewed (allow-listed) and do-nothing scripts are skipped.
 export default defineFsRule({
@@ -36,10 +36,12 @@ export default defineFsRule({
       }
     }
 
+    if (withScripts.size === 0) return;
+    const keyLines = buildKeyLineIndex(manifest.content);
     for (const name of [...withScripts].sort()) {
       context.report({
         file: "package.json",
-        line: findKeyLine(manifest.content, name),
+        line: keyLines.get(name) ?? 1,
         message: `Direct dependency "${name}" runs an install script (preinstall, install or postinstall) when it is installed — it executes code on every developer machine and CI runner`,
       });
     }

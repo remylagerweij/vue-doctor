@@ -117,7 +117,7 @@ export const PROVIDER_PATTERNS: readonly ProviderPattern[] = [
 ];
 
 /** Words that mark a documentation sample or stand-in rather than a live credential. */
-const PLACEHOLDER_IN_MATCH = /example|your[-_ ]?|placeholder|dummy|sample|changeme|redacted|xxxx|0000000|\*{4}|\.{3}|<[^>]*>/i;
+const PLACEHOLDER_IN_MATCH = /example|your[-_ ]?|placeholder|dummy|sample|changeme|redacted|xxxx|0000000|\*{4}|\.{3}|<[^<>]*>/i;
 
 export interface ProviderMatch {
   pattern: ProviderPattern;
