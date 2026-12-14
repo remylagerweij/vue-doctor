@@ -8,7 +8,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "medium",
     frameworks: ["vue", "nuxt"],
-    fixable: false,
+    fixable: true,
     skipTestFiles: true,
     since: "1.0.0",
     help: "Add will-change on animation start and remove on end. Permanent promotion wastes GPU memory",

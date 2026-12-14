@@ -12,7 +12,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "medium",
     frameworks: ["nuxt"],
-    fixable: false,
+    fixable: true,
     skipTestFiles: true,
     since: "1.0.0",
     help: "Remove debug `console.log/debug/trace` calls from request handlers; they flood production logs and can leak request data",

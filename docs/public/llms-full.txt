@@ -117,7 +117,7 @@
 - Category: Correctness
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Use Vue's `.prevent` modifier: `@submit.prevent` instead of calling `event.preventDefault()`
 - Agent Guidance: Use Vue's event modifier in the template, such as `@submit.prevent`, instead of calling `event.preventDefault()` in the handler. Only handlers in `.vue` files that always call `preventDefault()` on their own event argument are flagged; calls after a guard `return`, other conditional calls and handlers registered with addEventListener/useEventListener are left alone, because `.prevent` would cancel events the handler deliberately lets through (Tab, unrelated keys).
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/correctness/no-prevent-default
@@ -216,7 +216,7 @@
 - Category: Nuxt
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Use `<NuxtLink>` — enables client-side navigation and prefetching
 - Agent Guidance: Replace internal `<a href>` links with `<NuxtLink to="...">`; keep plain `<a>` only for external URLs.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/nuxt/nuxt-no-a-element
@@ -234,7 +234,7 @@
 - Category: Nuxt
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Use `useHead()` composable or `definePageMeta()` instead of importing head utilities
 - Agent Guidance: Remove the import from `@vueuse/head` or `@unhead/vue`; Nuxt auto-imports `useHead()` and `useSeoMeta()`, so call them without an import.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/nuxt/nuxt-no-head-import
@@ -297,7 +297,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Add `{ passive: true }` as the third argument: `addEventListener('touchmove', handler, { passive: true })`
 - Agent Guidance: Pass `{ passive: true }` as the third argument of `addEventListener` for `touchstart`, `touchmove` and `wheel`, so the browser can scroll without waiting for the handler. If the handler must call `preventDefault()`, pass `{ passive: false }` explicitly instead. `scroll` and `touchend` cannot block scrolling and are not reported.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/client-passive-event-listeners
@@ -342,7 +342,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Hoist a `new RegExp()` whose pattern does not change out of the loop so it is compiled once
 - Agent Guidance: Only reported when every argument is a literal or a value that does not change inside the loop. Move the `new RegExp(...)` above the loop, or to a module-level constant when its arguments are all literals. A pattern built from the loop variable cannot be hoisted and is not reported.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/js-hoist-regexp
@@ -378,7 +378,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Use `array.toSorted()` instead of `[...array].sort()`: same cost, clearer intent. Requires an ES2023 build target
 - Agent Guidance: This is a readability rewrite, not a speed-up: `toSorted` copies the array just like the spread does. Replace `[...array].sort(compare)` with `array.toSorted(compare)` only when the receiver is a real array (Sets, Maps and iterators have no `toSorted`) and the build target supports ES2023 (Chrome 110, Firefox 115, Safari 16); Vite does not polyfill it. Leave the spread when either is not the case.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/js-tosorted-immutable
@@ -423,7 +423,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Add will-change on animation start and remove on end. Permanent promotion wastes GPU memory
 - Agent Guidance: Remove the static `will-change`. Apply it just before the animation starts (for example on hover or via a class added in JS) and remove it when the animation ends.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/no-permanent-will-change
@@ -441,7 +441,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: List specific properties: `transition: "opacity 200ms, transform 200ms"` — or in Tailwind use `transition-colors`, `transition-opacity`, or `transition-transform`
 - Agent Guidance: Replace `transition: all` with an explicit property list, for example `transition: opacity 200ms, transform 200ms`, naming only the properties that actually change.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/no-transition-all
@@ -468,7 +468,7 @@
 - Category: Reactivity
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Add `await` before `nextTick()` or use `nextTick().then()` to ensure DOM updates are applied
 - Agent Guidance: `nextTick()` returns a promise. Add `await` in an async function, or chain `.then()`, before code that reads the updated DOM.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-missing-await-nextTick
@@ -711,7 +711,7 @@
 - Category: Server
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Set `httpOnly: true`, `secure: true`, and `sameSite: 'lax'` (or `'strict'`) on sensitive authentication/session cookies
 - Agent Guidance: When setting sensitive cookies with `setCookie(event, name, value, options)` in Nuxt server handlers, always set `httpOnly: true` (prevents XSS theft), `secure: true` (or `process.env.NODE_ENV === 'production'`) and `sameSite: 'lax'` or `'strict'` (prevents CSRF). For client-readable non-sensitive cookies (e.g. UI theme preference), this rule will not trigger if the name does not match auth/session keywords.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/server/secure-cookie-flags
@@ -720,7 +720,7 @@
 - Category: Server
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Remove debug `console.log/debug/trace` calls from request handlers; they flood production logs and can leak request data
 - Agent Guidance: Delete leftover `console.log`, `console.debug` and `console.trace` calls in `server/api`, `server/routes` and `server/middleware` handlers, especially ones that print request data, user ids, emails or addresses (PII). If the message reports a degraded path or a failure someone must act on, keep it as `console.warn` or `console.error` with a fixed prefix and no personal data. Do not add a logging library just for this.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/server/server-no-console-in-handler
@@ -846,7 +846,7 @@
 - Category: Dead Code
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Remove the unused variable or prefix with `_` to indicate intentional
 - Agent Guidance: Remove the unused `v-for`/slot-scope variable, or prefix it with an underscore if the position is required.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/dead-code/vue-no-unused-vars

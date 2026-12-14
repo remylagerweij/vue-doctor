@@ -9,7 +9,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "high",
     frameworks: ["nuxt"],
-    fixable: false,
+    fixable: true,
     skipTestFiles: true,
     since: "1.0.0",
     help: "Use `useHead()` composable or `definePageMeta()` instead of importing head utilities",

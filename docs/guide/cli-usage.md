@@ -42,21 +42,36 @@ vue-doctor --format jsonl --output vue-doctor.jsonl
 ## Fixing findings
 
 ```bash
-# Preview the fixes as a unified diff (stdout); nothing is written and no scan runs
+# Preview the safe fixes as a unified diff (stdout); nothing is written and no scan runs
 vue-doctor --fix --dry-run
 
-# Write the fixes, then scan and report on the fixed code
+# Write the safe fixes, then scan and report on the fixed code
 vue-doctor --fix
+
+# Also apply unsafe codemods that may alter edge-case behaviour
+vue-doctor --fix --unsafe
 ```
 
-`--fix` first analyses the project with the lint and template passes, using the project config, suppression comments and `--diff` like a normal scan (dead code, project checks, the audit and the baseline are not involved). It then rewrites only the code at the reported locations of the rules marked fixable (`vue-doctor rules` shows `[fixable]`):
+`--fix` first analyses the project with the lint and template passes, using the project config, suppression comments and `--diff` like a normal scan (dead code, project checks, the audit and the baseline are not involved). It then rewrites only the code at the reported locations of the rules marked fixable (`vue-doctor rules` shows `[fixable]`). By default only `"safe"` codemods run; pass `--unsafe` to include `"unsafe"` codemods as well:
 
-| Rule | Fix |
-|------|-----|
-| `vue-doctor/bundle-size/no-full-lodash-import` | `import { debounce, pick as p } from "lodash"` becomes one `import debounce from "lodash/debounce.js"` per method. Default and namespace imports and inline `type` specifiers are left for you. |
-| `vue/no-template-target-blank` | Adds `rel="noopener noreferrer"` after `target="_blank"` on `<a>` tags, or completes an existing static `rel`. Links with a dynamic `:rel` or `v-bind="..."` are left for you. |
+| Rule | Safety | Fix |
+|------|--------|-----|
+| `vue-doctor/bundle-size/no-full-lodash-import` | safe | `import { debounce, pick as p } from "lodash"` becomes one `import debounce from "lodash/debounce.js"` per method. Default and namespace imports and inline `type` specifiers are left for you. |
+| `vue/no-template-target-blank` | safe | Adds `rel="noopener noreferrer"` after `target="_blank"` on `<a>` tags, or completes an existing static `rel`. Links with a dynamic `:rel` or `v-bind="..."` are left for you. |
+| `vue-doctor/performance/client-passive-event-listeners` | safe | Adds `{ passive: true }` (or merges `passive: true` into an existing options object) on scroll-blocking `addEventListener` calls. |
+| `vue-doctor/nuxt/nuxt-no-a-element` | safe | Rewrites static internal `<a href="/...">...</a>` tags (without `target="_blank"` or `download`) to `<NuxtLink to="/...">...</NuxtLink>`. |
+| `vue-doctor/nuxt/nuxt-no-head-import` | safe | Removes redundant auto-imported `useHead` / `useSeoMeta` imports from `@unhead/vue`, `@vueuse/head`, or `#imports`. |
+| `vue-doctor/server/secure-cookie-flags` | safe | Adds missing `httpOnly: true`, `secure: true`, `sameSite: "lax"` to `setCookie` options without overwriting existing explicit values. |
+| `vue/no-unused-vars` | safe | Prefixes unused `v-for` / slot-scope variables with `_` when not already `_`-prefixed. |
+| `vue-doctor/reactivity/no-missing-await-nextTick` | safe | Inserts `await ` before bare `nextTick()` calls inside `async` functions. |
+| `vue-doctor/performance/no-permanent-will-change` | safe | Removes static `will-change` CSS declarations and `willChange` style properties (except `auto`). |
+| `vue-doctor/correctness/no-prevent-default` | safe | Rewrites simple inline `@event="(e) => { e.preventDefault(); handler(); }"` or `@event="$event.preventDefault(); handler()"` to `@event.prevent="handler()"`. |
+| `vue-doctor/performance/js-hoist-regexp` | safe | Hoists literal stateless `new RegExp(...)` calls out of loops to a `const` above the loop. |
+| `vue-doctor/performance/js-tosorted-immutable` | unsafe | Rewrites `[...arr].sort(...)` to `arr.toSorted(...)` (requires an ES2023 runtime/build target and an array receiver). |
+| `vue-doctor/performance/no-transition-all` | unsafe | Rewrites `transition: all` to `transition: opacity, transform` while preserving any duration/easing suffix. |
+| `vue-doctor/server/server-no-console-in-handler` | unsafe | Removes standalone `console.log`/`debug`/`trace` statement lines in Nuxt server handlers. |
 
-Code that is suppressed, belongs to a disabled rule, lies outside the `--diff` files or was not reported is never changed, and running `--fix` again changes nothing. Every project is analysed before any file is written, each file is replaced atomically, and files that resolve outside the project directory are skipped. Missing `v-for` keys and `[...items].sort()` (`js-tosorted-immutable`) are not fixed automatically: a correct key is an identity from your data, and `toSorted` throws on a Set or string and needs an ES2023 `lib`, which a codemod cannot know. `--fix` cannot be combined with `--no-lint`.
+Code that is suppressed, belongs to a disabled rule, lies outside the `--diff` files or was not reported is never changed, and running `--fix` again changes nothing. Every project is analysed before any file is written, each file is replaced atomically, and files that resolve outside the project directory are skipped. Missing `v-for` keys (`vue/require-v-for-key`) are never fixed automatically because a correct key must come from your data's identity. `--fix` cannot be combined with `--no-lint`.
 
 ## Changed files and changed lines
 

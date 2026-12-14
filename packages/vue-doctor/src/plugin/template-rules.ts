@@ -70,6 +70,7 @@ export const TEMPLATE_RULES: readonly RuleMeta[] = [
     category: "Dead Code",
     defaultSeverity: "warning",
     confidence: "high",
+    fixable: true,
     help: "Remove the unused variable or prefix with `_` to indicate intentional",
     agentGuidance: "Remove the unused `v-for`/slot-scope variable, or prefix it with an underscore if the position is required.",
   }),

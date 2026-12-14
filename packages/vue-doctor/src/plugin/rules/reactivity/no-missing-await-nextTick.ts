@@ -18,7 +18,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "medium",
     frameworks: ["vue", "nuxt"],
-    fixable: false,
+    fixable: true,
     since: "1.0.0",
     help: "Add `await` before `nextTick()` or use `nextTick().then()` to ensure DOM updates are applied",
     agentGuidance: "`nextTick()` returns a promise. Add `await` in an async function, or chain `.then()`, before code that reads the updated DOM.",
