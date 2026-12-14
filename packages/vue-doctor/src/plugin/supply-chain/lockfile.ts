@@ -59,13 +59,16 @@ const normalizeResolved = (value: unknown): string | null =>
 
 const NODE_MODULES_SEGMENT = "node_modules/";
 
+/** Removes a leading UTF-8 byte order mark (`U+FEFF`) when present. */
+export const stripBom = (text: string): string => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+
 const parseNpmLockfile = (content: string): LockedPackage[] | null => {
   let lock: {
     packages?: Record<string, Record<string, unknown>>;
     dependencies?: Record<string, Record<string, unknown>>;
   };
   try {
-    lock = JSON.parse(content);
+    lock = JSON.parse(stripBom(content));
   } catch {
     return null;
   }
@@ -110,9 +113,10 @@ const PNPM_LEGACY_PACKAGE_KEY = /^ {2}\/((?:@[^/\s]+\/)?[^/\s]+)\/[^/\s]+:\s*$/;
 const PNPM_TARBALL = /tarball:\s*['"]?([^\s,'"}]+)/;
 
 const parsePnpmLockfile = (content: string): LockedPackage[] | null => {
-  const lines = content.split(/\r?\n/);
+  const clean = stripBom(content);
+  const lines = clean.split(/\r?\n/);
   const packagesStart = lines.findIndex((line) => /^packages:\s*$/.test(line));
-  if (packagesStart === -1) return /^lockfileVersion:/m.test(content) ? [] : null;
+  if (packagesStart === -1) return /^lockfileVersion:/m.test(clean) ? [] : null;
 
   const packages: LockedPackage[] = [];
   let current: LockedPackage | null = null;
@@ -136,11 +140,12 @@ const YARN_ENTRY_HEADER = /^(?:"?((?:@[^/@\s"]+\/)?[^@\s"]+)@)[^\n]*:\s*$/;
 const YARN_RESOLVED = /^\s+resolved\s+"?([^"\s]+)"?\s*$/;
 
 const parseYarnLockfile = (content: string): LockedPackage[] | null => {
+  const clean = stripBom(content);
   // Yarn Berry (v2+) is YAML with a `__metadata` block and carries no URLs.
-  if (/^__metadata:/m.test(content)) return [];
+  if (/^__metadata:/m.test(clean)) return [];
   const packages: LockedPackage[] = [];
   let current: LockedPackage | null = null;
-  for (const line of content.split(/\r?\n/)) {
+  for (const line of clean.split(/\r?\n/)) {
     if (line.startsWith("#") || line.trim() === "") continue;
     const header = /^\S/.test(line) ? YARN_ENTRY_HEADER.exec(line) : null;
     if (header) {
@@ -151,7 +156,7 @@ const parseYarnLockfile = (content: string): LockedPackage[] | null => {
     const resolved = current ? YARN_RESOLVED.exec(line) : null;
     if (current && resolved) current.resolved = normalizeResolved(resolved[1]);
   }
-  return packages.length > 0 || /^# yarn lockfile v1/m.test(content) ? packages : null;
+  return packages.length > 0 || /^# yarn lockfile v1/m.test(clean) ? packages : null;
 };
 
 /**
@@ -178,7 +183,7 @@ export const parseLockfile = (lockfileName: string, content: string): LockedPack
 export const readRegistryHosts = (configFiles: readonly { name: string; content: string }[]): string[] => {
   const hosts = new Set(DEFAULT_REGISTRY_HOSTS);
   for (const { name, content } of configFiles) {
-    for (const line of content.split(/\r?\n/)) {
+    for (const line of stripBom(content).split(/\r?\n/)) {
       const value = name.endsWith(".yml")
         ? /^\s*npmRegistryServer:\s*['"]?([^'"\s]+)/.exec(line)?.[1]
         : /^\s*(?:@[^:=\s]+:)?registry\s*=\s*['"]?([^'"\s]+)/.exec(line)?.[1];

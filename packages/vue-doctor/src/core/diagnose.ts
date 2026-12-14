@@ -318,6 +318,8 @@ export const diagnose = async (
             `Lint checks require Node.js ${OXLINT_NODE_REQUIREMENT}. Detected ${process.version}. Install Node 22.12+ or 24+ (https://nodejs.org) or use your version manager (nvm, fnm, volta).`,
           );
         }
+        const hostErrorFiles = new Set<string>();
+        let hasUnattributedHostError = false;
         const lint = (paths: string[] | undefined) =>
           runOxlint(
             directory,
@@ -328,9 +330,19 @@ export const diagnose = async (
             logCommand("lint"),
             ruleOptions,
             linterConfig.disabledOwnRules,
+            (filePath, reason) => {
+              const normalized = filePath ? normalizeRelativePath(filePath) : "";
+              if (normalized) hostErrorFiles.add(normalized);
+              else hasUnattributedHostError = true;
+              const detail = normalized ? `${normalized}: ${reason}` : reason;
+              skipped.push({ analyzer: "lint", reason: detail });
+              debug("lint", `host error${normalized ? ` on ${normalized}` : ""}: ${reason}`);
+            },
           );
         if (!cache) return lint(isDiffMode ? vueIncludePaths : hasNestedWorkspaces ? getCacheTargets() : undefined);
-        return cache.analyzeFiles("lint", getCacheTargets(), lint);
+        return cache.analyzeFiles("lint", getCacheTargets(), lint, {
+          shouldSkipCache: (relativePath) => hasUnattributedHostError || hostErrorFiles.has(relativePath),
+        });
       })
     : Promise.resolve([]);
 

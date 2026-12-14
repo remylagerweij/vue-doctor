@@ -29,6 +29,14 @@ const cases: RuleCases = {
       name: "method with a similar name on another object",
       code: `export const el = registry.getElementById("a");\n`,
     },
+    {
+      name: "programmatic anchor download link and off-screen canvas",
+      code: `export const link = document.createElement("a");\nexport const canvas = document.createElement("canvas");\nexport const textarea = document.createElement("textarea");\n`,
+    },
+    {
+      name: "programmatic media, script, style, link and iframe elements",
+      code: `export const script = document.createElement("script");\nexport const style = document.createElement("style");\nexport const headLink = document.createElement("link");\nexport const img = document.createElement("img");\nexport const frame = document.createElement("iframe");\nexport const audio = document.createElement("audio");\nexport const video = document.createElement("video");\n`,
+    },
   ],
   invalid: [
     {
@@ -42,6 +50,10 @@ const cases: RuleCases = {
     {
       name: "createElement",
       code: `export const div = document.createElement("div");\n`,
+    },
+    {
+      name: "createElement with dynamic tag",
+      code: `export const make = (tag: string) => document.createElement(tag);\n`,
     },
   ],
 };

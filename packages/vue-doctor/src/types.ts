@@ -23,7 +23,7 @@ interface OxlintLabel {
 
 export interface OxlintDiagnostic {
   message: string;
-  code: string;
+  code?: string;
   severity: "warning" | "error";
   causes: string[];
   url: string;
