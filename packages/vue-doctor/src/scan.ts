@@ -10,6 +10,7 @@ import {
   type DiagnoseResult,
 } from "./core/diagnose.js";
 import type { Diagnostic, ScanOptions } from "./types.js";
+import { buildSafeVerboseCodeFrame, createSourceLineReader } from "./utils/code-frame.js";
 import { colorizeByScore } from "./utils/colorize-by-score.js";
 import { discoverProject, formatFrameworkName } from "./utils/discover-project.js";
 import { createFramedLine, printFramedBox, type FramedLine } from "./utils/framed-box.js";
@@ -109,6 +110,7 @@ const printScoreBreakdown = (result: DiagnoseResult): void => {
 const printDiagnosticsSummary = (
   diagnostics: Diagnostic[],
   verbose: boolean,
+  projectDirectory?: string,
 ): void => {
   if (diagnostics.length === 0) {
     output.line(highlighter.success("  ✓ No issues found!"));
@@ -118,6 +120,7 @@ const printDiagnosticsSummary = (
   // The score breakdown above already lists each category with its counts; the per-rule
   // detail below is only for --verbose.
   if (verbose) {
+    const readSource = projectDirectory ? createSourceLineReader(projectDirectory) : null;
     const byCategory = groupBy(diagnostics, (diagnostic) => diagnostic.category);
     for (const [category, categoryDiagnostics] of byCategory) {
       const errorCount = categoryDiagnostics.filter((d) => d.severity === "error").length;
@@ -142,7 +145,7 @@ const printDiagnosticsSummary = (
         // Show up to 3 affected files
         const filesByCount = groupBy(ruleDiagnostics, (d) => d.filePath);
         let shown = 0;
-        for (const [filePath, _fileDiags] of filesByCount) {
+        for (const [filePath, fileDiags] of filesByCount) {
           if (shown >= 3) {
             const remaining = filesByCount.size - 3;
             if (remaining > 0) {
@@ -150,7 +153,18 @@ const printDiagnosticsSummary = (
             }
             break;
           }
-          output.line(`      ${pc.dim(filePath)}`);
+          const firstInFile = fileDiags[0];
+          const location = firstInFile.line > 0 ? `${filePath}:${firstInFile.line}` : filePath;
+          output.line(`      ${pc.dim(location)}`);
+          if (readSource) {
+            const frame = buildSafeVerboseCodeFrame(firstInFile, readSource);
+            if (frame) {
+              for (const frameLine of frame.split("\n")) {
+                const styledLine = frameLine.startsWith(">") ? pc.yellow(frameLine) : pc.dim(frameLine);
+                output.line(`        ${styledLine}`);
+              }
+            }
+          }
           shown++;
         }
       }
@@ -253,7 +267,7 @@ const renderOutcome = async (outcome: ScanOutcome, options: ScanOptions): Promis
   output.line(`  ${pc.dim(`Completed in ${elapsed}s`)}`);
   printScoreBreakdown(result);
   output.break();
-  printDiagnosticsSummary(diagnostics, options.verbose ?? false);
+  printDiagnosticsSummary(diagnostics, options.verbose ?? false, outcome.directory);
   output.break();
 
   if (result.suppressed.count > 0) {

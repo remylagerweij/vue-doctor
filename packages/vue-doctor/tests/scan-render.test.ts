@@ -1,9 +1,11 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiagnoseOptions, DiagnoseResult } from "../src/core/diagnose.js";
 import type { Diagnostic } from "../src/types.js";
 import { resolveScanConcurrency } from "../src/scan.js";
+import { FAKE_PROVIDER_SECRETS } from "../src/plugin/secrets/fake-secrets.js";
 import { createMonorepo } from "./support/monorepo.js";
 import { runCliInProcess } from "./support/run-cli-in-process.js";
 
@@ -140,6 +142,48 @@ describe("text report", () => {
       resultWith({ diagnostics: ["a", "b", "c", "d"].map((name) => finding({ filePath: `src/${name}.vue` })) }),
     );
     expect((await scanText("--verbose")).stdout).toContain("... and 1 more file\n");
+  });
+
+  it("shows a compact code frame in --verbose mode and skips code frames for secrets or masked lines", async () => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-scan-frames-")));
+    try {
+      const fakeStripe = FAKE_PROVIDER_SECRETS[7][1];
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "frames", dependencies: { vue: "^3.5.0" } }));
+      fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "src/App.vue"),
+        `<script setup>\nconst a = 1;\nconst bad = eval("1 + 1");\nconst b = 2;\n</script>\n`,
+      );
+      fs.writeFileSync(
+        path.join(dir, "src/MaskedEval.vue"),
+        `<script setup>\nconst out = eval("${fakeStripe}");\n</script>\n`,
+      );
+      fs.writeFileSync(
+        path.join(dir, "src/Secret.vue"),
+        `<script setup>\nconst apiKey = "${fakeStripe}";\n</script>\n`,
+      );
+
+      diagnoseMock.diagnose.mockResolvedValue(
+        resultWith({
+          project: { ...resultWith().project, rootDirectory: dir },
+          diagnostics: [
+            finding({ filePath: "src/App.vue", line: 3 }),
+            finding({ filePath: "src/MaskedEval.vue", rule: "security/no-dynamic-code", line: 2, message: "Dynamic code" }),
+            finding({ filePath: "src/Secret.vue", rule: "security/no-hardcoded-secret", line: 2, message: "Hardcoded secret" }),
+          ],
+        }),
+      );
+
+      const run = await runCliInProcess([dir, "-y", "--no-cache", "--verbose"]);
+      expect(run.exitCode).toBe(0);
+      expect(run.stdout).toContain("src/App.vue:3");
+      expect(run.stdout).toContain('> 3 | const bad = eval("1 + 1");');
+      expect(run.stdout).not.toContain(fakeStripe);
+      expect(run.stdout).not.toContain("const apiKey");
+      expect(run.stdout).not.toContain("const out = eval");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("reports suppressed findings, baseline numbers and timings", async () => {

@@ -95,4 +95,13 @@ describe("credential findings", () => {
     expect(stdout).toContain("secret");
     expectNoSecret(`${stdout}\n${stderr}`, "text");
   });
+
+  it("never appear in the --verbose text output", () => {
+    const { stdout, stderr } = spawnSync(process.execPath, [CLI_PATH, directory, "--verbose", "--no-cache", "--no-dead-code"], {
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", CI: "1" },
+    });
+    expect(stdout).toContain("secret");
+    expectNoSecret(`${stdout}\n${stderr}`, "text --verbose");
+  });
 });

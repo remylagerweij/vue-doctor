@@ -1,79 +1,227 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import type { ESLint, Linter } from "eslint";
-import { CUSTOM_TEMPLATE_PLUGIN_NAME, CUSTOM_TEMPLATE_RULES } from "../plugin/custom-template-rules.js";
-import {
-  PLUGIN_NAME,
-  createCustomTemplateRuleConfig,
-  createTemplateRuleConfig,
-  getRuleMeta,
-  toDiagnosticRule,
-  type TemplateRuleConfigEntry,
-  type TemplateRuleOverrides,
-} from "../plugin/registry.js";
-import { SCRIPT_DEPENDENT_TEMPLATE_RULES } from "../plugin/template-rules.js";
+import { fileURLToPath } from "node:url";
+import type { TemplateRuleOverrides } from "../plugin/registry.js";
 import type { Diagnostic, Framework } from "../types.js";
-import { loadTypescriptParser } from "./load-typescript-parser.js";
-import { readProjectLinterConfig, stripTemplateRuleOptions } from "./project-linter-config.js";
+import {
+  lintVueBatch,
+  toProjectRelativePath,
+  type EslintBatchResult,
+  type EslintWorkerRequest,
+  type EslintWorkerResponse,
+} from "./eslint-vue-core.js";
+import { createProjectGitignoreMatcher } from "./gitignore.js";
+import { readProjectLinterConfig } from "./project-linter-config.js";
 
-// Directory-form patterns so ESLint prunes these trees instead of walking them.
-const ALWAYS_IGNORED_PATTERNS = [
-  "**/node_modules/",
-  "**/dist/",
-  "**/.nuxt/",
-  "**/.output/",
-  "**/coverage/",
-];
+export const ESLINT_WORKER_FILE_THRESHOLD = 24;
+export const DEFAULT_ESLINT_BATCH_TIMEOUT_MS = 60_000;
+const MAX_ESLINT_WORKERS = 4;
 
-/**
- * Best-effort translation of the project's root `.gitignore` into ESLint `ignores` patterns.
- * Negations and escaped patterns are skipped; nested `.gitignore` files are not read.
- */
-const readGitignorePatterns = (rootDirectory: string): string[] => {
-  let content: string;
-  try {
-    content = fs.readFileSync(path.join(rootDirectory, ".gitignore"), "utf-8");
-  } catch {
-    return [];
-  }
+const ALWAYS_IGNORED_DIRECTORY_NAMES = new Set([
+  ".git",
+  "node_modules",
+  "dist",
+  ".nuxt",
+  ".output",
+  "coverage",
+]);
 
-  const patterns: string[] = [];
-  for (const rawLine of content.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#") || line.startsWith("!") || line.includes("\\")) continue;
+export interface EslintWorkerOptions {
+  /** Force worker pool on/off (default: auto when > 24 `.vue` files and built `eslint-worker.js` exists). */
+  useWorkers?: boolean;
+  /** Override path to `eslint-worker.js` (primarily for unit tests). */
+  workerPath?: string;
+  /** Per-batch timeout in milliseconds (default: 60,000). */
+  batchTimeoutMs?: number;
+  /** Minimum `.vue` file count before using worker threads (default: 24). */
+  workerThreshold?: number;
+}
 
-    const isDirectoryOnly = line.endsWith("/");
-    const body = line.replace(/\/+$/, "");
-    if (!body) continue;
-
-    // A slash at the start or in the middle anchors the pattern to the .gitignore's directory.
-    const base = body.includes("/") ? body.replace(/^\//, "") : `**/${body}`;
-    patterns.push(`${base}/`);
-    if (!isDirectoryOnly) patterns.push(base);
-  }
-  return patterns;
+export const resolveEslintWorkerCount = (
+  batchCount: number,
+  parallelism: number = os.availableParallelism(),
+): number => {
+  const cpuBudget = Math.min(Math.max(parallelism - 1, 1), MAX_ESLINT_WORKERS);
+  return Math.min(cpuBudget, Math.max(1, batchCount));
 };
 
-const toProjectRelativePath = (rootDirectory: string, filePath: string): string =>
-  path.relative(rootDirectory, filePath).split(path.sep).join("/");
+export const shardFilesIntoBatches = (files: readonly string[], workerCount: number): string[][] => {
+  if (files.length === 0) return [];
+  const targetBatches = Math.max(workerCount, Math.min(files.length, workerCount * 2));
+  const batchSize = Math.max(1, Math.ceil(files.length / targetBatches));
+  const batches: string[][] = [];
+  for (let index = 0; index < files.length; index += batchSize) {
+    batches.push(files.slice(index, index + batchSize));
+  }
+  return batches;
+};
 
-const resolveFilesToLint = (rootDirectory: string, includePaths: string[]): string[] =>
-  includePaths
-    .filter((filePath) => filePath.endsWith(".vue"))
-    .map((filePath) => path.resolve(rootDirectory, filePath))
-    .filter((absolutePath) => {
-      const relativePath = path.relative(rootDirectory, absolutePath);
-      return (
-        !relativePath.startsWith("..") &&
-        !path.isAbsolute(relativePath) &&
-        fs.existsSync(absolutePath)
-      );
+const resolveSiblingWorkerPath = (): string | null => {
+  const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+  const candidate = path.join(currentDirectory, "eslint-worker.js");
+  return fs.existsSync(candidate) ? candidate : null;
+};
+
+const discoverVueFiles = (rootDirectory: string): string[] => {
+  const matcher = createProjectGitignoreMatcher(rootDirectory);
+  const discovered: string[] = [];
+
+  const walk = (directory: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (ALWAYS_IGNORED_DIRECTORY_NAMES.has(entry.name)) continue;
+      const fullPath = path.join(directory, entry.name);
+      const relativePath = toProjectRelativePath(rootDirectory, fullPath);
+      const isDirectory = entry.isDirectory();
+      if (matcher.ignores(relativePath, isDirectory)) continue;
+      if (isDirectory) {
+        walk(fullPath);
+      } else if (entry.isFile() && entry.name.endsWith(".vue")) {
+        discovered.push(relativePath);
+      }
+    }
+  };
+
+  walk(rootDirectory);
+  return discovered
+    .sort()
+    .map((relativePath) => path.resolve(rootDirectory, relativePath));
+};
+
+const resolveFilesToLint = (rootDirectory: string, includePaths: string[]): string[] => {
+  const matcher = createProjectGitignoreMatcher(rootDirectory);
+  const seen = new Set<string>();
+  const resolved: string[] = [];
+
+  for (const filePath of includePaths) {
+    if (!filePath.endsWith(".vue")) continue;
+    const absolutePath = path.resolve(rootDirectory, filePath);
+    const relativePath = path.relative(rootDirectory, absolutePath);
+    if (
+      relativePath.startsWith("..") ||
+      path.isAbsolute(relativePath) ||
+      !fs.existsSync(absolutePath)
+    ) {
+      continue;
+    }
+    const posixRelative = relativePath.split(path.sep).join("/");
+    if (matcher.ignores(posixRelative, false)) continue;
+    if (!seen.has(absolutePath)) {
+      seen.add(absolutePath);
+      resolved.push(absolutePath);
+    }
+  }
+
+  return resolved;
+};
+
+const runBatchesInWorkers = async (
+  workerPath: string,
+  rootDirectory: string,
+  files: string[],
+  framework: Framework,
+  templateRuleOverrides: TemplateRuleOverrides,
+  batchTimeoutMs: number,
+): Promise<EslintBatchResult[]> => {
+  const { Worker } = await import("node:worker_threads");
+  const cpuBudget = Math.min(Math.max(os.availableParallelism() - 1, 1), MAX_ESLINT_WORKERS);
+  const batches = shardFilesIntoBatches(files, cpuBudget);
+  const workerCount = resolveEslintWorkerCount(batches.length);
+
+  const results: EslintBatchResult[] = Array.from({ length: batches.length });
+  const workers = Array.from({ length: workerCount }, () => new Worker(workerPath));
+  let nextBatchIndex = 0;
+  let nextRequestId = 1;
+  let aborted = false;
+
+  const dispatchBatch = (
+    worker: import("node:worker_threads").Worker,
+    request: EslintWorkerRequest,
+  ): Promise<EslintBatchResult> =>
+    new Promise<EslintBatchResult>((resolve, reject) => {
+      let settled = false;
+
+      const cleanup = () => {
+        clearTimeout(timer);
+        worker.off("message", onMessage);
+        worker.off("error", onError);
+        worker.off("exit", onExit);
+      };
+
+      const onMessage = (response: EslintWorkerResponse) => {
+        if (response.id !== request.id || settled) return;
+        settled = true;
+        cleanup();
+        if (response.ok) resolve(response.result);
+        else reject(new Error(response.error));
+      };
+
+      const onError = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(error);
+      };
+
+      const onExit = (code: number) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error(`eslint-worker exited unexpectedly with code ${code}`));
+      };
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        void worker.terminate();
+        reject(new Error(`eslint-plugin-vue worker batch timed out after ${batchTimeoutMs}ms`));
+      }, batchTimeoutMs);
+
+      worker.on("message", onMessage);
+      worker.on("error", onError);
+      worker.on("exit", onExit);
+      worker.postMessage(request);
     });
 
+  try {
+    const runWorkerLoop = async (worker: import("node:worker_threads").Worker): Promise<void> => {
+      while (!aborted && nextBatchIndex < batches.length) {
+        const batchIndex = nextBatchIndex++;
+        const request: EslintWorkerRequest = {
+          id: nextRequestId++,
+          rootDirectory,
+          files: batches[batchIndex],
+          framework,
+          templateRuleOverrides,
+        };
+        results[batchIndex] = await dispatchBatch(worker, request);
+      }
+    };
+
+    await Promise.all(workers.map((worker) => runWorkerLoop(worker)));
+    return results;
+  } catch (error) {
+    aborted = true;
+    throw error;
+  } finally {
+    aborted = true;
+    await Promise.allSettled(workers.map((worker) => worker.terminate()));
+  }
+};
+
 /**
- * Runs eslint-plugin-vue's template rules in-process with a flat config built on our own bundled
+ * Runs eslint-plugin-vue's template rules with a flat config built on our own bundled
  * ESLint, plugin and parser. The scanned project's ESLint install and config are never executed
  * (non-Security `vue/*` rule overrides and options are read statically via `readProjectLinterConfig`).
+ * Shards batches across worker threads when > 24 `.vue` files are analyzed from the built bundle;
+ * falls back cleanly to in-process execution otherwise.
  * Throws when ESLint itself fails so the caller can report the analyzer as skipped.
  */
 export const runEslintVue = async (
@@ -81,164 +229,50 @@ export const runEslintVue = async (
   includePaths?: string[],
   framework: Framework = "vite",
   templateRuleOverrides?: TemplateRuleOverrides,
+  workerOptions?: EslintWorkerOptions,
 ): Promise<Diagnostic[]> => {
-  let patterns: string[];
-  if (includePaths) {
-    patterns = resolveFilesToLint(rootDirectory, includePaths);
-    if (patterns.length === 0) return [];
-  } else {
-    patterns = ["**/*.vue"];
-  }
+  const files = includePaths
+    ? resolveFilesToLint(rootDirectory, includePaths)
+    : discoverVueFiles(rootDirectory);
 
-  // Lazy-loaded: ESLint and its plugin are heavy and unused when template checks are off.
-  const [{ ESLint: EslintClass }, { default: pluginVue }, espree] = await Promise.all([
-    import("eslint"),
-    import("eslint-plugin-vue"),
-    import("espree"),
-  ]);
+  if (files.length === 0) return [];
 
-  const typescriptParser = loadTypescriptParser();
-  // Template expressions are nearly always plain JS, which espree parses far faster than TypeScript.
-  const templateExpressionParser = {
-    parse: (code: string, options: Linter.ParserOptions) => {
-      try {
-        return espree.parse(code, options as Parameters<typeof espree.parse>[1]);
-      } catch {
-        return typescriptParser.parse(code, options);
-      }
-    },
-  };
   const resolvedOverrides = templateRuleOverrides ?? readProjectLinterConfig(rootDirectory).templateRules;
-  const hasCustomOptions = Object.values(resolvedOverrides).some(
-    (entry) => entry !== "off" && entry.options.length > 0,
-  );
-  const customTemplateRules = createCustomTemplateRuleConfig(framework);
-  const gitignorePatterns = readGitignorePatterns(rootDirectory);
+  const threshold = workerOptions?.workerThreshold ?? ESLINT_WORKER_FILE_THRESHOLD;
+  const candidateWorkerPath = workerOptions?.workerPath ?? resolveSiblingWorkerPath();
+  const allowWorkers =
+    workerOptions?.useWorkers !== false &&
+    files.length > threshold &&
+    candidateWorkerPath !== null &&
+    fs.existsSync(candidateWorkerPath) &&
+    (workerOptions?.useWorkers === true || process.env.NODE_ENV !== "test");
 
-  const createEslint = (
-    skipScriptParsing: boolean,
-    activeTemplateRules: Record<string, TemplateRuleConfigEntry>,
-  ): ESLint => {
-    const rulesForPass = skipScriptParsing
-      ? Object.fromEntries(
-          Object.entries(activeTemplateRules).filter(([ruleId]) => !SCRIPT_DEPENDENT_TEMPLATE_RULES.has(ruleId)),
-        )
-      : activeTemplateRules;
+  const batchResults: EslintBatchResult[] = allowWorkers
+    ? await runBatchesInWorkers(
+        candidateWorkerPath,
+        rootDirectory,
+        files,
+        framework,
+        resolvedOverrides,
+        workerOptions?.batchTimeoutMs ?? DEFAULT_ESLINT_BATCH_TIMEOUT_MS,
+      )
+    : [await lintVueBatch(rootDirectory, files, framework, resolvedOverrides)];
 
-    return new EslintClass({
-      cwd: rootDirectory,
-      // Never load the project's eslint.config.* — only the config below applies.
-      overrideConfigFile: true,
-      // eslint-disable comments must not hide Vue Doctor findings (use vue-doctor-disable).
-      allowInlineConfig: false,
-      overrideConfig: [
-        { ignores: [...ALWAYS_IGNORED_PATTERNS, ...gitignorePatterns] },
-        ...(pluginVue.configs["flat/base"] as Linter.Config[]),
-        {
-          files: ["**/*.vue"],
-          languageOptions: {
-            ecmaVersion: "latest",
-            sourceType: "module",
-            parserOptions: {
-              // `false` skips <script> so template rules survive a script that does not parse.
-              parser: skipScriptParsing
-                ? false
-                : {
-                    "<template>": templateExpressionParser,
-                    ts: typescriptParser,
-                    tsx: typescriptParser,
-                    js: "espree",
-                    jsx: "espree",
-                  },
-            },
-          },
-          linterOptions: { reportUnusedDisableDirectives: "off" },
-          // Vue Doctor's own template rules (e.g. `v-html`), next to eslint-plugin-vue's.
-          plugins: { [CUSTOM_TEMPLATE_PLUGIN_NAME]: { rules: CUSTOM_TEMPLATE_RULES } },
-          rules: {
-            ...(rulesForPass as Linter.RulesRecord),
-            ...customTemplateRules,
-            // eslint-plugin-vue applies <!-- eslint-disable --> template comments through this rule,
-            // independently of allowInlineConfig. Off, so only vue-doctor-disable suppresses.
-            "vue/comment-directive": "off",
-          },
-        },
-      ],
-      errorOnUnmatchedPattern: false,
-      warnIgnored: false,
-      cache: false,
-      fix: false,
-    });
-  };
+  let totalResults = 0;
+  let fatalResultsCount = 0;
+  let firstFatalMessage: string | undefined;
+  const diagnostics: Diagnostic[] = [];
 
-  const hasFatalMessage = (result: ESLint.LintResult): boolean =>
-    result.messages.some((message) => message.fatal);
-
-  const lintWithRules = async (
-    activeTemplateRules: Record<string, TemplateRuleConfigEntry>,
-  ): Promise<ESLint.LintResult[]> => {
-    const initialResults = await createEslint(false, activeTemplateRules).lintFiles(patterns);
-    // A script syntax error would drop every template finding in the file: retry without the script.
-    const unparsableFiles = initialResults.filter(hasFatalMessage).map((result) => result.filePath);
-    if (unparsableFiles.length === 0) return initialResults;
-
-    const retried = await createEslint(true, activeTemplateRules).lintFiles(unparsableFiles);
-    const retriedByPath = new Map(retried.map((result) => [result.filePath, result]));
-    return initialResults.map((result) => retriedByPath.get(result.filePath) ?? result);
-  };
-
-  let results: ESLint.LintResult[];
-  try {
-    results = await lintWithRules(createTemplateRuleConfig(resolvedOverrides, framework));
-  } catch (error) {
-    if (hasCustomOptions) {
-      // A malformed rule option in the project's ESLint config must not break the template pass.
-      try {
-        results = await lintWithRules(createTemplateRuleConfig(stripTemplateRuleOptions(resolvedOverrides), framework));
-      } catch (fallbackError) {
-        const reason = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
-        throw new Error(`eslint-plugin-vue failed: ${reason}`);
-      }
-    } else {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`eslint-plugin-vue failed: ${reason}`);
-    }
+  for (const batch of batchResults) {
+    totalResults += batch.totalResults;
+    fatalResultsCount += batch.fatalResultsCount;
+    firstFatalMessage ??= batch.firstFatalMessage;
+    diagnostics.push(...batch.diagnostics);
   }
 
   // Individual unparsable files are skipped below; failing on every file means the run is broken.
-  const fatalResults = results.filter(hasFatalMessage);
-  if (results.length > 0 && fatalResults.length === results.length) {
-    const firstFatal = fatalResults[0].messages.find((message) => message.fatal);
-    throw new Error(`eslint-plugin-vue could not parse any file: ${firstFatal?.message ?? "unknown error"}`);
-  }
-
-  const diagnostics: Diagnostic[] = [];
-  for (const result of results) {
-    const relativePath = toProjectRelativePath(rootDirectory, result.filePath);
-
-    for (const message of result.messages) {
-      if (message.fatal || !message.ruleId) continue;
-      // Own template rules (`vue-doctor/<rule>`) are reported like oxlint findings of the same rule.
-      const ownRuleName = message.ruleId.startsWith(`${CUSTOM_TEMPLATE_PLUGIN_NAME}/`)
-        ? message.ruleId.slice(CUSTOM_TEMPLATE_PLUGIN_NAME.length + 1)
-        : undefined;
-      const meta = ownRuleName
-        ? getRuleMeta(PLUGIN_NAME, ownRuleName)
-        : getRuleMeta("eslint-plugin-vue", message.ruleId);
-      if (!meta) continue;
-
-      diagnostics.push({
-        filePath: relativePath,
-        plugin: ownRuleName ? PLUGIN_NAME : "eslint-plugin-vue",
-        rule: ownRuleName ? toDiagnosticRule(meta) : message.ruleId,
-        severity: message.severity === 2 ? "error" : "warning",
-        message: message.message,
-        help: meta.help,
-        line: message.line,
-        column: message.column,
-        category: meta.category,
-      });
-    }
+  if (totalResults > 0 && fatalResultsCount === totalResults) {
+    throw new Error(`eslint-plugin-vue could not parse any file: ${firstFatalMessage ?? "unknown error"}`);
   }
 
   return diagnostics;

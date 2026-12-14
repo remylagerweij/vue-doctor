@@ -42,4 +42,10 @@ export default defineConfig([
     // Internal child-process entry: no type declarations.
     dts: false,
   },
+  {
+    ...base,
+    entry: { "eslint-worker": "./src/utils/eslint-worker.ts" },
+    // Internal worker-thread entry: no type declarations.
+    dts: false,
+  },
 ]);
