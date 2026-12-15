@@ -8,6 +8,8 @@ import { getEnabledFsRules } from "../plugin/registry.js";
 import { listProjectFiles } from "../utils/list-project-files.js";
 import { computeProjectListingKey, runProjectChecks, snapshotProjectInput } from "../utils/run-project-checks.js";
 import { addFingerprints } from "./fingerprint.js";
+import { keepChangedLineFindings } from "./diff-lines.js";
+import type { ChangedLines } from "../utils/changed-lines.js";
 import { createRuleIdReporter } from "../plugin/rule-ids.js";
 import type { CategoryScore, Diagnostic, ProjectInfo, ScoreCap, ScoreImpact, VueDoctorConfig } from "../types.js";
 import { logger } from "../utils/logger.js";
@@ -59,6 +61,12 @@ export interface DiagnoseOptions {
   auditFetch?: FetchImplementation;
   /** Only analyse these files (relative to the project directory). */
   includePaths?: string[];
+  /**
+   * Only report findings on these lines (`--diff-lines`, see `getChangedLines`): findings on other
+   * lines are dropped before the baseline, the score and the gate see them. File-level findings
+   * (filesystem rules, audit, anything without a line) are kept when their file is a key. Default: report all.
+   */
+  changedLines?: ChangedLines;
   /** Scan even when no `vue` dependency is found. */
   force?: boolean;
   /**
@@ -67,6 +75,13 @@ export interface DiagnoseOptions {
    * when the `VUE_DOCTOR_OFFLINE=1` environment variable is set.
    */
   offline?: boolean;
+  /**
+   * Honour `vue-doctor-disable*` comments. Set to false for an audit: every finding is reported
+   * (and counts toward score and gate) even where a comment hides it; `unsuppressed` on the result
+   * says how many comments would have hidden. Config `ignore` and baselines still apply. The
+   * cache is unaffected (it holds findings before suppression). Default: true.
+   */
+  inlineDisables?: boolean;
   /**
    * Reuse findings for unchanged files from the content-hash cache (see core/cache.ts).
    * Default: the config's `cache`, else true.
@@ -105,6 +120,8 @@ export interface DiagnoseResult {
   diagnostics: Diagnostic[];
   /** Findings hidden by `vue-doctor-disable*` comments (never by eslint-disable/oxlint-disable). */
   suppressed: SuppressedSummary;
+  /** Present only when `inlineDisables: false`: the findings that comments would have hidden (they are reported). */
+  unsuppressed?: SuppressedSummary;
   /** `eslint-disable` / `oxlint-disable` comments seen in files with findings; they have no effect. */
   foreignDirectives: number;
   /** Overall score (0-100) after caps; the `--min-score` gate compares against this value. */
@@ -131,6 +148,8 @@ export interface DiagnoseResult {
   offline: boolean;
   /** Present when a baseline was applied. */
   baseline?: BaselineSummary;
+  /** With `changedLines`: findings left out because they are not on a changed line. */
+  outsideChangedLines?: number;
 }
 
 export class NoVueDependencyError extends Error {
@@ -304,6 +323,8 @@ export const diagnose = async (
             `Lint checks require Node.js ${OXLINT_NODE_REQUIREMENT}. Detected ${process.version}. Install Node 22.12+ or 24+ (https://nodejs.org) or use your version manager (nvm, fnm, volta).`,
           );
         }
+        const hostErrorFiles = new Set<string>();
+        let hasUnattributedHostError = false;
         const lint = (paths: string[] | undefined) =>
           runOxlint(
             directory,
@@ -315,9 +336,19 @@ export const diagnose = async (
             ruleOptions,
             linterConfig.disabledOwnRules,
             optInRules,
+            (filePath, reason) => {
+              const normalized = filePath ? normalizeRelativePath(filePath) : "";
+              if (normalized) hostErrorFiles.add(normalized);
+              else hasUnattributedHostError = true;
+              const detail = normalized ? `${normalized}: ${reason}` : reason;
+              skipped.push({ analyzer: "lint", reason: detail });
+              debug("lint", `host error${normalized ? ` on ${normalized}` : ""}: ${reason}`);
+            },
           );
         if (!cache) return lint(isDiffMode ? vueIncludePaths : hasNestedWorkspaces ? getCacheTargets() : undefined);
-        return cache.analyzeFiles("lint", getCacheTargets(), lint);
+        return cache.analyzeFiles("lint", getCacheTargets(), lint, {
+          shouldSkipCache: (relativePath) => hasUnattributedHostError || hostErrorFiles.has(relativePath),
+        });
       })
     : Promise.resolve([]);
 
@@ -408,8 +439,22 @@ export const diagnose = async (
     config,
   );
 
-  const suppression = applySuppressions(combinedDiagnostics, directory, ruleIdReporter);
-  let diagnostics = addFingerprints(suppression.diagnostics, directory);
+  const suppression = applySuppressions(
+    combinedDiagnostics,
+    directory,
+    ruleIdReporter,
+    options.inlineDisables === false,
+  );
+  // Fingerprints first: they number identical findings in a file, so they must see all of them.
+  let diagnostics = addFingerprints(suppression.diagnostics, directory, suppression.wouldBeSuppressed);
+
+  let outsideChangedLines: number | undefined;
+  if (options.changedLines) {
+    const kept = keepChangedLineFindings(diagnostics, options.changedLines);
+    outsideChangedLines = diagnostics.length - kept.length;
+    diagnostics = kept;
+    debug("diff", `${outsideChangedLines} findings outside the changed lines left out`);
+  }
 
   let baseline: BaselineSummary | undefined;
   if (baselineReference) {
@@ -421,7 +466,7 @@ export const diagnose = async (
 
   debug(
     "results",
-    `${combinedDiagnostics.length} findings after config, ${suppression.suppressed.count} suppressed, ${diagnostics.length} reported`,
+    `${combinedDiagnostics.length} findings after config, ${suppression.suppressed.count} suppressed${suppression.unsuppressed ? ` (inline disables ignored: ${suppression.unsuppressed.count} kept)` : ""}, ${diagnostics.length} reported`,
   );
   const {
     score,
@@ -438,6 +483,7 @@ export const diagnose = async (
     project,
     diagnostics,
     suppressed: suppression.suppressed,
+    ...(suppression.unsuppressed ? { unsuppressed: suppression.unsuppressed } : {}),
     foreignDirectives: suppression.foreignDirectives,
     score,
     label,
@@ -453,5 +499,6 @@ export const diagnose = async (
     offline,
     ...(cache ? { cache: cache.stats } : {}),
     ...(baseline ? { baseline } : {}),
+    ...(outsideChangedLines === undefined ? {} : { outsideChangedLines }),
   };
 };

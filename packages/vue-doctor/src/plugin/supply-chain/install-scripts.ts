@@ -1,4 +1,5 @@
 import type { FsRuleContext } from "../define-fs-rule.js";
+import { stripBom } from "./lockfile.js";
 import type { LockfileLocation } from "./project.js";
 
 const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall"] as const;
@@ -12,7 +13,7 @@ const readJson = (context: Pick<FsRuleContext, "readFile">, file: string): Recor
   const content = context.readFile(file);
   if (content === null) return null;
   try {
-    const json: unknown = JSON.parse(content);
+    const json: unknown = JSON.parse(stripBom(content));
     return typeof json === "object" && json !== null ? (json as Record<string, unknown>) : null;
   } catch {
     return null;
@@ -51,7 +52,7 @@ const stringList = (value: unknown): string[] =>
 
 /** Items of a top-level YAML list (`key:` followed by `- item` lines). */
 const readYamlList = (content: string, key: string): string[] | null => {
-  const lines = content.split(/\r?\n/);
+  const lines = stripBom(content).split(/\r?\n/);
   const start = lines.findIndex((line) => new RegExp(`^${key}\\s*:\\s*$`).test(line));
   if (start === -1) return null;
   const items: string[] = [];
@@ -105,7 +106,7 @@ export const readInstallScriptPolicy = (context: FsRuleContext, location: Lockfi
     }
 
     const npmrc = context.readFile(joinPath(directory, ".npmrc"));
-    const allowed = npmrc === null ? null : /^\s*allow-scripts\s*=\s*(.+)$/m.exec(npmrc);
+    const allowed = npmrc === null ? null : /^\s*allow-scripts\s*=\s*(.+)$/m.exec(stripBom(npmrc));
     for (const key of allowed?.[1].split(",") ?? []) if (key.trim()) reviewed.add(policyKeyName(key.trim()));
   }
   return { reviewed, allowlistOnly };

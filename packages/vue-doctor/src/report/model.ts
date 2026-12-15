@@ -102,6 +102,16 @@ const projectSchema = z
       .object({
         mode: z.enum(["full", "changed"]).describe('"changed" when only changed files (--diff) were scanned.'),
         files: z.number().int().min(0).optional().describe("Number of scanned files in `changed` mode."),
+        changedLinesOnly: z
+          .boolean()
+          .optional()
+          .describe("`true` with --diff-lines: only findings on changed lines (and file-level findings of changed files) are reported, scored and gated."),
+        outsideChangedLines: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("With `changedLinesOnly`: findings in the changed files left out because they are not on a changed line."),
       })
       .describe("What was scanned."),
     score: scoreSchema,
@@ -128,6 +138,18 @@ const projectSchema = z
       count: z.number().int().min(0),
       byRule: z.record(z.string(), z.number().int().min(0)),
     }),
+    inlineDisables: z
+      .object({
+        ignored: z.literal(true),
+        unsuppressed: z.object({
+          count: z.number().int().min(0),
+          byRule: z.record(z.string(), z.number().int().min(0)),
+        }),
+      })
+      .optional()
+      .describe(
+        "Present only with --no-inline-disables: vue-doctor-disable comments were ignored. `unsuppressed` counts the findings they would have hidden; those findings are in `findings` and in the score.",
+      ),
     baseline: z
       .object({
         path: z.string().describe("Baseline file, relative to the project root when inside it."),

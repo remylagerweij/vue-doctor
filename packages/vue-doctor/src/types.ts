@@ -23,7 +23,7 @@ interface OxlintLabel {
 
 export interface OxlintDiagnostic {
   message: string;
-  code: string;
+  code?: string;
   severity: "warning" | "error";
   causes: string[];
   url: string;
@@ -120,9 +120,13 @@ export interface ScanOptions {
   timings?: boolean;
   /** See DiagnoseOptions.offline. */
   offline?: boolean;
+  /** See DiagnoseOptions.inlineDisables. */
+  inlineDisables?: boolean;
   /** See DiagnoseOptions.audit. */
   audit?: boolean;
   includePaths?: string[];
+  /** See DiagnoseOptions.changedLines (`--diff-lines`). */
+  changedLines?: import("./utils/changed-lines.js").ChangedLines;
   /** Structured output (--format json|jsonl): suppresses the text report; the caller prints it. */
   json?: boolean;
   force?: boolean;

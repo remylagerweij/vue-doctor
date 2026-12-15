@@ -7,7 +7,9 @@ import {
   getUrlHost,
   parseLockfile,
   readRegistryHosts,
+  stripBom,
 } from "../src/plugin/supply-chain/lockfile.js";
+import { buildKeyLineIndex, findKeyLine, readManifest } from "../src/plugin/supply-chain/project.js";
 
 describe("lockfile detection", () => {
   it("finds lockfiles among file names and maps them to package managers", () => {
@@ -184,5 +186,33 @@ describe("classifyDependencySpec", () => {
     ["https://example.com/x.tgz", "tarball"],
   ])("%s -> %s", (spec, expected) => {
     expect(classifyDependencySpec(spec)).toBe(expected);
+  });
+});
+
+describe("BOM stripping and key line indexing", () => {
+  it("strips a leading UTF-8 BOM without altering normal text", () => {
+    expect(stripBom("\uFEFF{\"name\":\"app\"}")).toBe("{\"name\":\"app\"}");
+    expect(stripBom("{\"name\":\"app\"}")).toBe("{\"name\":\"app\"}");
+  });
+
+  it("reads manifests and lockfiles that start with a UTF-8 BOM", () => {
+    const manifest = readManifest({
+      readFile: (file) => (file === "package.json" ? '\uFEFF{\n  "dependencies": {\n    "vue": "^3.5.0"\n  }\n}\n' : null),
+    });
+    expect(manifest?.dependencies.get("vue")).toEqual({ spec: "^3.5.0", section: "dependencies" });
+    expect(parseLockfile("package-lock.json", '\uFEFF{"lockfileVersion":3,"packages":{"node_modules/vue":{"resolved":"https://registry.npmjs.org/vue.tgz"}}}')).toHaveLength(1);
+    expect(parseLockfile("pnpm-lock.yaml", "\uFEFFlockfileVersion: '9.0'\n")).toEqual([]);
+    expect(parseLockfile("yarn.lock", "\uFEFF# yarn lockfile v1\n")).toEqual([]);
+    expect(readRegistryHosts([{ name: ".npmrc", content: "\uFEFFregistry=https://npm.corp.example/\n" }])).toContain("npm.corp.example");
+  });
+
+  it("builds a 1-based key line index in a single pass, matching findKeyLine", () => {
+    const json = '\uFEFF{\n  "name": "app",\n  "dependencies": {\n    "a": "1",\n    "b\\"c": "2"\n  }\n}\n';
+    const index = buildKeyLineIndex(json);
+    expect(index.get("name")).toBe(2);
+    expect(index.get("dependencies")).toBe(3);
+    expect(index.get("a")).toBe(4);
+    expect(index.get('b"c')).toBe(5);
+    expect(findKeyLine(json, "a")).toBe(4);
   });
 });

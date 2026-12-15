@@ -1,0 +1,39 @@
+{
+  "knownFailures": [
+    {
+      "oracle": "crash",
+      "engine": "oxlint",
+      "rule": "*",
+      "input": "stress:long-binary",
+      "reason": "oxlint's own JS plugin host fails with the anonymous 'Error running JS plugin.' on a binary expression chain of about 2800 levels or more (a 3000-term string concatenation), and production then drops every Vue Doctor finding for the file without a message. Not a rule defect; a real limit of the host. Lower priority, but a generated file of this shape is silently unlinted."
+    },
+    {
+      "oracle": "metamorphic",
+      "engine": "oxlint",
+      "rule": "no-giant-component",
+      "variant": "*blank-lines*",
+      "reason": "By design, not a defect: the rule measures size in source lines, so inserting blank lines changes the number in its message (351+ becomes 702+) and can move a component over its threshold. Blank lines are not semantics-preserving for a line-count rule; the oracle cannot tell. Revisit if the rule should count only lines of code."
+    },
+    {
+      "oracle": "metamorphic",
+      "engine": "oxlint",
+      "rule": "no-giant-component",
+      "variant": "*comments*",
+      "reason": "By design, not a defect: same as the blank-lines entry, comment lines count towards the rule's line total and appear in its message."
+    },
+    {
+      "oracle": "slowness",
+      "engine": "template",
+      "rule": "vue/no-mutating-props",
+      "input": "stress:vue-long-expression",
+      "reason": "Upstream eslint-plugin-vue rule, quadratic in the size of one template expression: a 3000-term sum (11.8 KiB) takes about 1.6 s with only this rule enabled, against 9 ms of parsing (found by re-linting with one rule at a time). Not Vue Doctor code; report upstream or disable the rule for generated templates."
+    },
+    {
+      "oracle": "slowness",
+      "engine": "template",
+      "rule": "vue/valid-v-slot",
+      "input": "stress:vue-many-slots",
+      "reason": "Upstream eslint-plugin-vue rule that scales badly with the number of slot templates in one component: 1500 slots (125 KiB) take about 0.5 s on top of 0.1 s of parsing. Not Vue Doctor code; report upstream."
+    }
+  ]
+}
