@@ -3,12 +3,17 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { OXLINT_RULES, createOxlintConfig, type RuleOptionsById } from "../../src/plugin/registry.js";
+import { OXLINT_RULES, RULE_REGISTRY, createOxlintConfig, type RuleOptionsById } from "../../src/plugin/registry.js";
 import { resolvePluginPath } from "../../src/utils/run-oxlint.js";
 
 const esmRequire = createRequire(import.meta.url);
 
 export const DEFAULT_CASE_FILENAME = "src/example.ts";
+
+/** Every rule that ships off by default: rule cases test them as if a project opted in. */
+export const ALL_OPT_IN_RULES: ReadonlySet<string> = new Set(
+  RULE_REGISTRY.filter((meta) => meta.defaultSeverity === "off").map((meta) => meta.id),
+);
 
 export interface SourceFile {
   /** Path relative to the (temporary) project root. */

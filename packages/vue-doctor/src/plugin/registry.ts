@@ -74,7 +74,7 @@ export const isEnabled = (meta: RuleMeta, framework: Framework, optedIn?: Readon
   return meta.frameworks.includes("vue") || (framework === "nuxt" && meta.frameworks.includes("nuxt"));
 };
 
-const toOxlintSeverity = (severity: "error" | "warning"): "error" | "warn" =>
+const toOxlintSeverity = (severity: RuleMeta["defaultSeverity"]): "error" | "warn" =>
   severity === "error" ? "error" : "warn";
 
 /**

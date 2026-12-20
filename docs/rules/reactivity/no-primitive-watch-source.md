@@ -2,6 +2,10 @@
 
 > Watch a getter instead of the value: `watch(() => props.count, ...)`, `watch(() => state.count, ...)`, or pass the ref itself: `watch(count, ...)`
 
+::: tip Opt-in rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-primitive-watch-source": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+:::
+
 | Property | Value |
 |---|---|
 | **Category** | Reactivity |

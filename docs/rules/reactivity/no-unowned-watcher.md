@@ -2,6 +2,10 @@
 
 > Create the watcher synchronously in setup, or keep its stop handle (`const stop = watch(...)`) and call `stop()` when it is no longer needed
 
+::: tip Opt-in rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-unowned-watcher": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+:::
+
 | Property | Value |
 |---|---|
 | **Category** | Reactivity |

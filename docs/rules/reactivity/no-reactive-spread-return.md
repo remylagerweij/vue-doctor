@@ -2,6 +2,10 @@
 
 > Return `...toRefs(state)` (or the reactive object itself) instead of spreading the reactive object
 
+::: tip Opt-in rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-reactive-spread-return": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+:::
+
 | Property | Value |
 |---|---|
 | **Category** | Reactivity |

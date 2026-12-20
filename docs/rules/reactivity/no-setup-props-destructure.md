@@ -2,6 +2,10 @@
 
 > Keep `props` whole in `setup(props)` and read `props.x` where it is used, or use `toRefs(props)` / `toRef(props, 'x')`
 
+::: tip Opt-in rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-setup-props-destructure": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+:::
+
 | Property | Value |
 |---|---|
 | **Category** | Reactivity |

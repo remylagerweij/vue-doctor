@@ -2,6 +2,10 @@
 
 > Call lifecycle hooks, `provide`/`inject` and instance composables before the first `await`, then use their results after it
 
+::: tip Opt-in rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/correctness/no-instance-api-after-await": "warn" }`, or the whole category with `"vue-doctor/correctness/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+:::
+
 | Property | Value |
 |---|---|
 | **Category** | Correctness |

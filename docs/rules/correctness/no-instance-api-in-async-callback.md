@@ -2,6 +2,10 @@
 
 > Register hooks and call `provide`/`inject` synchronously in setup; inside the callback, only use what setup already obtained
 
+::: tip Opt-in rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/correctness/no-instance-api-in-async-callback": "warn" }`, or the whole category with `"vue-doctor/correctness/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+:::
+
 | Property | Value |
 |---|---|
 | **Category** | Correctness |
