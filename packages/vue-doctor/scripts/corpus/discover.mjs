@@ -77,6 +77,21 @@ export const vueDependenciesOf = (manifest) => {
   return [...names].sort();
 };
 
+/**
+ * Picks the directory to scan. `dependencyDirectories` are the directories (repo-relative, "" for the root) whose
+ * package.json declares Vue-ish dependencies. Vue Doctor needs a Vue dependency in the package.json of the scanned
+ * directory, so the root is used when it declares one; otherwise the directory with the most `.vue` files below it
+ * (the shallowest on a tie). Returns `{ directory, vueFiles }`, with `directory` "." for the root.
+ */
+export const chooseDirectory = (paths, dependencyDirectories) => {
+  const vueFiles = paths.filter((file) => file.endsWith(".vue") && !IGNORED_PATH.test(file));
+  if (dependencyDirectories.includes("") || dependencyDirectories.length === 0) return { directory: ".", vueFiles: vueFiles.length };
+  const ranked = dependencyDirectories
+    .map((directory) => ({ directory, count: vueFiles.filter((file) => file.startsWith(`${directory}/`)).length }))
+    .sort((left, right) => right.count - left.count || left.directory.split("/").length - right.directory.split("/").length || left.directory.localeCompare(right.directory));
+  return { directory: ranked[0].directory, vueFiles: ranked[0].count };
+};
+
 /** Decides from the tree facts whether a candidate is a Vue project; returns the reason when it is not. */
 export const judge = ({ vueFiles, dependencies }, { minVueFiles }) => {
   if (dependencies.length === 0) return { ok: false, reason: "no vue, nuxt or quasar dependency in any package.json" };
@@ -174,16 +189,23 @@ const inspect = async (candidate, token) => {
   // A truncated tree (very large repo) still lists the first ~100k entries, which is enough to judge.
   const paths = (tree.tree ?? []).filter((entry) => entry.type === "blob").map((entry) => entry.path);
   const dependencies = new Set();
-  for (const file of pickPackageJsons(paths)) {
+  const dependencyDirectories = [];
+  for (const file of pickPackageJsons(paths, 30)) {
     const text = await readRaw(candidate.fullName, sha, file);
+    let names = [];
     try {
-      for (const name of vueDependenciesOf(JSON.parse(text ?? ""))) dependencies.add(name);
+      names = vueDependenciesOf(JSON.parse(text ?? ""));
     } catch {
       // an unreadable package.json is simply not evidence
     }
-    if (dependencies.size > 0) break;
+    if (names.length === 0) continue;
+    for (const name of names) dependencies.add(name);
+    dependencyDirectories.push(file === "package.json" ? "" : file.slice(0, -"/package.json".length));
+    // The root declaring Vue is decisive: no need to read the rest of a large monorepo.
+    if (file === "package.json") break;
   }
-  return { sha, vueFiles: countVueFiles(paths), dependencies: [...dependencies].sort() };
+  const { directory, vueFiles } = chooseDirectory(paths, dependencyDirectories);
+  return { sha, directory, vueFiles, dependencies: [...dependencies].sort() };
 };
 
 /** Runs `worker` over `items` with a fixed number of concurrent tasks, stopping early when `shouldStop()` is true. */
@@ -242,7 +264,7 @@ export const main = async (argv = process.argv.slice(2)) => {
     const verdict = judge(facts, { minVueFiles: numbers["min-vue-files"] });
     if (!verdict.ok) return void rejected.push({ id: candidate.id, stars: candidate.stars, reason: verdict.reason });
     perOwner.set(owner, (perOwner.get(owner) ?? 0) + 1);
-    accepted.push({ ...candidate, sha: facts.sha, vueFiles: facts.vueFiles, dependencies: facts.dependencies });
+    accepted.push({ ...candidate, sha: facts.sha, ...(facts.directory === "." ? {} : { directory: facts.directory }), vueFiles: facts.vueFiles, dependencies: facts.dependencies });
   };
   await pool(ordered, numbers.concurrency, worker, () => accepted.length >= limit);
 
@@ -257,7 +279,7 @@ export const main = async (argv = process.argv.slice(2)) => {
       licenses: [...ALLOWED_LICENSES],
       minVueFiles: numbers["min-vue-files"],
       maxPerOwner: numbers["max-per-owner"],
-      requires: "a package.json dependency on vue, nuxt or quasar, and enough .vue files outside fixtures, build output and dependencies",
+      requires: "a package.json dependency on vue, nuxt or quasar, and enough .vue files below that package.json outside tests, fixtures, examples, docs, build output and dependencies; `directory` is the scanned sub-directory when the root is not the Vue project",
     },
     repos,
     rejected: rejected.sort((left, right) => (right.stars ?? 0) - (left.stars ?? 0)),

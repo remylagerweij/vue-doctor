@@ -1,6 +1,6 @@
 {
   "format": "vue-doctor/corpus-manifest@1",
-  "generatedAt": "2026-12-20T23:18:03.545Z",
+  "generatedAt": "2026-12-20T23:38:37.960Z",
   "criteria": {
     "queries": [
       "language:Vue",
@@ -28,7 +28,7 @@
     ],
     "minVueFiles": 10,
     "maxPerOwner": 5,
-    "requires": "a package.json dependency on vue, nuxt or quasar, and enough .vue files outside fixtures, build output and dependencies"
+    "requires": "a package.json dependency on vue, nuxt or quasar, and enough .vue files below that package.json outside tests, fixtures, examples, docs, build output and dependencies; `directory` is the scanned sub-directory when the root is not the Vue project"
   },
   "repos": [
     {
@@ -37,6 +37,7 @@
       "license": "MIT",
       "stars": 92010,
       "sha": "3318858d4a520e188c6eb4e3b54158c04cc05ed8",
+      "directory": "code",
       "vueFiles": 131,
       "dependencies": [
         "@vitejs/plugin-vue"
@@ -48,10 +49,13 @@
       "license": "MIT",
       "stars": 81184,
       "sha": "f690151d3f262c97305f87ddf141c6c39699b21e",
-      "vueFiles": 387,
+      "directory": "packages/hoppscotch-common",
+      "vueFiles": 315,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/compiler-sfc",
         "@vue/eslint-config-typescript",
+        "@vue/runtime-core",
         "vue"
       ]
     },
@@ -59,7 +63,7 @@
       "id": "go-gitea__gitea",
       "url": "https://github.com/go-gitea/gitea.git",
       "license": "MIT",
-      "stars": 59725,
+      "stars": 59724,
       "sha": "060b4af71f583365c3a49ba3b865b236c68afe08",
       "vueFiles": 26,
       "dependencies": [
@@ -96,7 +100,8 @@
       "license": "Apache-2.0",
       "stars": 48849,
       "sha": "909c80430912d03b9ebd090b64919a3e187cf183",
-      "vueFiles": 682,
+      "directory": "jeecgboot-vue3",
+      "vueFiles": 680,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
@@ -111,6 +116,7 @@
       "license": "MIT",
       "stars": 39450,
       "sha": "a50bf035631cc993177a5d93745363433bba71ab",
+      "directory": "packages/vue",
       "vueFiles": 27,
       "dependencies": [
         "@vue/reactivity",
@@ -176,14 +182,18 @@
       "license": "MIT",
       "stars": 27200,
       "sha": "7e80e77f204375ef26bffd55ad102e9f914bb136",
-      "vueFiles": 47,
+      "directory": "create-quasar",
+      "vueFiles": 22,
       "dependencies": [
+        "@quasar/app-vite",
         "@quasar/art",
         "@quasar/extras",
         "@quasar/render-ssr-error",
         "@quasar/ssl-certificate",
+        "@quasar/update-notifier",
         "@quasar/vite-plugin",
         "@vitejs/plugin-vue",
+        "@vue/test-utils",
         "quasar",
         "vue"
       ]
@@ -192,8 +202,9 @@
       "id": "docmirror__dev-sidecar",
       "url": "https://github.com/docmirror/dev-sidecar.git",
       "license": "MPL-2.0",
-      "stars": 25565,
+      "stars": 25566,
       "sha": "0bb17c75efa9f404f323b5470c821c662d7aa73c",
+      "directory": "packages/gui",
       "vueFiles": 21,
       "dependencies": [
         "@vue/babel-helper-vue-jsx-merge-props",
@@ -209,6 +220,7 @@
       "license": "Apache-2.0",
       "stars": 25185,
       "sha": "882042d0de697161a87a277a31346b9ee304ba21",
+      "directory": "web",
       "vueFiles": 115,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -227,10 +239,14 @@
       "license": "MIT",
       "stars": 24431,
       "sha": "6deb2e944d956243729e56f895712a7f629ccf80",
-      "vueFiles": 18,
+      "directory": "packages/vant-cli",
+      "vueFiles": 16,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/babel-plugin-jsx",
+        "@vue/runtime-core",
+        "@vue/shared",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -256,6 +272,7 @@
       "license": "Apache-2.0",
       "stars": 21877,
       "sha": "60665a2471333eb3788e431b24c110ed5d476f62",
+      "directory": "eladmin-web",
       "vueFiles": 87,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -281,12 +298,14 @@
       "license": "MIT",
       "stars": 20426,
       "sha": "a1ef964a718b7277925b19ea26afe78ea3a1d325",
-      "vueFiles": 114,
+      "directory": "litemall-admin",
+      "vueFiles": 65,
       "dependencies": [
         "@vue/cli-plugin-babel",
         "@vue/cli-plugin-eslint",
         "@vue/cli-plugin-unit-jest",
         "@vue/cli-service",
+        "@vue/eslint-config-prettier",
         "vue"
       ]
     },
@@ -342,6 +361,26 @@
       ]
     },
     {
+      "id": "scalar__scalar",
+      "url": "https://github.com/scalar/scalar.git",
+      "license": "MIT",
+      "stars": 16578,
+      "sha": "a7c376cd0babadc61dcc5673cfafe8d2c3e22f96",
+      "directory": "packages/api-reference",
+      "vueFiles": 127,
+      "dependencies": [
+        "@nuxt/devtools",
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@vitejs/plugin-vue",
+        "@vue/server-renderer",
+        "@vue/test-utils",
+        "nuxt",
+        "vue"
+      ]
+    },
+    {
       "id": "soybeanjs__soybean-admin",
       "url": "https://github.com/soybeanjs/soybean-admin.git",
       "license": "MIT",
@@ -387,9 +426,18 @@
       "license": "MIT",
       "stars": 14448,
       "sha": "9e17144e9e37bcdb8343f4b25d6a2bb521e64165",
-      "vueFiles": 675,
+      "directory": "packages/primevue",
+      "vueFiles": 279,
       "dependencies": [
-        "nuxt"
+        "@nuxt/devtools",
+        "@nuxt/eslint-config",
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@nuxt/test-utils",
+        "@vue/test-utils",
+        "nuxt",
+        "vue"
       ]
     },
     {
@@ -437,7 +485,7 @@
       "id": "open-pencil__open-pencil",
       "url": "https://github.com/open-pencil/open-pencil.git",
       "license": "MIT",
-      "stars": 10927,
+      "stars": 10928,
       "sha": "8abb64615c130016f3603dcf41e4197f2cf65473",
       "vueFiles": 812,
       "dependencies": [
@@ -452,12 +500,23 @@
       "license": "MIT",
       "stars": 10923,
       "sha": "834601f3d2dc8ac892d6a6966e00f1711051c706",
-      "vueFiles": 5361,
+      "directory": "apps/v4",
+      "vueFiles": 4431,
       "dependencies": [
         "@nuxt/content",
+        "@nuxt/eslint-config",
         "@nuxt/fonts",
         "@nuxt/image",
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@nuxt/test-utils",
+        "@vitejs/plugin-vue",
+        "@vue/compiler-core",
+        "@vue/compiler-dom",
+        "@vue/tsconfig",
         "nuxt",
+        "vitepress",
         "vue"
       ]
     },
@@ -467,6 +526,7 @@
       "license": "MIT",
       "stars": 10832,
       "sha": "36aa6abaf41f257de4e2c5ccee837f2795eaf3a4",
+      "directory": "frontend",
       "vueFiles": 121,
       "dependencies": [
         "@nuxt/types",
@@ -498,6 +558,7 @@
       "license": "MIT",
       "stars": 9534,
       "sha": "672cc48ab656973de2675383c966a5336d9de372",
+      "directory": "frontend",
       "vueFiles": 21,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -510,9 +571,11 @@
       "license": "Apache-2.0",
       "stars": 9518,
       "sha": "8025ea186b5962e9df8a388112b08f6e9e02e85f",
-      "vueFiles": 845,
+      "directory": "frontend/admin",
+      "vueFiles": 548,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/runtime-core",
         "vue"
       ]
     },
@@ -528,6 +591,19 @@
         "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
         "@vue/tsconfig",
+        "vue"
+      ]
+    },
+    {
+      "id": "nhost__nhost",
+      "url": "https://github.com/nhost/nhost.git",
+      "license": "MIT",
+      "stars": 9415,
+      "sha": "8f20d11f5956440396ca9778afddf899bf5b21ca",
+      "directory": "templates/vue/frontend",
+      "vueFiles": 78,
+      "dependencies": [
+        "@vitejs/plugin-vue",
         "vue"
       ]
     },
@@ -615,7 +691,8 @@
       "license": "MIT",
       "stars": 7861,
       "sha": "5a8faa855ff0f09f78a47afaf730549914742da8",
-      "vueFiles": 219,
+      "directory": "frontend",
+      "vueFiles": 216,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/eslint-config-prettier",
@@ -713,9 +790,15 @@
       "license": "MIT",
       "stars": 7014,
       "sha": "bd582a15a1fad67df6ee46204e3a47aa23cfba99",
+      "directory": "packages/core",
       "vueFiles": 768,
       "dependencies": [
+        "@nuxt/kit",
+        "@nuxt/schema",
         "@vitejs/plugin-vue",
+        "@vue/server-renderer",
+        "@vue/test-utils",
+        "@vue/tsconfig",
         "vue"
       ]
     },
@@ -746,19 +829,6 @@
         "@vue/cli-service",
         "@vue/test-utils",
         "@vue/vue3-jest",
-        "vue"
-      ]
-    },
-    {
-      "id": "wevm__wagmi",
-      "url": "https://github.com/wevm/wagmi.git",
-      "license": "MIT",
-      "stars": 6770,
-      "sha": "1f2f114a12ffe1fe670213e1a2c1e27f9af97e09",
-      "vueFiles": 14,
-      "dependencies": [
-        "nuxt",
-        "vitepress",
         "vue"
       ]
     },
@@ -862,11 +932,15 @@
       "license": "MIT",
       "stars": 6017,
       "sha": "91841afef7a6a002816d8958d8e52fced68460a0",
+      "directory": "packages/vue-apollo-components",
       "vueFiles": 11,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/apollo-composable",
         "@vue/reactivity",
+        "@vue/runtime-core",
+        "@vue/runtime-dom",
+        "@vue/server-renderer",
         "@vue/test-utils",
         "vue"
       ]
@@ -882,20 +956,6 @@
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
         "@vue/eslint-config-typescript",
-        "vue"
-      ]
-    },
-    {
-      "id": "vikejs__vike",
-      "url": "https://github.com/vikejs/vike.git",
-      "license": "MIT",
-      "stars": 5842,
-      "sha": "e1f51bbd2963f8b5b5b5fd5ac1a6b0e7e5713312",
-      "vueFiles": 16,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "@vue/compiler-sfc",
-        "@vue/server-renderer",
         "vue"
       ]
     },
@@ -936,8 +996,14 @@
       "license": "MIT",
       "stars": 5613,
       "sha": "c1316b02a243f4031a709b38e5cf6e9ce727b2f9",
-      "vueFiles": 233,
+      "directory": "packages/mall-cook-platform-electron",
+      "vueFiles": 101,
       "dependencies": [
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-router",
+        "@vue/cli-plugin-vuex",
+        "@vue/cli-service",
+        "@vue/shared",
         "vue"
       ]
     },
@@ -947,11 +1013,13 @@
       "license": "MIT",
       "stars": 5524,
       "sha": "ac93b5962b303a437766f231c315b064913d5af7",
-      "vueFiles": 592,
+      "directory": "packages/vue",
+      "vueFiles": 587,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
         "@vue/language-core",
+        "nuxt",
         "vue"
       ]
     },
@@ -973,11 +1041,13 @@
       "license": "MIT",
       "stars": 5340,
       "sha": "ab9b1169fbcc4fc732bdf723b5434fbfad86d216",
-      "vueFiles": 130,
+      "directory": "packages/varlet-ui",
+      "vueFiles": 111,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/babel-plugin-jsx",
         "@vue/compiler-sfc",
+        "@vue/repl",
         "@vue/runtime-core",
         "@vue/test-utils",
         "vue"
@@ -1051,6 +1121,7 @@
       "license": "Apache-2.0",
       "stars": 4728,
       "sha": "f9033672559ca555e5077c96fdc1806209d1ee73",
+      "directory": "web",
       "vueFiles": 140,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1074,6 +1145,7 @@
       "license": "MIT",
       "stars": 4642,
       "sha": "170e06aec4f118e2cb9ba0ae995f7b341806ddf1",
+      "directory": "vue",
       "vueFiles": 16,
       "dependencies": [
         "vue"
@@ -1085,6 +1157,7 @@
       "license": "MIT",
       "stars": 4509,
       "sha": "0b35d12b74c0379e4a1e6a769bd085342c5712b7",
+      "directory": "web",
       "vueFiles": 38,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1126,7 +1199,8 @@
       "license": "MIT",
       "stars": 4239,
       "sha": "7cff7d63b46f5c06976ad385cac6958435e0ec19",
-      "vueFiles": 121,
+      "directory": "vol.web",
+      "vueFiles": 120,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -1150,9 +1224,11 @@
       "license": "MIT",
       "stars": 4155,
       "sha": "f6e1d1312326a7547442529614b2a7d2067d80bb",
-      "vueFiles": 57,
+      "directory": "packages/theme-generator",
+      "vueFiles": 31,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -1162,6 +1238,7 @@
       "license": "MIT",
       "stars": 4123,
       "sha": "dfcfc7baf2e775e41292583d48f5ff32937c0d9a",
+      "directory": "frontend",
       "vueFiles": 20,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1187,6 +1264,7 @@
       "license": "Apache-2.0",
       "stars": 4096,
       "sha": "f73e0734f8f4e4c65b4b2a69b3faabf56fa468ff",
+      "directory": "frontend",
       "vueFiles": 283,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1224,6 +1302,7 @@
       "license": "MIT",
       "stars": 4033,
       "sha": "036343c11fc75523705fa4baf665e8b9724695bf",
+      "directory": "frontend",
       "vueFiles": 207,
       "dependencies": [
         "@nuxt/devtools",
@@ -1309,10 +1388,15 @@
       "license": "MIT",
       "stars": 3952,
       "sha": "2dbf3c285afbb187efb19630c4dd70664067cbc2",
-      "vueFiles": 457,
+      "directory": "smart-admin-web-javascript",
+      "vueFiles": 194,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
+        "@vue/eslint-config-prettier",
+        "@vue/eslint-config-typescript",
+        "@vue/runtime-core",
+        "@vue/tsconfig",
         "vue"
       ]
     },
@@ -1333,7 +1417,8 @@
       "license": "Apache-2.0",
       "stars": 3816,
       "sha": "7974d9770e582cb5721393531b90cd2165aec0ec",
-      "vueFiles": 155,
+      "directory": "src/static/app",
+      "vueFiles": 138,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/language-server",
@@ -1358,6 +1443,7 @@
       "license": "Apache-2.0",
       "stars": 3807,
       "sha": "bf3fc28d0dc75e8a198fabba2b1c792f32522336",
+      "directory": "web",
       "vueFiles": 158,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1374,6 +1460,7 @@
       "license": "Apache-2.0",
       "stars": 3805,
       "sha": "daf3a2714c00ff263764d23ab10c2eaed2ae842d",
+      "directory": "console-vue",
       "vueFiles": 21,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -1388,14 +1475,29 @@
       "license": "MIT",
       "stars": 3805,
       "sha": "52cd644d8284f6689566059acfa433c223155f99",
-      "vueFiles": 705,
+      "directory": "apps/lab",
+      "vueFiles": 218,
       "dependencies": [
         "@nuxt/content",
+        "@nuxt/devtools",
+        "@nuxt/devtools-ui-kit",
+        "@nuxt/eslint",
+        "@nuxt/eslint-config",
+        "@nuxt/fonts",
+        "@nuxt/icon",
         "@nuxt/image",
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
         "@nuxt/scripts",
+        "@nuxt/test-utils",
         "@nuxt/ui",
+        "@vitejs/plugin-vue",
+        "@vue/devtools-api",
+        "@vue/test-utils",
         "nuxt",
-        "vue"
+        "vue",
+        "vue-demi"
       ]
     },
     {
@@ -1404,11 +1506,20 @@
       "license": "MIT",
       "stars": 3748,
       "sha": "646223cb039b4e620ace4d55591e547e68ea00a9",
-      "vueFiles": 255,
+      "directory": "packages/ui",
+      "vueFiles": 204,
       "dependencies": [
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@nuxt/vite-builder",
         "@vitejs/plugin-vue",
         "@vue/compiler-core",
         "@vue/compiler-sfc",
+        "@vue/eslint-config-standard",
+        "@vue/eslint-config-typescript",
+        "@vue/test-utils",
+        "nuxt",
         "vue"
       ]
     },
@@ -1430,7 +1541,8 @@
       "license": "MIT",
       "stars": 3698,
       "sha": "9047610a7ba478174a528916bff1ca44dcadc119",
-      "vueFiles": 34,
+      "directory": "apps/admin",
+      "vueFiles": 31,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -1441,7 +1553,7 @@
       "url": "https://github.com/npmx-dev/npmx.dev.git",
       "license": "MIT",
       "stars": 3696,
-      "sha": "ab2e6ef7e31245a460f3a2575884d9f176ba8bd4",
+      "sha": "fa3a9060ae92e1830995e7b6556b317d91d61e08",
       "vueFiles": 246,
       "dependencies": [
         "@nuxt/a11y",
@@ -1471,7 +1583,8 @@
       "license": "MIT",
       "stars": 3554,
       "sha": "167d55fac3f3b951eb058cc8821ba80a5eb1b7c0",
-      "vueFiles": 181,
+      "directory": "client/admin-center",
+      "vueFiles": 129,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -1483,9 +1596,12 @@
       "license": "ISC",
       "stars": 3548,
       "sha": "7369b7b4b6a183fda89d4a4fc48a680e3ce4fa22",
+      "directory": "frontend",
       "vueFiles": 177,
       "dependencies": [
-        "vitepress"
+        "@vitejs/plugin-vue",
+        "vitepress",
+        "vue"
       ]
     },
     {
@@ -1494,6 +1610,7 @@
       "license": "MIT",
       "stars": 3519,
       "sha": "f2c2a9772a718cb7879e0b6db002b7cfda7c4156",
+      "directory": "gerapy/client",
       "vueFiles": 40,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -1522,6 +1639,7 @@
       "license": "MIT",
       "stars": 3491,
       "sha": "4876df234df6a2ba17af686563162394aaccffb7",
+      "directory": "src/Administration/Resources/app/administration",
       "vueFiles": 19,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1565,6 +1683,7 @@
       "license": "BSD-2-Clause",
       "stars": 3449,
       "sha": "683bd0075eaa2df88199557ecdb46b33c3e00058",
+      "directory": "pinry-spa",
       "vueFiles": 29,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -1582,7 +1701,8 @@
       "license": "MIT",
       "stars": 3432,
       "sha": "d5632daf0c6796681be65b1385bea20687cbca7c",
-      "vueFiles": 841,
+      "directory": "packages/components",
+      "vueFiles": 410,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/tsconfig",
@@ -1620,11 +1740,14 @@
       "license": "BSD-3-Clause",
       "stars": 3346,
       "sha": "0c6e8ab41b15fedc7a125b7c4314faa974dd87a9",
-      "vueFiles": 57,
+      "directory": "server",
+      "vueFiles": 56,
       "dependencies": [
         "@vue/cli-plugin-babel",
         "@vue/cli-plugin-eslint",
+        "@vue/cli-plugin-typescript",
         "@vue/cli-service",
+        "@vue/eslint-config-typescript",
         "vue"
       ]
     },
@@ -1721,6 +1844,7 @@
       "license": "MIT",
       "stars": 3161,
       "sha": "809dc336f89ae408d8e858f6503a2a07cc09cf99",
+      "directory": "docs-viewer",
       "vueFiles": 10,
       "dependencies": [
         "vitepress",
@@ -1746,8 +1870,13 @@
       "license": "MIT",
       "stars": 3127,
       "sha": "132847cb67fb7d9af549c196a8cea0cd9784a0d4",
-      "vueFiles": 154,
+      "directory": "packages/web-vue",
+      "vueFiles": 137,
       "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/babel-plugin-jsx",
+        "@vue/compiler-sfc",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -1757,9 +1886,11 @@
       "license": "Apache-2.0",
       "stars": 3100,
       "sha": "31bb30dd240dc1168c7eeef065edf36b9700022e",
-      "vueFiles": 610,
+      "directory": "frontend/admin",
+      "vueFiles": 415,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/runtime-core",
         "vue"
       ]
     },
@@ -1783,9 +1914,11 @@
       "license": "Apache-2.0",
       "stars": 2878,
       "sha": "e48d25eb8ede893996ba87261116f711e60f2fd4",
+      "directory": "packages/vue",
       "vueFiles": 34,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/tsconfig",
         "vue"
       ]
     },
@@ -1867,9 +2000,15 @@
       "license": "MIT",
       "stars": 2827,
       "sha": "2e293b752be5c18b441aa6817d8ee47598a92b7f",
-      "vueFiles": 291,
+      "directory": "apps/preview/nuxt",
+      "vueFiles": 175,
       "dependencies": [
-        "nuxt"
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@vitejs/plugin-vue",
+        "nuxt",
+        "vue"
       ]
     },
     {
@@ -1891,6 +2030,7 @@
       "license": "MIT",
       "stars": 2795,
       "sha": "7984a758f2672cbc3c9b293c9a6e1c233d6f35b6",
+      "directory": "packages/ui",
       "vueFiles": 65,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1915,13 +2055,18 @@
       "license": "MIT",
       "stars": 2776,
       "sha": "0f71ad5d00aefa0c884d3b54fd8ad74b9ae74cd7",
-      "vueFiles": 89,
+      "directory": "packages/vue-vuetify",
+      "vueFiles": 59,
       "dependencies": [
+        "@vitejs/plugin-vue",
         "@vue/cli-plugin-typescript",
         "@vue/cli-plugin-unit-mocha",
         "@vue/cli-service",
+        "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
         "@vue/test-utils",
+        "@vue/tsconfig",
+        "@vue/vue3-jest",
         "vue"
       ]
     },
@@ -1942,6 +2087,7 @@
       "license": "MIT",
       "stars": 2705,
       "sha": "41f1b6efc8d99d44a487ee02852cebf8c41a4428",
+      "directory": "frontweb",
       "vueFiles": 35,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -1992,6 +2138,7 @@
       "license": "MIT",
       "stars": 2651,
       "sha": "038ff623408d164779df060ea067bf66323ef439",
+      "directory": "renderer",
       "vueFiles": 71,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2004,6 +2151,7 @@
       "license": "Apache-2.0",
       "stars": 2640,
       "sha": "0c37ce1e3eeed749594c18de7a990ee8ef327d09",
+      "directory": "web/server/vue-cli",
       "vueFiles": 169,
       "dependencies": [
         "@vue/compiler-sfc",
@@ -2028,8 +2176,9 @@
       "id": "frappe__builder",
       "url": "https://github.com/frappe/builder.git",
       "license": "MIT",
-      "stars": 2537,
+      "stars": 2538,
       "sha": "292e8f7ab8f158bfdd72b2c47413c6d201b1935c",
+      "directory": "frontend",
       "vueFiles": 209,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2054,11 +2203,13 @@
       "license": "Apache-2.0",
       "stars": 2530,
       "sha": "8da3aef68d3bba8578aa03408e4d777a06016e0a",
-      "vueFiles": 632,
+      "directory": "view/Tigshop-Admin",
+      "vueFiles": 450,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
+        "@vue/runtime-core",
         "@vue/test-utils",
         "@vue/tsconfig",
         "vue"
@@ -2070,6 +2221,7 @@
       "license": "Apache-2.0",
       "stars": 2524,
       "sha": "4b31fcc8c83c50ec07928798aae897f3078dab02",
+      "directory": "packages/editor",
       "vueFiles": 176,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2082,6 +2234,7 @@
       "license": "MIT",
       "stars": 2519,
       "sha": "7a578dd64287dc767a67b19aefc5a870016e0de1",
+      "directory": "client",
       "vueFiles": 35,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2117,6 +2270,7 @@
       "license": "MIT",
       "stars": 2462,
       "sha": "638de404b55325e747db094f530935372e25dcad",
+      "directory": "src/UIs/vuejs",
       "vueFiles": 41,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2146,6 +2300,7 @@
       "license": "Apache-2.0",
       "stars": 2422,
       "sha": "7c9465553eba2d492dd0ab37ed54a1a9ad6c21da",
+      "directory": "web",
       "vueFiles": 133,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2174,6 +2329,7 @@
       "license": "MIT",
       "stars": 2385,
       "sha": "4608ed520ac7f21058b877f27e6fa8e23c094269",
+      "directory": "ui/artalk-sidebar",
       "vueFiles": 27,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2186,6 +2342,7 @@
       "license": "Apache-2.0",
       "stars": 2384,
       "sha": "58acff45354db00b6a6361c38a728df8366ec7c6",
+      "directory": "frontend",
       "vueFiles": 532,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2241,7 +2398,8 @@
       "license": "MIT",
       "stars": 2284,
       "sha": "1c9a74294179271b92a2f22e2d1b7382f0495b20",
-      "vueFiles": 85,
+      "directory": "packages/platforms/vue3",
+      "vueFiles": 45,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -2319,17 +2477,28 @@
       "license": "Apache-2.0",
       "stars": 2203,
       "sha": "be30823831ad1e2457867ee23d7e67df237bf261",
-      "vueFiles": 509,
+      "directory": "client/web/compose",
+      "vueFiles": 200,
       "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/cli-plugin-babel",
         "@vue/cli-plugin-eslint",
-        "@vue/eslint-config-standard"
+        "@vue/cli-plugin-unit-jest",
+        "@vue/cli-service",
+        "@vue/eslint-config-prettier",
+        "@vue/eslint-config-standard",
+        "@vue/eslint-config-typescript",
+        "@vue/test-utils",
+        "@vue/tsconfig",
+        "@vue/vue2-jest",
+        "vue"
       ]
     },
     {
       "id": "pocket-nexus__pocketjs",
       "url": "https://github.com/pocket-nexus/pocketjs.git",
       "license": "MIT",
-      "stars": 2181,
+      "stars": 2182,
       "sha": "eb76cfc27b7ed660e9ddcafa67359782a0b515f5",
       "vueFiles": 16,
       "dependencies": [
@@ -2409,6 +2578,7 @@
       "license": "MIT",
       "stars": 2082,
       "sha": "5f6aae171b6e94117bdc6395cdd587f1c2a248cb",
+      "directory": "web",
       "vueFiles": 204,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2420,18 +2590,6 @@
       ]
     },
     {
-      "id": "c15t__c15t",
-      "url": "https://github.com/c15t/c15t.git",
-      "license": "Apache-2.0",
-      "stars": 2077,
-      "sha": "b07d7f6c1f1c2a3e9c57e178a73a9ffa27ac3deb",
-      "vueFiles": 132,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "vue"
-      ]
-    },
-    {
       "id": "vue-zone__vue3-vant-mobile",
       "url": "https://github.com/vue-zone/vue3-vant-mobile.git",
       "license": "MIT",
@@ -2440,17 +2598,6 @@
       "vueFiles": 18,
       "dependencies": [
         "@vitejs/plugin-vue",
-        "vue"
-      ]
-    },
-    {
-      "id": "vant-ui__vant-demo",
-      "url": "https://github.com/vant-ui/vant-demo.git",
-      "license": "MIT",
-      "stars": 2060,
-      "sha": "c382aeba3cfea6ea31f6fee98a99b1c6604accc4",
-      "vueFiles": 12,
-      "dependencies": [
         "vue"
       ]
     },
@@ -2471,11 +2618,17 @@
       "license": "MIT",
       "stars": 1977,
       "sha": "f4966121c98664ee7ae6e33b4071281297210e35",
-      "vueFiles": 72,
+      "directory": "apps/telemetry",
+      "vueFiles": 38,
       "dependencies": [
         "@nuxt/content",
+        "@nuxt/devtools",
         "@nuxt/fonts",
         "@nuxt/icon",
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@nuxt/test-utils",
         "@nuxt/ui",
         "nuxt"
       ]
@@ -2486,6 +2639,7 @@
       "license": "MIT",
       "stars": 1977,
       "sha": "480cd959968474563bbb9ec0fc162d714e071824",
+      "directory": "app",
       "vueFiles": 135,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2498,6 +2652,7 @@
       "license": "Apache-2.0",
       "stars": 1964,
       "sha": "94b01498434bd58bae660773daf6fbdb790d5b31",
+      "directory": "web",
       "vueFiles": 94,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2576,6 +2731,7 @@
       "license": "MIT",
       "stars": 1852,
       "sha": "d2afa4e3d10bf6ce44d029f48c379738af978449",
+      "directory": "CrazyCarBackground",
       "vueFiles": 31,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -2710,10 +2866,15 @@
       "license": "MIT",
       "stars": 1737,
       "sha": "47961ee33b2bdcae8104015e82b61f41b8372f78",
-      "vueFiles": 215,
+      "directory": "ui/zhontai.ui.admin.vue3",
+      "vueFiles": 166,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-eslint",
+        "@vue/cli-service",
         "@vue/compiler-sfc",
+        "@vue/eslint-config-standard",
         "vue",
         "vue-demi"
       ]
@@ -2724,7 +2885,8 @@
       "license": "Apache-2.0",
       "stars": 1714,
       "sha": "580562917197e9ecabfc1c0a20f2f0eea8265a83",
-      "vueFiles": 131,
+      "directory": "mate-ui/apps/admin",
+      "vueFiles": 78,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -2736,10 +2898,13 @@
       "license": "Apache-2.0",
       "stars": 1709,
       "sha": "2e0eb8468379176678a29a00208adb1f569110a1",
-      "vueFiles": 26,
+      "directory": "view/vue",
+      "vueFiles": 15,
       "dependencies": [
         "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-eslint",
         "@vue/cli-service",
+        "@vue/compiler-sfc",
         "vue"
       ]
     },
@@ -2749,6 +2914,7 @@
       "license": "MIT",
       "stars": 1704,
       "sha": "f893949e0ef8e01ed82350259ece3ecb491fa186",
+      "directory": "frontend",
       "vueFiles": 15,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2775,6 +2941,7 @@
       "license": "MIT",
       "stars": 1691,
       "sha": "edf5b5c07c1a813518061b44ff1cf72e26904c32",
+      "directory": "admin3-ui",
       "vueFiles": 19,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -2812,6 +2979,7 @@
       "license": "MIT",
       "stars": 1654,
       "sha": "7b9c62dab60fed4fefe2f8b4943fa6777335f326",
+      "directory": "frontend",
       "vueFiles": 42,
       "dependencies": [
         "@nuxt/eslint",
@@ -2851,13 +3019,17 @@
       "license": "MIT",
       "stars": 1634,
       "sha": "4352ed8657bb5600879c5301f391c903a763cbce",
-      "vueFiles": 354,
+      "directory": "ruoyi-fastapi-frontend/vue2/web",
+      "vueFiles": 163,
       "dependencies": [
+        "@vitejs/plugin-vue",
         "@vue/babel-preset-app",
         "@vue/cli-plugin-babel",
         "@vue/cli-plugin-typescript",
         "@vue/cli-service",
+        "@vue/compiler-sfc",
         "@vue/composition-api",
+        "@vue/runtime-core",
         "@vue/shared",
         "vue"
       ]
@@ -2880,7 +3052,8 @@
       "license": "Apache-2.0",
       "stars": 1620,
       "sha": "7536930c211da0cd9b3e88eb656ed13e4ee2c007",
-      "vueFiles": 282,
+      "directory": "pc",
+      "vueFiles": 60,
       "dependencies": [
         "nuxt"
       ]
@@ -2891,11 +3064,13 @@
       "license": "Apache-2.0",
       "stars": 1610,
       "sha": "cd211a2dcc067491f199e3a298e43c3dcabf2a25",
-      "vueFiles": 137,
+      "directory": "diboot-admin-ui",
+      "vueFiles": 107,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
+        "@vue/runtime-core",
         "@vue/test-utils",
         "@vue/tsconfig",
         "vue"
@@ -2996,6 +3171,7 @@
       "license": "MIT",
       "stars": 1495,
       "sha": "03edaadf4acbdf01bae809e83070f1af9acfccae",
+      "directory": "packages/core",
       "vueFiles": 35,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3009,6 +3185,7 @@
       "license": "MIT",
       "stars": 1488,
       "sha": "cf993ead3205f2d2bdbda09e6ea0bd6c338b0033",
+      "directory": "frostmourne-vue",
       "vueFiles": 40,
       "dependencies": [
         "@vue/babel-preset-app",
@@ -3036,18 +3213,6 @@
         "@vitejs/plugin-vue",
         "@vue/tsconfig",
         "nuxt",
-        "vue"
-      ]
-    },
-    {
-      "id": "uxfront-com__inkline",
-      "url": "https://github.com/uxfront-com/inkline.git",
-      "license": "MIT",
-      "stars": 1467,
-      "sha": "51987ea540384c8ffd049d7bcd03426a13e73444",
-      "vueFiles": 96,
-      "dependencies": [
-        "@vue/test-utils",
         "vue"
       ]
     },
@@ -3095,6 +3260,7 @@
       "license": "Apache-2.0",
       "stars": 1387,
       "sha": "2a6285a6b8c51d51cdc599771bb667a30bc03f5c",
+      "directory": "langchat-ui",
       "vueFiles": 406,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3108,9 +3274,13 @@
       "license": "MIT",
       "stars": 1383,
       "sha": "da8e52f0a0f0586dea6731903fe479efb46d0ec9",
-      "vueFiles": 241,
+      "directory": "frontend/web",
+      "vueFiles": 213,
       "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/compiler-sfc",
         "@vue/runtime-core",
+        "@vue/test-utils",
         "@vue/tsconfig",
         "vue",
         "vue-demi"
@@ -3148,6 +3318,7 @@
       "license": "Apache-2.0",
       "stars": 1338,
       "sha": "a1fb04a4feb48ad727274c7100a3d0f55833cd70",
+      "directory": "orion-visor-ui",
       "vueFiles": 291,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3176,6 +3347,7 @@
       "license": "MIT",
       "stars": 1304,
       "sha": "7ad6d25c402b18c151ef7422c19d476481ede82f",
+      "directory": "ld-store",
       "vueFiles": 129,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3189,13 +3361,23 @@
       "license": "MIT",
       "stars": 1299,
       "sha": "1098dc3df7a1614c99344d4b90359d509e88422d",
-      "vueFiles": 124,
+      "directory": "packages/bootstrap-vue-next",
+      "vueFiles": 122,
       "dependencies": [
+        "@nuxt/devtools",
+        "@nuxt/eslint-config",
+        "@nuxt/image",
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@nuxt/test-utils",
         "@vitejs/plugin-vue",
+        "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
         "@vue/runtime-core",
         "@vue/test-utils",
         "@vue/tsconfig",
+        "nuxt",
         "vue"
       ]
     },
@@ -3265,6 +3447,7 @@
       "license": "MIT",
       "stars": 1228,
       "sha": "3ebe465afe3e57d8c7c27798da35f7d2b55752e6",
+      "directory": "web",
       "vueFiles": 28,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3277,11 +3460,19 @@
       "license": "Apache-2.0",
       "stars": 1213,
       "sha": "666c9b7d968b23cc9f97ecc1312ddaa1df95c05f",
-      "vueFiles": 127,
+      "directory": "admin_vue",
+      "vueFiles": 105,
       "dependencies": [
         "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-e2e-nightwatch",
         "@vue/cli-plugin-eslint",
+        "@vue/cli-plugin-pwa",
+        "@vue/cli-plugin-router",
+        "@vue/cli-plugin-unit-jest",
+        "@vue/cli-plugin-vuex",
         "@vue/cli-service",
+        "@vue/eslint-config-standard",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -3311,6 +3502,7 @@
       "license": "MIT",
       "stars": 1186,
       "sha": "361c5ad3432f5eb160afdca2578e389ab3621d76",
+      "directory": "front",
       "vueFiles": 46,
       "dependencies": [
         "@quasar/extras",
@@ -3329,9 +3521,12 @@
       "license": "MIT",
       "stars": 1178,
       "sha": "3cc63d0b7c72ee401bafbf3eb8d7d775ca986431",
-      "vueFiles": 59,
+      "directory": "web",
+      "vueFiles": 43,
       "dependencies": [
-        "vitepress"
+        "@vitejs/plugin-vue",
+        "vitepress",
+        "vue"
       ]
     },
     {
@@ -3392,6 +3587,7 @@
       "license": "MIT",
       "stars": 1144,
       "sha": "9bff9a8f926f089a2280432670d5cb1e9b7769d3",
+      "directory": "client",
       "vueFiles": 93,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3430,6 +3626,7 @@
       "license": "Apache-2.0",
       "stars": 1133,
       "sha": "191aee6302d62fc9d2dc4524559dc818b472b90a",
+      "directory": "packages/web",
       "vueFiles": 55,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3444,19 +3641,8 @@
       "license": "MIT",
       "stars": 1130,
       "sha": "87b38dfb3a6e8b754903f055fadee2af00d68702",
-      "vueFiles": 36,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "vue"
-      ]
-    },
-    {
-      "id": "zhaojh329__oui",
-      "url": "https://github.com/zhaojh329/oui.git",
-      "license": "MIT",
-      "stars": 1125,
-      "sha": "e1c1b679358aa4949ba7952ceee43f90a2e4477a",
-      "vueFiles": 17,
+      "directory": "starters/vue-kitchensink",
+      "vueFiles": 13,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -3468,7 +3654,8 @@
       "license": "MIT",
       "stars": 1103,
       "sha": "c90023aa4993510de5ef1b74d7390844da33fe90",
-      "vueFiles": 248,
+      "directory": "client",
+      "vueFiles": 46,
       "dependencies": [
         "@vue/cli-plugin-babel",
         "@vue/cli-plugin-eslint",
@@ -3499,6 +3686,7 @@
       "license": "MIT",
       "stars": 1093,
       "sha": "fab8f3076de22e79f731525456c1151efa6f48de",
+      "directory": "apps/app",
       "vueFiles": 40,
       "dependencies": [
         "@nuxt/ui",
@@ -3523,21 +3711,11 @@
       "license": "MIT",
       "stars": 1080,
       "sha": "5e342d13024b17405abfbba6e3f13bb5353a1609",
+      "directory": "webapp",
       "vueFiles": 39,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/tsconfig",
-        "vue"
-      ]
-    },
-    {
-      "id": "farming-labs__farm.js",
-      "url": "https://github.com/farming-labs/farm.js.git",
-      "license": "MIT",
-      "stars": 1079,
-      "sha": "fedc6c75dd1416205116e859994d510d7d000a2e",
-      "vueFiles": 11,
-      "dependencies": [
         "vue"
       ]
     },
@@ -3547,6 +3725,7 @@
       "license": "Apache-2.0",
       "stars": 1067,
       "sha": "1c91a96130001621a43db69c53772082b6e3f459",
+      "directory": "web",
       "vueFiles": 45,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3632,9 +3811,14 @@
       "license": "MIT",
       "stars": 1028,
       "sha": "e241a0da2471178c7dbe8bef9f9fbe93d6413c55",
-      "vueFiles": 1269,
+      "directory": "apps/vben5",
+      "vueFiles": 815,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/compiler-sfc",
+        "@vue/runtime-core",
+        "@vue/shared",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -3691,6 +3875,7 @@
       "license": "MIT",
       "stars": 1015,
       "sha": "49a9b8c47d97281078d38b202bd9aa69c7f72549",
+      "directory": "frontend",
       "vueFiles": 68,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -3726,6 +3911,7 @@
       "license": "MIT",
       "stars": 998,
       "sha": "9950fe66f993a6660dab9c2651dcbcd899ffd83b",
+      "directory": "apps/showcase",
       "vueFiles": 27,
       "dependencies": [
         "nuxt",
@@ -3738,6 +3924,7 @@
       "license": "MIT",
       "stars": 995,
       "sha": "9201dd07dd61b4e79a58c42865af2db94a8e45f2",
+      "directory": "nuxt",
       "vueFiles": 120,
       "dependencies": [
         "@nuxt/icon",
@@ -3825,7 +4012,8 @@
       "license": "MIT",
       "stars": 976,
       "sha": "bd6f0f4f63a16d3f59b43ae026cf2b942867114e",
-      "vueFiles": 28,
+      "directory": "admin",
+      "vueFiles": 19,
       "dependencies": [
         "@vue/cli-plugin-babel",
         "@vue/cli-plugin-eslint",
@@ -3839,8 +4027,13 @@
       "license": "MIT",
       "stars": 967,
       "sha": "3bcfbb21fec1b62fabeef1ecdfcade52a0304bc1",
-      "vueFiles": 680,
+      "directory": "npm/ui",
+      "vueFiles": 559,
       "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/compiler-dom",
+        "@vue/compiler-sfc",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -3869,9 +4062,13 @@
       "license": "MIT",
       "stars": 953,
       "sha": "a3fba61a51b7958d765b7ff6535af99fcfcc7f2d",
-      "vueFiles": 168,
+      "directory": "admin",
+      "vueFiles": 88,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-eslint",
+        "@vue/cli-service",
         "@vue/compiler-sfc",
         "vue"
       ]
@@ -3998,6 +4195,7 @@
       "license": "Apache-2.0",
       "stars": 893,
       "sha": "8541671a47901080792958ac42055f6b97a7a769",
+      "directory": "cmdb-ui",
       "vueFiles": 59,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -4025,6 +4223,7 @@
       "license": "MIT",
       "stars": 888,
       "sha": "18d157eba37ed813b59f34815ec78b9d61dfb657",
+      "directory": "exam-front",
       "vueFiles": 145,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4040,6 +4239,7 @@
       "license": "Apache-2.0",
       "stars": 888,
       "sha": "03e0359663aee600997aa3d09ad680455a809ba9",
+      "directory": "dataRoomFront",
       "vueFiles": 189,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4114,8 +4314,25 @@
       "license": "MIT",
       "stars": 870,
       "sha": "5d5b8e85b40a3271e151b27a206872fa3c19f1c0",
-      "vueFiles": 19,
+      "directory": "packages/notivue",
+      "vueFiles": 17,
       "dependencies": [
+        "@nuxt/kit",
+        "@nuxt/schema",
+        "@vitejs/plugin-vue",
+        "vue"
+      ]
+    },
+    {
+      "id": "huizhi-ai__AI-IAM",
+      "url": "https://github.com/huizhi-ai/AI-IAM.git",
+      "license": "MIT",
+      "stars": 868,
+      "sha": "26dd5395cbaee131a2c72c3178825a5d1814e054",
+      "directory": "web",
+      "vueFiles": 35,
+      "dependencies": [
+        "@vitejs/plugin-vue",
         "vue"
       ]
     },
@@ -4142,18 +4359,6 @@
       "stars": 867,
       "sha": "6bde558cce5c995729eb2ce5316a0fc1af7f838b",
       "vueFiles": 43,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "vue"
-      ]
-    },
-    {
-      "id": "huizhi-ai__AI-IAM",
-      "url": "https://github.com/huizhi-ai/AI-IAM.git",
-      "license": "MIT",
-      "stars": 866,
-      "sha": "26dd5395cbaee131a2c72c3178825a5d1814e054",
-      "vueFiles": 35,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -4194,6 +4399,7 @@
       "license": "Apache-2.0",
       "stars": 860,
       "sha": "ce521aa46b083b62dc6e778ebe3d5581f9c86610",
+      "directory": "vue3-element",
       "vueFiles": 357,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4223,7 +4429,8 @@
       "license": "MIT",
       "stars": 858,
       "sha": "005e1f8e53d3175ca0acc848b5f45540fbd5671d",
-      "vueFiles": 428,
+      "directory": "vben28",
+      "vueFiles": 214,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
@@ -4265,27 +4472,13 @@
       "license": "Apache-2.0",
       "stars": 837,
       "sha": "a1d9c4d9a0a36533a254232b0b5c728f6a7d2864",
-      "vueFiles": 350,
+      "directory": "v2/lib",
+      "vueFiles": 81,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
-        "vue"
-      ]
-    },
-    {
-      "id": "madlabsinc__mevn-cli",
-      "url": "https://github.com/madlabsinc/mevn-cli.git",
-      "license": "MIT",
-      "stars": 833,
-      "sha": "f8830218b5d70d068cca19a45df261a8cf19f30d",
-      "vueFiles": 15,
-      "dependencies": [
-        "@vue/cli-plugin-babel",
-        "@vue/cli-plugin-eslint",
-        "@vue/cli-plugin-unit-mocha",
-        "@vue/cli-service",
-        "@vue/eslint-config-prettier",
-        "@vue/test-utils",
+        "@vue/tsconfig",
+        "vitepress",
         "vue"
       ]
     },
@@ -4310,6 +4503,7 @@
       "license": "Apache-2.0",
       "stars": 829,
       "sha": "f850cb66767e9b0f5dec87a445d440f8fd9f855b",
+      "directory": "snowy-admin-web",
       "vueFiles": 497,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4324,6 +4518,7 @@
       "license": "Apache-2.0",
       "stars": 822,
       "sha": "5a824849835eb0403c09f5e6b09592d21383f223",
+      "directory": "server-ui",
       "vueFiles": 168,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4352,6 +4547,7 @@
       "license": "Apache-2.0",
       "stars": 817,
       "sha": "2800d1ee14e571b85ba953b423f90498b8a1e937",
+      "directory": "web",
       "vueFiles": 101,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4423,6 +4619,7 @@
       "license": "MIT",
       "stars": 784,
       "sha": "5e7a9e06a077994e1f233cb50e1cdb207235c571",
+      "directory": "web/gocronx-admin",
       "vueFiles": 65,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4463,7 +4660,8 @@
       "license": "MIT",
       "stars": 778,
       "sha": "1f46e90cd9578241c6a7172cf981462c46ee12fa",
-      "vueFiles": 133,
+      "directory": "gin-blog-front",
+      "vueFiles": 82,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
@@ -4476,9 +4674,11 @@
       "license": "MIT",
       "stars": 777,
       "sha": "c51285d67facc6c5ce2db86b651e6303bf1f698d",
-      "vueFiles": 257,
+      "directory": "apps/vtdf-demo",
+      "vueFiles": 146,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/server-renderer",
         "vue"
       ]
     },
@@ -4534,6 +4734,7 @@
       "license": "MIT",
       "stars": 763,
       "sha": "5d5ac6b7f37f21246b28e705b625ac526a29a72c",
+      "directory": "src/jelu-ui",
       "vueFiles": 68,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4559,6 +4760,7 @@
       "license": "MIT",
       "stars": 759,
       "sha": "fa293ffead8732328f9b5c7f12a455d2360edfac",
+      "directory": "ui",
       "vueFiles": 178,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4654,6 +4856,7 @@
       "license": "MIT",
       "stars": 718,
       "sha": "e20b839bbd5cc176e71ce5109c45bc7c2aea71d8",
+      "directory": "frontend_nuxt",
       "vueFiles": 82,
       "dependencies": [
         "@nuxt/image",
@@ -4666,6 +4869,7 @@
       "license": "MIT",
       "stars": 717,
       "sha": "8ebfb4add42b9df592774a889dc7b635f001a410",
+      "directory": "joolun-wx-ui",
       "vueFiles": 127,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4678,7 +4882,8 @@
       "license": "MIT",
       "stars": 716,
       "sha": "4bb4c0ff5cd2d13077c9178bb1d285ebb2c9c16d",
-      "vueFiles": 311,
+      "directory": "im-web",
+      "vueFiles": 50,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/eslint-config-typescript",
@@ -4704,6 +4909,7 @@
       "license": "BSD-3-Clause",
       "stars": 713,
       "sha": "5c97cc2c8f93c537ac0324f50e5d19c6cdf1c94a",
+      "directory": "vue",
       "vueFiles": 68,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4716,6 +4922,7 @@
       "license": "MIT",
       "stars": 709,
       "sha": "c1f2427d642c73e5b4422688b28a15d5b0685e4a",
+      "directory": "client",
       "vueFiles": 32,
       "dependencies": [
         "@vue/cli-plugin-router",
@@ -4732,6 +4939,7 @@
       "license": "Apache-2.0",
       "stars": 706,
       "sha": "ce2b1c0f7fd925f7f9c410bfdbf6ca71da1601e6",
+      "directory": "tools/mission-driver/web",
       "vueFiles": 20,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4787,7 +4995,8 @@
       "license": "MIT",
       "stars": 686,
       "sha": "a11e5d0d83dcb7553aa0d48758f3e437abef7816",
-      "vueFiles": 15,
+      "directory": "client/crates/rid-app",
+      "vueFiles": 14,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -4799,6 +5008,7 @@
       "license": "Apache-2.0",
       "stars": 686,
       "sha": "2af83c58dd017055c49a1444ef52e264e97ee932",
+      "directory": "eladmin-web",
       "vueFiles": 87,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4826,6 +5036,7 @@
       "license": "MIT",
       "stars": 681,
       "sha": "51b949a638817e54434338a737de9055628cedac",
+      "directory": "frontend",
       "vueFiles": 34,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -4838,10 +5049,15 @@
       "license": "MIT",
       "stars": 680,
       "sha": "7b9ec6c6723bfdd259021bf02c4fb3a4927e766d",
+      "directory": "packages/nuxt",
       "vueFiles": 226,
       "dependencies": [
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
         "@vue/compiler-core",
-        "@vue/compiler-sfc"
+        "@vue/compiler-sfc",
+        "nuxt"
       ]
     },
     {
@@ -5018,6 +5234,7 @@
       "license": "Apache-2.0",
       "stars": 651,
       "sha": "76946bfb3594b4a6a71bb72d37707b75773604fa",
+      "directory": "desktop",
       "vueFiles": 10,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5068,6 +5285,7 @@
       "license": "MIT",
       "stars": 631,
       "sha": "b68d007b9d50e64b8bfb5b5fd458ae97a1c4aff5",
+      "directory": "web",
       "vueFiles": 12,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5119,6 +5337,7 @@
       "license": "MIT",
       "stars": 627,
       "sha": "4574ff04c49aceb2719f8e4bc20c1af473350d76",
+      "directory": "ui",
       "vueFiles": 43,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5131,6 +5350,7 @@
       "license": "Apache-2.0",
       "stars": 623,
       "sha": "ec048707545a5bee162b968acb9ce77407ad71ca",
+      "directory": "app/frontend",
       "vueFiles": 17,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5156,10 +5376,12 @@
       "license": "Apache-2.0",
       "stars": 622,
       "sha": "72bd2ef71b62fbed2cae248e9f2f8b962760445d",
+      "directory": "seed4j-server",
       "vueFiles": 21,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
+        "@vue/tsconfig",
         "vue"
       ]
     },
@@ -5169,6 +5391,7 @@
       "license": "MIT",
       "stars": 612,
       "sha": "0b97bd826715f5bd317db9800947dad2669c69a9",
+      "directory": "packages/website",
       "vueFiles": 17,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5181,8 +5404,12 @@
       "license": "MIT",
       "stars": 608,
       "sha": "cf90245073fbda8d5986100120ed5682b355f759",
-      "vueFiles": 414,
+      "directory": "frontend/admin/vue-vben",
+      "vueFiles": 217,
       "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/shared",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -5208,6 +5435,7 @@
       "license": "Apache-2.0",
       "stars": 606,
       "sha": "8bdbd37ba86bfaf57e93bbd22c0adc622512b4b8",
+      "directory": "web",
       "vueFiles": 39,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5220,9 +5448,13 @@
       "license": "MIT",
       "stars": 594,
       "sha": "19eb716c2259c1a0c6b54a8dcecfe0acc66b9b8e",
-      "vueFiles": 64,
+      "directory": "packages/theme",
+      "vueFiles": 36,
       "dependencies": [
-        "vitepress"
+        "@vue/compiler-sfc",
+        "@vue/shared",
+        "vitepress",
+        "vue"
       ]
     },
     {
@@ -5339,6 +5571,7 @@
       "license": "MIT",
       "stars": 581,
       "sha": "2f3fe4c09aa7a877f11fe609af8faa0f635a7d15",
+      "directory": "client",
       "vueFiles": 118,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5371,7 +5604,8 @@
       "license": "MIT",
       "stars": 579,
       "sha": "0c90a5b0f7d8cf74c11378f9a71895a03b13d5a5",
-      "vueFiles": 48,
+      "directory": "lib",
+      "vueFiles": 42,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
@@ -5411,6 +5645,7 @@
       "license": "MIT",
       "stars": 577,
       "sha": "577079e9a347555fadddd3865fc0bbcdb00d9fb4",
+      "directory": "scaffold-vue",
       "vueFiles": 76,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5451,6 +5686,7 @@
       "license": "MIT",
       "stars": 573,
       "sha": "e64b8f6645985de4d03fb1d138c7b477a7e9b536",
+      "directory": "Vue",
       "vueFiles": 207,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5486,6 +5722,7 @@
       "license": "MIT",
       "stars": 571,
       "sha": "140014f54d4839d4fab825114b492ffe8ae975a7",
+      "directory": "apps/desktop",
       "vueFiles": 133,
       "dependencies": [
         "@nuxt/ui",
@@ -5540,9 +5777,11 @@
       "license": "Apache-2.0",
       "stars": 562,
       "sha": "4a7215ace7f56555bc683e4a4c0188f86986fd9f",
-      "vueFiles": 315,
+      "directory": "frontend/sg-exam-admin",
+      "vueFiles": 246,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/babel-plugin-jsx",
         "@vue/compiler-sfc",
         "@vue/test-utils",
         "vue"
@@ -5580,6 +5819,7 @@
       "license": "Apache-2.0",
       "stars": 556,
       "sha": "1bfa7d3ae9d2928618fc3446e0a87fc9095f82a8",
+      "directory": "companion/frontend",
       "vueFiles": 52,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5592,6 +5832,7 @@
       "license": "Apache-2.0",
       "stars": 555,
       "sha": "42769d2d9a126afcbae134d713de22e04f140148",
+      "directory": "frontend",
       "vueFiles": 198,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5637,6 +5878,7 @@
       "license": "MIT",
       "stars": 541,
       "sha": "8e688d7101657e80ec7df8f3c3ab61ea371d6e5a",
+      "directory": "frontend",
       "vueFiles": 46,
       "dependencies": [
         "vue"
@@ -5648,6 +5890,7 @@
       "license": "Apache-2.0",
       "stars": 540,
       "sha": "8b645da514866d146711b32b8966424cbfdfcab0",
+      "directory": "front-end",
       "vueFiles": 50,
       "dependencies": [
         "@vue/composition-api",
@@ -5673,6 +5916,7 @@
       "license": "Apache-2.0",
       "stars": 532,
       "sha": "046229df29e4b0009aec3d19372b578feabe78b6",
+      "directory": "frontend",
       "vueFiles": 180,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5699,6 +5943,7 @@
       "license": "ISC",
       "stars": 529,
       "sha": "f98deaf5868d1ae41f55c3e12c99d212bbf842ff",
+      "directory": "vue-toutiao",
       "vueFiles": 35,
       "dependencies": [
         "vue"
@@ -5710,13 +5955,22 @@
       "license": "MIT",
       "stars": 527,
       "sha": "9e6b1852628b58f4eea0618f1a975c806469e2c2",
+      "directory": "docs-playground",
       "vueFiles": 17,
       "dependencies": [
+        "@nuxt/devtools",
+        "@nuxt/eslint-config",
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
+        "@vue/composition-api",
         "@vue/runtime-core",
         "@vue/runtime-dom",
         "@vue/shared",
+        "@vue/test-utils",
+        "nuxt",
         "vue"
       ]
     },
@@ -5779,7 +6033,8 @@
       "license": "Apache-2.0",
       "stars": 516,
       "sha": "1f4da055242143b7e0b24c263e66eb12942c6d5a",
-      "vueFiles": 321,
+      "directory": "vue-siam-admin",
+      "vueFiles": 77,
       "dependencies": [
         "vue"
       ]
@@ -5882,6 +6137,7 @@
       "license": "MIT",
       "stars": 506,
       "sha": "3bc55992c5adefde33b139b04e8f332639222963",
+      "directory": "web/agentd-ui",
       "vueFiles": 126,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -5909,7 +6165,8 @@
       "license": "MIT",
       "stars": 503,
       "sha": "ce3d93c6ddb823e15195f652e3ba00e2c7fbad34",
-      "vueFiles": 124,
+      "directory": "templates/ascent-vue",
+      "vueFiles": 91,
       "dependencies": [
         "vue"
       ]
@@ -5974,7 +6231,8 @@
       "license": "MIT",
       "stars": 498,
       "sha": "5d003ae3a5f5f12534cdf617ac11be86d3d9ca54",
-      "vueFiles": 257,
+      "directory": "RH-admin",
+      "vueFiles": 22,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/eslint-config-typescript",
@@ -6016,6 +6274,7 @@
       "license": "Apache-2.0",
       "stars": 498,
       "sha": "13fb5b8529c0c8dec8f9c5724fa0ae74a32be7fa",
+      "directory": "apps/web",
       "vueFiles": 55,
       "dependencies": [
         "@nuxt/fonts",
@@ -6052,9 +6311,11 @@
       "license": "Apache-2.0",
       "stars": 493,
       "sha": "f053b62fbd3217a2cf35a430b4c35cba96cb86dd",
-      "vueFiles": 190,
+      "directory": "apps/web-v2",
+      "vueFiles": 179,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "vitepress",
         "vue"
       ]
     },
@@ -6077,6 +6338,7 @@
       "license": "MIT",
       "stars": 484,
       "sha": "87e562b3d13217153dddb3c70ecda75217438dd2",
+      "directory": "console",
       "vueFiles": 77,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6142,6 +6404,7 @@
       "license": "MIT",
       "stars": 472,
       "sha": "3e3b309ec5cf2055d026af44451e683e90afb895",
+      "directory": "web",
       "vueFiles": 198,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6167,6 +6430,7 @@
       "license": "MIT",
       "stars": 468,
       "sha": "caf35d8f279e2e1386a066753f2d644a0ba79507",
+      "directory": "frontend",
       "vueFiles": 152,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6182,6 +6446,7 @@
       "license": "MIT",
       "stars": 468,
       "sha": "7aa6e04429cd9d6ca7e76328212d4c08ef59dc4f",
+      "directory": "tgDrive-front-main",
       "vueFiles": 22,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6194,6 +6459,7 @@
       "license": "MIT",
       "stars": 466,
       "sha": "d6053adc9f6d2db49cba9bcce97914ac3b2b989a",
+      "directory": "admin_ui",
       "vueFiles": 59,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6221,6 +6487,7 @@
       "license": "Apache-2.0",
       "stars": 462,
       "sha": "ed5827cbad546f389e6fbdeaf3efa4aab40dec5d",
+      "directory": "web",
       "vueFiles": 652,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6234,6 +6501,7 @@
       "license": "MIT",
       "stars": 462,
       "sha": "f68ad66788b477c317d2cf27945fb11c4e3a59ab",
+      "directory": "web",
       "vueFiles": 22,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -6280,6 +6548,7 @@
       "license": "Apache-2.0",
       "stars": 456,
       "sha": "c39314fc33daffbfca89694da863f55d28e5fe08",
+      "directory": "web",
       "vueFiles": 125,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6315,6 +6584,7 @@
       "license": "MIT",
       "stars": 450,
       "sha": "83f8dee8b13c03c7486c5e321b4e18c923d88741",
+      "directory": "src",
       "vueFiles": 13,
       "dependencies": [
         "vitepress",
@@ -6351,6 +6621,7 @@
       "license": "MIT",
       "stars": 446,
       "sha": "8974838fd74c06944583c9dcea66570bc4c5c161",
+      "directory": "frontend",
       "vueFiles": 25,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6375,6 +6646,7 @@
       "license": "Apache-2.0",
       "stars": 446,
       "sha": "a21dad4935b87f056ca44a65c25ea8bc623c1374",
+      "directory": "frontend",
       "vueFiles": 18,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6399,7 +6671,8 @@
       "license": "MIT",
       "stars": 443,
       "sha": "8d3ad5463f6ea9e5b9f879253f3dbd9ead10ea94",
-      "vueFiles": 73,
+      "directory": "packages/vue",
+      "vueFiles": 44,
       "dependencies": [
         "@nuxt/devtools",
         "@nuxt/eslint",
@@ -6410,6 +6683,7 @@
         "@nuxt/test-utils",
         "@vitejs/plugin-vue",
         "@vue/test-utils",
+        "@vue/tsconfig",
         "nuxt",
         "vue"
       ]
@@ -6445,7 +6719,8 @@
       "license": "Apache-2.0",
       "stars": 438,
       "sha": "ef14d3f0aa1cde485ead1aae021ef2f49d9dea8d",
-      "vueFiles": 179,
+      "directory": "blog-frontend/kuailemao-admin",
+      "vueFiles": 102,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/language-server",
@@ -6500,6 +6775,7 @@
       "license": "Apache-2.0",
       "stars": 433,
       "sha": "84b181e0d67865f46d3ebf2ab4275c63cdb0ec15",
+      "directory": "Web",
       "vueFiles": 183,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6539,6 +6815,7 @@
       "license": "Apache-2.0",
       "stars": 425,
       "sha": "7bc491b9d2739c6909cbcf91fae581c61abbbfb5",
+      "directory": "vue",
       "vueFiles": 53,
       "dependencies": [
         "vue"
@@ -6550,13 +6827,15 @@
       "license": "MIT",
       "stars": 424,
       "sha": "a34c504fec3f426ed0fc17543a21eb1fd7b178b9",
-      "vueFiles": 539,
+      "directory": "flowfile_frontend",
+      "vueFiles": 460,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
         "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
         "@vue/language-server",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -6592,6 +6871,7 @@
       "license": "Apache-2.0",
       "stars": 419,
       "sha": "767738a8ff346b4863255a5f4489ded31c44c122",
+      "directory": "web",
       "vueFiles": 60,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6652,6 +6932,7 @@
       "license": "Apache-2.0",
       "stars": 414,
       "sha": "56466080f01a0d765aeb3a100db1ad9c929b2291",
+      "directory": "front",
       "vueFiles": 25,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -6694,6 +6975,7 @@
       "license": "MIT",
       "stars": 413,
       "sha": "3dae74eb9aee171e2cbd74d516a28cf365c4d9af",
+      "directory": "ui",
       "vueFiles": 37,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6706,6 +6988,7 @@
       "license": "MPL-2.0",
       "stars": 412,
       "sha": "e1eca39b41361e88d16b8c3047f232b73f89928e",
+      "directory": "website",
       "vueFiles": 16,
       "dependencies": [
         "vitepress",
@@ -6718,6 +7001,7 @@
       "license": "MIT",
       "stars": 411,
       "sha": "db7a5f560e571d60d83d152cdf8abbc3cb5866f8",
+      "directory": "web",
       "vueFiles": 120,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6746,6 +7030,7 @@
       "license": "MIT",
       "stars": 407,
       "sha": "6ca613f3ec6aadc2d72bcd73698a50da99fdf9c0",
+      "directory": "web",
       "vueFiles": 43,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6863,7 +7148,8 @@
       "license": "MIT",
       "stars": 390,
       "sha": "2893c24c8714c88dc7ad6b0d379488fac1083b15",
-      "vueFiles": 97,
+      "directory": "adminforth/spa",
+      "vueFiles": 86,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/eslint-config-typescript",
@@ -6877,6 +7163,7 @@
       "license": "MIT",
       "stars": 388,
       "sha": "09976aa2688bc9f95829b254fde411cca9b52dde",
+      "directory": "frontend",
       "vueFiles": 72,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6890,10 +7177,14 @@
       "license": "Apache-2.0",
       "stars": 388,
       "sha": "4c57d5980fc9268546530080cce45aaf4a7471d2",
-      "vueFiles": 304,
+      "directory": "php/laravel-pure",
+      "vueFiles": 148,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
+        "@vue/tsconfig",
+        "nuxt",
         "vue"
       ]
     },
@@ -6920,6 +7211,7 @@
       "license": "MIT",
       "stars": 384,
       "sha": "65bee9b7268fa9d7d8a49600574e7691935c7c25",
+      "directory": "My-Blog-Vue3",
       "vueFiles": 58,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6933,6 +7225,7 @@
       "license": "Apache-2.0",
       "stars": 383,
       "sha": "fe48cb3e2a5e604db19f65effa856606b16c848c",
+      "directory": "frontend",
       "vueFiles": 184,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -6946,10 +7239,17 @@
       "license": "MIT",
       "stars": 383,
       "sha": "e7c329ece67e50e2ee866c95e729eb0292846fd6",
-      "vueFiles": 55,
+      "directory": "apps/formi",
+      "vueFiles": 30,
       "dependencies": [
         "@nuxt/fonts",
+        "@nuxt/icon",
+        "@nuxt/test-utils",
         "@nuxt/ui",
+        "@vitejs/plugin-vue",
+        "@vue/compiler-dom",
+        "@vue/server-renderer",
+        "@vue/test-utils",
         "nuxt",
         "vue"
       ]
@@ -6965,18 +7265,6 @@
         "@nuxt/eslint",
         "@nuxt/ui",
         "nuxt"
-      ]
-    },
-    {
-      "id": "ijry__uiadmin",
-      "url": "https://github.com/ijry/uiadmin.git",
-      "license": "Apache-2.0",
-      "stars": 381,
-      "sha": "e3315fb120556d7f57ecfbce00b904588a07b728",
-      "vueFiles": 164,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "vue"
       ]
     },
     {
@@ -6998,6 +7286,7 @@
       "license": "Apache-2.0",
       "stars": 381,
       "sha": "e91d1f26deac62f092d4adc13c03996d8929c3e8",
+      "directory": "wecube-portal",
       "vueFiles": 87,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -7048,22 +7337,12 @@
       ]
     },
     {
-      "id": "bcms__starters",
-      "url": "https://github.com/bcms/starters.git",
-      "license": "MIT",
-      "stars": 375,
-      "sha": "fef4e1f24043a72418679b3cccc43a9d522f1055",
-      "vueFiles": 194,
-      "dependencies": [
-        "vue"
-      ]
-    },
-    {
       "id": "yann0917__dedao-gui",
       "url": "https://github.com/yann0917/dedao-gui.git",
       "license": "MIT",
       "stars": 375,
       "sha": "a0a615eb58769c15c04f836bbe8cda9a17c3211a",
+      "directory": "frontend",
       "vueFiles": 32,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -7119,6 +7398,7 @@
       "license": "MIT",
       "stars": 372,
       "sha": "9dc1161eba8f36955bac83fd484a4dfc1b7b229d",
+      "directory": "web",
       "vueFiles": 153,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -7186,22 +7466,12 @@
       ]
     },
     {
-      "id": "vuejs-ai__vue-tui",
-      "url": "https://github.com/vuejs-ai/vue-tui.git",
-      "license": "MIT",
-      "stars": 368,
-      "sha": "1fa714f054be67eb42243769dbf988686169f550",
-      "vueFiles": 10,
-      "dependencies": [
-        "vue"
-      ]
-    },
-    {
       "id": "leamsigc__ShortsGenerator",
       "url": "https://github.com/leamsigc/ShortsGenerator.git",
       "license": "MIT",
       "stars": 361,
       "sha": "7e4e16b8c5cb51f61836265189e3a89282228e40",
+      "directory": "UI",
       "vueFiles": 77,
       "dependencies": [
         "@nuxt/content",
@@ -7281,7 +7551,8 @@
       "license": "Apache-2.0",
       "stars": 352,
       "sha": "915a65bd83f32969cf6235e8369a1d871d8a0947",
-      "vueFiles": 129,
+      "directory": "vue-siam-admin",
+      "vueFiles": 77,
       "dependencies": [
         "vue"
       ]
@@ -7292,13 +7563,16 @@
       "license": "MIT",
       "stars": 350,
       "sha": "79734cb1cbf004ced91634ce0bb5f619a515aa3f",
-      "vueFiles": 335,
+      "directory": "admin",
+      "vueFiles": 164,
       "dependencies": [
+        "@nuxt/webpack-builder",
         "@vitejs/plugin-vue",
         "@vue/eslint-config-prettier",
         "@vue/eslint-config-typescript",
         "@vue/shared",
         "@vue/tsconfig",
+        "nuxt",
         "vue"
       ]
     },
@@ -7331,6 +7605,7 @@
       "license": "MIT",
       "stars": 346,
       "sha": "2ab16675f2d504ab11366510633cbc6b98aafd43",
+      "directory": "apps/web",
       "vueFiles": 21,
       "dependencies": [
         "@nuxt/devtools",
@@ -7345,7 +7620,8 @@
       "license": "MIT",
       "stars": 341,
       "sha": "e716d79d91729e8b53b823ab2976a4d27e9c8e7c",
-      "vueFiles": 379,
+      "directory": "app",
+      "vueFiles": 377,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/tsconfig",
@@ -7358,6 +7634,7 @@
       "license": "Apache-2.0",
       "stars": 337,
       "sha": "6f7c723090472057252040fd2bbbdaa1b5ed2393",
+      "directory": "oj-web",
       "vueFiles": 241,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -7621,7 +7898,8 @@
       "license": "MIT",
       "stars": 307,
       "sha": "d20672a6f2ca3256eab476343c20c7ecf2d5a74c",
-      "vueFiles": 143,
+      "directory": "packages/components",
+      "vueFiles": 89,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/tsconfig",
@@ -7634,6 +7912,7 @@
       "license": "MIT",
       "stars": 307,
       "sha": "3e21eb61cc7cf9868d8535a9c137730776a32590",
+      "directory": "frontend",
       "vueFiles": 353,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -7647,22 +7926,11 @@
       "license": "MIT",
       "stars": 303,
       "sha": "650f3de60a3390e24215b848d2f0836987af2bbb",
-      "vueFiles": 127,
+      "directory": "gallery-frontend",
+      "vueFiles": 126,
       "dependencies": [
         "@vitejs/plugin-vue",
-        "vue"
-      ]
-    },
-    {
-      "id": "auth0-samples__auth0-vue-samples",
-      "url": "https://github.com/auth0-samples/auth0-vue-samples.git",
-      "license": "MIT",
-      "stars": 302,
-      "sha": "abe88f49f4217ead0fa1caaeb4f3811f3da00af6",
-      "vueFiles": 15,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "@vue/compiler-sfc",
+        "nuxt",
         "vue"
       ]
     },
@@ -7778,7 +8046,8 @@
       "license": "BSD-3-Clause",
       "stars": 297,
       "sha": "49df7eae01096f74986805a0cbf1a3742546062a",
-      "vueFiles": 124,
+      "directory": "packages/app-next",
+      "vueFiles": 58,
       "dependencies": [
         "@vue/cli-plugin-babel",
         "@vue/cli-plugin-e2e-cypress",
@@ -7791,8 +8060,10 @@
         "@vue/cli-service",
         "@vue/composition-api",
         "@vue/eslint-config-prettier",
+        "@vue/eslint-config-standard",
         "@vue/eslint-config-typescript",
         "@vue/test-utils",
+        "nuxt",
         "vue"
       ]
     },
@@ -7827,6 +8098,7 @@
       "license": "Apache-2.0",
       "stars": 296,
       "sha": "50816c4996e9bf147c36cb3e7534a32662fb859a",
+      "directory": "view",
       "vueFiles": 23,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -7852,6 +8124,7 @@
       "license": "MIT",
       "stars": 295,
       "sha": "8f625dfb48fbebd2b062756e28328922863f2d8d",
+      "directory": "ui",
       "vueFiles": 119,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -7896,6 +8169,7 @@
       "license": "Apache-2.0",
       "stars": 291,
       "sha": "192b220ac45453d8bc4e07d9e9dc9dd52b6348cc",
+      "directory": "frontend",
       "vueFiles": 29,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -7951,6 +8225,7 @@
       "license": "MIT",
       "stars": 286,
       "sha": "4fe488de8d678321800369842e940e6693ec6901",
+      "directory": "frontend",
       "vueFiles": 185,
       "dependencies": [
         "@nuxt/eslint",
@@ -7967,6 +8242,7 @@
       "license": "MIT",
       "stars": 286,
       "sha": "418a17320618d14edcefa1f25f6be362e9dc4855",
+      "directory": "frontend",
       "vueFiles": 92,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -7980,6 +8256,7 @@
       "license": "MIT",
       "stars": 285,
       "sha": "a5317e072c22ac37c76153479d2f71a5a858f278",
+      "directory": "admin",
       "vueFiles": 17,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8017,8 +8294,10 @@
       "license": "MIT",
       "stars": 284,
       "sha": "5d9228e6b7c807a0c17f3eefc22529a87236f1dc",
+      "directory": "frontend",
       "vueFiles": 27,
       "dependencies": [
+        "@vitejs/plugin-vue",
         "vue"
       ]
     },
@@ -8080,11 +8359,14 @@
       "license": "MPL-2.0",
       "stars": 279,
       "sha": "08ebd14a6813f07d21bfb23fedbdd3b219bc9ab4",
-      "vueFiles": 1105,
+      "directory": "apps/core-app",
+      "vueFiles": 442,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
+        "@vue/reactivity",
         "@vue/test-utils",
+        "nuxt",
         "vue"
       ]
     },
@@ -8153,6 +8435,7 @@
       "license": "MIT",
       "stars": 275,
       "sha": "34e6b291fdbe38d5c761e0f342a4d879d89504dc",
+      "directory": "apps/website",
       "vueFiles": 15,
       "dependencies": [
         "@nuxt/devtools",
@@ -8185,6 +8468,28 @@
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
+        "vue"
+      ]
+    },
+    {
+      "id": "Sitecore__jss",
+      "url": "https://github.com/Sitecore/jss.git",
+      "license": "Apache-2.0",
+      "stars": 273,
+      "sha": "1325d7725d69c878410c6671e63fa533277db281",
+      "directory": "packages/create-sitecore-jss/src/templates/vue",
+      "vueFiles": 37,
+      "dependencies": [
+        "@vue/apollo-composable",
+        "@vue/apollo-option",
+        "@vue/apollo-ssr",
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-eslint",
+        "@vue/cli-service",
+        "@vue/compiler-dom",
+        "@vue/eslint-config-prettier",
+        "@vue/test-utils",
+        "@vue/vue3-jest",
         "vue"
       ]
     },
@@ -8244,6 +8549,7 @@
       "license": "Apache-2.0",
       "stars": 270,
       "sha": "d729fedd6a4fdaa6e3155bcfcdbec6115f5dd924",
+      "directory": "web",
       "vueFiles": 36,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8271,6 +8577,7 @@
       "license": "MIT",
       "stars": 269,
       "sha": "4855fb48583dffe0831b094076a0a67f403fe949",
+      "directory": "frontend",
       "vueFiles": 208,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8382,6 +8689,7 @@
       "license": "MIT",
       "stars": 263,
       "sha": "90bb5b4d4cb079b54eee2e7a060dc6097fab31c9",
+      "directory": "packages/ui",
       "vueFiles": 71,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -8397,6 +8705,7 @@
       "license": "Apache-2.0",
       "stars": 262,
       "sha": "bb7fb512006fc7481a299fbceaae383a7ac1e7d7",
+      "directory": "spark-yun-frontend",
       "vueFiles": 251,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8509,8 +8818,13 @@
       "license": "MIT",
       "stars": 257,
       "sha": "7f3f3b9e250b29732010ad9ff3097183d6fa8117",
-      "vueFiles": 148,
+      "directory": "wk-vue3-admin",
+      "vueFiles": 89,
       "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/compiler-sfc",
+        "@vue/reactivity",
+        "@vue/shared",
         "nuxt",
         "vue"
       ]
@@ -8627,6 +8941,7 @@
       "license": "MIT",
       "stars": 249,
       "sha": "74f5a2c6bc7389f17d93166ee28935d26bd0ecf0",
+      "directory": "spa",
       "vueFiles": 16,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -8721,6 +9036,7 @@
       "license": "MIT",
       "stars": 246,
       "sha": "2ee051b26755214492fd2cb3f8f3f8b8199286cf",
+      "directory": "web",
       "vueFiles": 23,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8748,6 +9064,7 @@
       "license": "MPL-2.0",
       "stars": 243,
       "sha": "4585468c1f2595656d12851418784e7038088074",
+      "directory": "website",
       "vueFiles": 15,
       "dependencies": [
         "vitepress",
@@ -8760,8 +9077,10 @@
       "license": "MIT",
       "stars": 243,
       "sha": "2c1a62abb64089d74e0c0c6aefd781d60dca9703",
+      "directory": "packages/vue",
       "vueFiles": 37,
       "dependencies": [
+        "@vitejs/plugin-vue",
         "vue"
       ]
     },
@@ -8797,6 +9116,7 @@
       "license": "Apache-2.0",
       "stars": 242,
       "sha": "cabb8f2bde45a3459cc546b3c105264808b5f602",
+      "directory": "apps/desktop",
       "vueFiles": 46,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8810,6 +9130,7 @@
       "license": "MIT",
       "stars": 241,
       "sha": "86a3d434b981427174e0ef5d7b6eb68ad2961a98",
+      "directory": "extension",
       "vueFiles": 46,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8852,6 +9173,7 @@
       "license": "MIT",
       "stars": 239,
       "sha": "ef4bd88b537580c6d5ebfa0b5af7dfd927a9a190",
+      "directory": "frontend",
       "vueFiles": 28,
       "dependencies": [
         "nuxt"
@@ -8863,6 +9185,7 @@
       "license": "MIT",
       "stars": 238,
       "sha": "4c2276b5b8b2c32e1dabbff3b10cfcb542dea72a",
+      "directory": "apps/demo-vue",
       "vueFiles": 10,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -8875,9 +9198,13 @@
       "license": "MIT",
       "stars": 238,
       "sha": "901fe9fbb5ceed51085e15a8fad1e18028243dc9",
-      "vueFiles": 666,
+      "directory": "packages/aria",
+      "vueFiles": 532,
       "dependencies": [
         "@nuxt/icon",
+        "@nuxt/kit",
+        "@nuxt/schema",
+        "@vue/test-utils",
         "nuxt",
         "vue"
       ]
@@ -8904,6 +9231,7 @@
       "license": "MIT",
       "stars": 236,
       "sha": "9dea84aa3573ba31591367089239806676b0e598",
+      "directory": "bufferpad",
       "vueFiles": 22,
       "dependencies": [
         "vue"
@@ -8995,6 +9323,7 @@
       "license": "MIT",
       "stars": 232,
       "sha": "f38a1e604ede7d430cfab18a9f344ff3f2679a59",
+      "directory": "frontend/app/vue",
       "vueFiles": 124,
       "dependencies": [
         "nuxt",
@@ -9022,11 +9351,20 @@
       "license": "MIT",
       "stars": 231,
       "sha": "d97bf4cc6fd6ba2a0d91e5d034472a916cb7a893",
-      "vueFiles": 355,
+      "directory": "templates/vue-starter-template",
+      "vueFiles": 135,
       "dependencies": [
+        "@nuxt/a11y",
+        "@nuxt/devtools",
+        "@nuxt/devtools-kit",
+        "@nuxt/icon",
         "@nuxt/image",
         "@nuxt/kit",
         "@nuxt/schema",
+        "@nuxt/vite-builder",
+        "@vitejs/plugin-vue",
+        "@vue/compiler-sfc",
+        "@vue/test-utils",
         "nuxt",
         "vue"
       ]
@@ -9061,6 +9399,7 @@
       "license": "MIT",
       "stars": 229,
       "sha": "d5625438df6051061050b5415ffe2c25c60a6acb",
+      "directory": "desktop",
       "vueFiles": 382,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9102,6 +9441,7 @@
       "license": "Apache-2.0",
       "stars": 225,
       "sha": "c87a7fa5c4af50fc1e7c67505cca11cd94375f09",
+      "directory": "ui",
       "vueFiles": 72,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9114,9 +9454,16 @@
       "license": "MIT",
       "stars": 225,
       "sha": "af75dbfd812c5cd7ef8f97825d580c6fcdf86d0a",
-      "vueFiles": 86,
+      "directory": "packages/ui",
+      "vueFiles": 63,
       "dependencies": [
-        "@vue/tsconfig"
+        "@vitejs/plugin-vue",
+        "@vue/eslint-config-prettier",
+        "@vue/eslint-config-typescript",
+        "@vue/test-utils",
+        "@vue/tsconfig",
+        "nuxt",
+        "vue"
       ]
     },
     {
@@ -9125,6 +9472,7 @@
       "license": "MIT",
       "stars": 222,
       "sha": "01ed61e9718ee382f9016bb7ca3e8450438194f2",
+      "directory": "cinema-web",
       "vueFiles": 17,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -9138,6 +9486,7 @@
       "license": "MIT",
       "stars": 222,
       "sha": "87876caf5ec14795addeacca9255fea7700c16a2",
+      "directory": "frontend",
       "vueFiles": 14,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -9153,6 +9502,7 @@
       "license": "MIT",
       "stars": 221,
       "sha": "971d229e4b0f9b7e906a014eb803b2a5858a2fb0",
+      "directory": "ruoyi-ui",
       "vueFiles": 140,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9206,7 +9556,8 @@
       "license": "MIT",
       "stars": 218,
       "sha": "a83d68c63ff8f9173265b44ee9bad47fad93c721",
-      "vueFiles": 595,
+      "directory": "desktop/apps/stage-tamagotchi",
+      "vueFiles": 112,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue",
@@ -9245,9 +9596,11 @@
       "license": "MIT",
       "stars": 216,
       "sha": "c767f1227113639ed200db62af431dc51e69b6d6",
+      "directory": "frontend",
       "vueFiles": 476,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -9257,11 +9610,16 @@
       "license": "MIT",
       "stars": 215,
       "sha": "3a857368408c68b67a0bb2612c247b2fea361609",
-      "vueFiles": 57,
+      "directory": "packages/site",
+      "vueFiles": 45,
       "dependencies": [
+        "@nuxt/content",
         "@nuxt/kit",
         "@nuxt/schema",
-        "nuxt"
+        "@vitejs/plugin-vue",
+        "@vue/repl",
+        "nuxt",
+        "vue"
       ]
     },
     {
@@ -9270,6 +9628,7 @@
       "license": "MIT",
       "stars": 215,
       "sha": "d676f8fa3bfcf2df07ad3ef84c6d2b9b9e0a8aef",
+      "directory": "frontend",
       "vueFiles": 18,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9282,8 +9641,21 @@
       "license": "MIT",
       "stars": 214,
       "sha": "d3ce80d835976399ad27e3b596adcacdc983321e",
-      "vueFiles": 105,
+      "directory": "app/vite-vue3",
+      "vueFiles": 38,
       "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-eslint",
+        "@vue/cli-plugin-router",
+        "@vue/cli-plugin-typescript",
+        "@vue/cli-plugin-unit-jest",
+        "@vue/cli-plugin-vuex",
+        "@vue/cli-service",
+        "@vue/compiler-sfc",
+        "@vue/eslint-config-prettier",
+        "@vue/eslint-config-typescript",
+        "@vue/test-utils",
         "nuxt",
         "vue"
       ]
@@ -9306,6 +9678,7 @@
       "license": "MIT",
       "stars": 212,
       "sha": "f33a7fee3a3bede3ce05a864877b6eecaeec5716",
+      "directory": "front",
       "vueFiles": 18,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9368,6 +9741,7 @@
       "license": "Apache-2.0",
       "stars": 211,
       "sha": "519a23071aabd6891a77d832213180a27941a994",
+      "directory": "DOJ-FE",
       "vueFiles": 23,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9507,8 +9881,10 @@
       "license": "MIT",
       "stars": 206,
       "sha": "07e4051b33359a13bc1938e78c88e176f2a645fa",
-      "vueFiles": 130,
+      "directory": "apps/desktop",
+      "vueFiles": 115,
       "dependencies": [
+        "@vitejs/plugin-vue",
         "vitepress",
         "vue"
       ]
@@ -9547,6 +9923,7 @@
       "license": "Apache-2.0",
       "stars": 205,
       "sha": "0f03c0cd6a3b31434c4b43aa4b5e8f271b9963b6",
+      "directory": "frontend",
       "vueFiles": 282,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9603,9 +9980,16 @@
       "license": "MIT",
       "stars": 203,
       "sha": "41d82d214f5f869fa38d9ea6af8ea4ebe95fe756",
-      "vueFiles": 292,
+      "directory": "apps/www",
+      "vueFiles": 84,
       "dependencies": [
-        "@vue/compiler-sfc"
+        "@nuxt/content",
+        "@nuxt/fonts",
+        "@nuxt/image",
+        "@vitejs/plugin-vue",
+        "@vue/compiler-sfc",
+        "nuxt",
+        "vue"
       ]
     },
     {
@@ -9614,9 +9998,11 @@
       "license": "Apache-2.0",
       "stars": 202,
       "sha": "5ea6b57eb18878f4d1f98a9d0f4cf7a4d29d9169",
+      "directory": "micro-server-own-web-vben",
       "vueFiles": 505,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -9659,7 +10045,8 @@
       "license": "MIT",
       "stars": 201,
       "sha": "6a5a2ef4099d2ad872026d0070fe833c7359b6e9",
-      "vueFiles": 244,
+      "directory": "frontend/admin",
+      "vueFiles": 55,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -9671,6 +10058,7 @@
       "license": "MIT",
       "stars": 201,
       "sha": "b094352bffe2a3483910b616a3d476d7f488df78",
+      "directory": "docker/vuejs",
       "vueFiles": 20,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9683,7 +10071,8 @@
       "license": "Apache-2.0",
       "stars": 201,
       "sha": "de6c4cd6ba888d2d7f0d8980a4369244830104bc",
-      "vueFiles": 211,
+      "directory": "admin",
+      "vueFiles": 89,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/eslint-config-prettier",
@@ -9751,6 +10140,7 @@
       "license": "Apache-2.0",
       "stars": 198,
       "sha": "058cb448c4cb293e918b4d4349b4b648ac22e39a",
+      "directory": "admin",
       "vueFiles": 18,
       "dependencies": [
         "vue"
@@ -9762,6 +10152,7 @@
       "license": "MIT",
       "stars": 198,
       "sha": "7e8c54398820a06e325be97e1e036d123e36c7e6",
+      "directory": "client",
       "vueFiles": 26,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9790,6 +10181,7 @@
       "license": "Apache-2.0",
       "stars": 197,
       "sha": "a93d7329a6c8155881e535e9415fe06f0f64e9ba",
+      "directory": "vue",
       "vueFiles": 15,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -9818,6 +10210,7 @@
       "license": "MIT",
       "stars": 197,
       "sha": "9d842da55e04a6c7d4d2ceb8c98b17e1a90e53db",
+      "directory": "vctgo-ui",
       "vueFiles": 92,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -9832,6 +10225,7 @@
       "license": "Apache-2.0",
       "stars": 196,
       "sha": "389862172d46cd6534c25971e253335233c69c88",
+      "directory": "frontend",
       "vueFiles": 129,
       "dependencies": [
         "@quasar/app-vite",
@@ -9903,6 +10297,7 @@
       "license": "MIT",
       "stars": 193,
       "sha": "1d9161abafba5b2bba3ab677a3e1d89d1acf76e7",
+      "directory": "vue3",
       "vueFiles": 23,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9916,9 +10311,14 @@
       "license": "MIT",
       "stars": 193,
       "sha": "92a5cd7d6bf8ad137ed54d4f7440a982f86e3179",
-      "vueFiles": 213,
+      "directory": "locals/nuxt-layer-common",
+      "vueFiles": 161,
       "dependencies": [
         "@nuxt/eslint",
+        "@nuxt/image",
+        "@vitejs/plugin-vue",
+        "@vue/test-utils",
+        "@vue/tsconfig",
         "nuxt",
         "vue"
       ]
@@ -9954,6 +10354,7 @@
       "license": "MIT",
       "stars": 191,
       "sha": "974b026d4dce196cbb318013a3c0119b361dbbc0",
+      "directory": "frontend",
       "vueFiles": 20,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -9990,6 +10391,7 @@
       "license": "Apache-2.0",
       "stars": 190,
       "sha": "b36d957b090bf9b39fb304f3a86b7798e28e4b8d",
+      "directory": "SimpleFFmpegGUI.Web",
       "vueFiles": 25,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10099,6 +10501,7 @@
       "license": "MIT",
       "stars": 185,
       "sha": "3f8094c98098c0029ad1a9732b9418ffee147145",
+      "directory": "web",
       "vueFiles": 220,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10177,7 +10580,8 @@
       "license": "MIT",
       "stars": 183,
       "sha": "407d0359f4449c2166e3e07946da2846b269edfc",
-      "vueFiles": 37,
+      "directory": "test-vite-app-v3",
+      "vueFiles": 23,
       "dependencies": [
         "@quasar/app-vite",
         "@quasar/extras",
@@ -10226,6 +10630,7 @@
       "license": "Apache-2.0",
       "stars": 181,
       "sha": "0149f7675b0aff05eac8e642e4dcb02f55e4b49f",
+      "directory": "UI",
       "vueFiles": 35,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10345,6 +10750,7 @@
       "license": "MIT",
       "stars": 175,
       "sha": "e7f243bc761df76caf8d93b706f411bac138dff4",
+      "directory": "frontend",
       "vueFiles": 46,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10384,6 +10790,7 @@
       "license": "Apache-2.0",
       "stars": 173,
       "sha": "2d813821df47ce19e95350c43450c308c6b9f08c",
+      "directory": "frontend",
       "vueFiles": 17,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10396,6 +10803,7 @@
       "license": "MIT",
       "stars": 173,
       "sha": "47b9a6c5fb6c335c89a3487acdf51bbf2d543c10",
+      "directory": "apps/admin-web",
       "vueFiles": 21,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10420,11 +10828,14 @@
       "license": "MIT",
       "stars": 173,
       "sha": "69970c673ec1a8e02f8a85cc55c1dec04a31d9a6",
-      "vueFiles": 191,
+      "directory": "web/web-client",
+      "vueFiles": 101,
       "dependencies": [
+        "@nuxt/devtools",
         "@vitejs/plugin-vue",
         "@vue/eslint-config-typescript",
         "@vue/tsconfig",
+        "nuxt",
         "vue"
       ]
     },
@@ -10463,7 +10874,8 @@
       "license": "Apache-2.0",
       "stars": 171,
       "sha": "4ac92222b4fce42439bc9d8ca8b026c5749333b9",
-      "vueFiles": 336,
+      "directory": "apps/admin-web",
+      "vueFiles": 199,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
@@ -10541,13 +10953,19 @@
       "license": "MIT",
       "stars": 170,
       "sha": "5a4318d9026d828990e62fc3e1b9cdf323f24026",
-      "vueFiles": 1185,
+      "directory": "apps/bulletproof-nuxt",
+      "vueFiles": 185,
       "dependencies": [
+        "@nuxt/content",
         "@nuxt/eslint",
         "@nuxt/icon",
         "@nuxt/test-utils",
         "@vitejs/plugin-vue",
+        "@vue/eslint-config-prettier",
+        "@vue/eslint-config-typescript",
+        "@vue/language-core",
         "@vue/test-utils",
+        "@vue/tsconfig",
         "nuxt",
         "vue"
       ]
@@ -10558,9 +10976,11 @@
       "license": "Apache-2.0",
       "stars": 170,
       "sha": "75395c8a10ff54817dd688169613bad2161ce0fd",
+      "directory": "apps/lina-vben",
       "vueFiles": 416,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/shared",
         "@vue/test-utils",
         "vue"
       ]
@@ -10571,6 +10991,7 @@
       "license": "MIT",
       "stars": 169,
       "sha": "52cf92accab9d15b4095b36e8519f9e03433c7b8",
+      "directory": "rails-vuejs/frontend",
       "vueFiles": 10,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10623,6 +11044,7 @@
       "license": "MIT",
       "stars": 167,
       "sha": "08132364e9b929aba77f6a91b468f9ae7ba70f1e",
+      "directory": "sau_frontend",
       "vueFiles": 13,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10662,6 +11084,7 @@
       "license": "MIT",
       "stars": 166,
       "sha": "1e5c97bf684a5cd83c6546f42897e939c90812a1",
+      "directory": "web",
       "vueFiles": 49,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10688,9 +11111,12 @@
       "license": "MIT",
       "stars": 164,
       "sha": "53a7dfa06f96ca96714ebcb3b7a31c8d49f63f09",
-      "vueFiles": 211,
+      "directory": "blog",
+      "vueFiles": 108,
       "dependencies": [
+        "@nuxt/icon",
         "@vitejs/plugin-vue",
+        "nuxt",
         "vue"
       ]
     },
@@ -10737,6 +11163,7 @@
       "license": "MIT",
       "stars": 163,
       "sha": "527021bbab35841b7af8cb62f353770a71eb32fb",
+      "directory": "front",
       "vueFiles": 75,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10762,6 +11189,7 @@
       "license": "MPL-2.0",
       "stars": 163,
       "sha": "3a51ad42f67d371503fcf8db77e339da6ee8edf1",
+      "directory": "password-xl-web",
       "vueFiles": 65,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10840,8 +11268,11 @@
       "license": "MIT",
       "stars": 159,
       "sha": "dab9fc72ed26f007c5db47384fbf163c2360fec2",
+      "directory": "packages/vue-components",
       "vueFiles": 37,
       "dependencies": [
+        "@vue/test-utils",
+        "@vue/vue3-jest",
         "vue"
       ]
     },
@@ -10879,8 +11310,10 @@
       "license": "MIT",
       "stars": 159,
       "sha": "cfc6160f39c7fae01ab29947dbe3b117d359aedb",
-      "vueFiles": 1520,
+      "directory": "Electron/roomkit/vue3",
+      "vueFiles": 368,
       "dependencies": [
+        "@vitejs/plugin-vue",
         "@vue/tsconfig",
         "vue"
       ]
@@ -10891,6 +11324,7 @@
       "license": "MIT",
       "stars": 157,
       "sha": "22f5430c6b4caa09290c13b6ad33641600b45dd2",
+      "directory": "web_src",
       "vueFiles": 76,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10920,6 +11354,7 @@
       "license": "MIT",
       "stars": 156,
       "sha": "fbecaffa31d767b8fdfb3d8d53499732e9770d9f",
+      "directory": "erp-web",
       "vueFiles": 28,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -10960,7 +11395,8 @@
       "license": "MIT",
       "stars": 155,
       "sha": "4fbc6c735d56dc1ce3aa4fd29d0b1fdcef7fc998",
-      "vueFiles": 169,
+      "directory": "admin",
+      "vueFiles": 93,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -10984,7 +11420,8 @@
       "license": "MIT",
       "stars": 154,
       "sha": "8288cff09eb669faa8b826cd4cdb950071ebf64c",
-      "vueFiles": 249,
+      "directory": "web",
+      "vueFiles": 245,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/compiler-sfc",
@@ -11033,6 +11470,22 @@
       ]
     },
     {
+      "id": "otwld__velero-ui",
+      "url": "https://github.com/otwld/velero-ui.git",
+      "license": "Apache-2.0",
+      "stars": 153,
+      "sha": "ea6ec7136fda010200a136a2099729c7309e1ca8",
+      "vueFiles": 147,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/eslint-config-prettier",
+        "@vue/eslint-config-typescript",
+        "@vue/test-utils",
+        "@vue/tsconfig",
+        "vue"
+      ]
+    },
+    {
       "id": "canwdev__web-mediadevices-player",
       "url": "https://github.com/canwdev/web-mediadevices-player.git",
       "license": "MIT",
@@ -11057,27 +11510,12 @@
       ]
     },
     {
-      "id": "otwld__velero-ui",
-      "url": "https://github.com/otwld/velero-ui.git",
-      "license": "Apache-2.0",
-      "stars": 152,
-      "sha": "ea6ec7136fda010200a136a2099729c7309e1ca8",
-      "vueFiles": 147,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "@vue/eslint-config-prettier",
-        "@vue/eslint-config-typescript",
-        "@vue/test-utils",
-        "@vue/tsconfig",
-        "vue"
-      ]
-    },
-    {
       "id": "thecynetx__nyx",
       "url": "https://github.com/thecynetx/nyx.git",
       "license": "MIT",
       "stars": 152,
       "sha": "85c5df7f35a2dabe0f3f5cb5166044e0395ca6e1",
+      "directory": "frontend",
       "vueFiles": 10,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11128,7 +11566,8 @@
       "license": "MIT",
       "stars": 151,
       "sha": "9f89c6e2719f8120d4aee60661abfa7a53d62ae9",
-      "vueFiles": 1676,
+      "directory": "apps/ui-examples",
+      "vueFiles": 472,
       "dependencies": [
         "nuxt",
         "vue"
@@ -11168,6 +11607,7 @@
       "license": "Apache-2.0",
       "stars": 148,
       "sha": "7f13dd77bf30129cf324ffc7a5132458252e9c06",
+      "directory": "frontend",
       "vueFiles": 68,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -11187,6 +11627,7 @@
       "license": "MIT",
       "stars": 148,
       "sha": "9608c3718802f5b2ea0370f82e56a986db860a4d",
+      "directory": "frontend",
       "vueFiles": 11,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11212,6 +11653,7 @@
       "license": "MIT",
       "stars": 147,
       "sha": "ab8c12d26e4388039bf65510049d3f248184965d",
+      "directory": "frontend",
       "vueFiles": 17,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11224,6 +11666,7 @@
       "license": "Apache-2.0",
       "stars": 147,
       "sha": "d7cf567094df7247087fa065885f2872d0638567",
+      "directory": "frontend",
       "vueFiles": 11,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -11240,7 +11683,8 @@
       "license": "MIT",
       "stars": 147,
       "sha": "8ebad07f268d0bc8aeba623586c404bbf28c3995",
-      "vueFiles": 48,
+      "directory": "admin",
+      "vueFiles": 25,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
@@ -11327,6 +11771,7 @@
       "license": "Apache-2.0",
       "stars": 142,
       "sha": "17246a51fa81463b51bdedb62371f6a7e7c477d0",
+      "directory": "frontend",
       "vueFiles": 66,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11340,7 +11785,8 @@
       "license": "MIT",
       "stars": 141,
       "sha": "8aac513a35ce0d071393dbb476fbd20ed83f3963",
-      "vueFiles": 441,
+      "directory": "packages/vue",
+      "vueFiles": 418,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
@@ -11354,6 +11800,7 @@
       "license": "MIT",
       "stars": 141,
       "sha": "23cdec7e7c2287912a5ea27e362464eb93d7888f",
+      "directory": "frontend",
       "vueFiles": 58,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11367,6 +11814,7 @@
       "license": "Apache-2.0",
       "stars": 141,
       "sha": "080d907f04ce29a0c2559d38316797ccb2c32a9d",
+      "directory": "packages/vue",
       "vueFiles": 16,
       "dependencies": [
         "vue"
@@ -11404,6 +11852,7 @@
       "license": "MIT",
       "stars": 140,
       "sha": "11208a0e047c5edde5cec9e6fc750d17a4e7bbb5",
+      "directory": "web",
       "vueFiles": 10,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -11444,6 +11893,7 @@
       "license": "MIT",
       "stars": 140,
       "sha": "3d563b2d023a44a0ed551ebe00b5d5e0d2fb12c9",
+      "directory": "legacy",
       "vueFiles": 59,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -11459,6 +11909,7 @@
       "license": "MIT",
       "stars": 140,
       "sha": "f6a0f9c22cd546b52f0ecdfb029692b5debf64e3",
+      "directory": "fnpackup.web",
       "vueFiles": 46,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -11548,6 +11999,7 @@
       "license": "MIT",
       "stars": 137,
       "sha": "7043f3f6c5c51072e1f48e569f362d5b967f4d9a",
+      "directory": "zhiwei-web",
       "vueFiles": 297,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11569,23 +12021,6 @@
         "@vue/eslint-config-typescript",
         "@vue/test-utils",
         "@vue/tsconfig"
-      ]
-    },
-    {
-      "id": "xuliangzhan__vxe-table-demo",
-      "url": "https://github.com/xuliangzhan/vxe-table-demo.git",
-      "license": "MIT",
-      "stars": 137,
-      "sha": "ba65b67ff6b68388edc21bdc72fe88a3fc96c4f5",
-      "vueFiles": 76,
-      "dependencies": [
-        "@vue/cli-plugin-babel",
-        "@vue/cli-plugin-eslint",
-        "@vue/cli-plugin-router",
-        "@vue/cli-plugin-vuex",
-        "@vue/cli-service",
-        "@vue/eslint-config-standard",
-        "vue"
       ]
     },
     {
@@ -11638,6 +12073,7 @@
       "license": "MIT",
       "stars": 135,
       "sha": "278bea0066529f0fd794db7cf611a5f6185fe103",
+      "directory": "vue-app",
       "vueFiles": 16,
       "dependencies": [
         "@vue/babel-preset-app",
@@ -11700,6 +12136,7 @@
       "license": "MPL-2.0",
       "stars": 134,
       "sha": "4d36aba6253415182da40fc7db60a4ba827a6322",
+      "directory": "vue_client",
       "vueFiles": 117,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11848,6 +12285,7 @@
       "license": "MIT",
       "stars": 133,
       "sha": "c88c00c58c6fcf613d58c6674c46b4a11c1d9911",
+      "directory": "h5",
       "vueFiles": 19,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11860,6 +12298,7 @@
       "license": "Apache-2.0",
       "stars": 132,
       "sha": "792083ef2b1ace432abb76c066214cf3f557d8ca",
+      "directory": "desktop",
       "vueFiles": 28,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -11872,6 +12311,7 @@
       "license": "Apache-2.0",
       "stars": 132,
       "sha": "b24800874ed10e3ec5420bac29b3bdb7c805dc25",
+      "directory": "web",
       "vueFiles": 15,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -12009,6 +12449,7 @@
       "license": "MIT",
       "stars": 128,
       "sha": "b68fb7b9f064134fcdc409e353a2e602134db3df",
+      "directory": "frontend",
       "vueFiles": 31,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12033,6 +12474,7 @@
       "license": "MIT",
       "stars": 128,
       "sha": "396cad17104d459714367826bb062587160ce2fb",
+      "directory": "packages/element-ui-x",
       "vueFiles": 41,
       "dependencies": [
         "vue"
@@ -12094,7 +12536,8 @@
       "license": "Apache-2.0",
       "stars": 127,
       "sha": "4a0a508299778ce7491a93b66c499c78a3cce82f",
-      "vueFiles": 432,
+      "directory": "ui",
+      "vueFiles": 431,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
@@ -12148,7 +12591,7 @@
       "url": "https://github.com/alerta/alerta-webui.git",
       "license": "Apache-2.0",
       "stars": 126,
-      "sha": "70f61960c7b73c9f8a278e5da9746416c064fd73",
+      "sha": "981e32b5f06eb659b047263d03d9f81b5620034d",
       "vueFiles": 50,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -12169,9 +12612,11 @@
       "license": "Apache-2.0",
       "stars": 126,
       "sha": "9b66d15679a1185185fd76f6bcf4054bbebffca9",
-      "vueFiles": 138,
+      "directory": "frontend",
+      "vueFiles": 133,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "@vue/test-utils",
         "vue"
       ]
     },
@@ -12235,22 +12680,11 @@
       "license": "MIT",
       "stars": 124,
       "sha": "b4926679909a917be9e86e1b8915ef941349c5c8",
+      "directory": "gooze-vben-admin",
       "vueFiles": 337,
       "dependencies": [
         "@vitejs/plugin-vue",
         "@vue/test-utils",
-        "vue"
-      ]
-    },
-    {
-      "id": "stalniy__casl-examples",
-      "url": "https://github.com/stalniy/casl-examples.git",
-      "license": "MIT",
-      "stars": 124,
-      "sha": "8f3a5a036fe066b1c40266dde3f41c55a34f519d",
-      "vueFiles": 13,
-      "dependencies": [
-        "@vitejs/plugin-vue",
         "vue"
       ]
     },
@@ -12260,10 +12694,18 @@
       "license": "MIT",
       "stars": 124,
       "sha": "f448e50c1e65c74cee6a271d7304c46407163598",
-      "vueFiles": 137,
+      "directory": "blog",
+      "vueFiles": 75,
       "dependencies": [
+        "@nuxt/content",
+        "@nuxt/devtools",
+        "@nuxt/eslint",
+        "@nuxt/eslint-config",
+        "@nuxt/image",
+        "@nuxt/ui",
         "@vitejs/plugin-vue",
         "@vue/tsconfig",
+        "nuxt",
         "vue"
       ]
     },
@@ -12273,6 +12715,7 @@
       "license": "MIT",
       "stars": 123,
       "sha": "b2ca454e01ee6a9e0467b675d3389e488075660a",
+      "directory": "frontend",
       "vueFiles": 88,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12304,6 +12747,7 @@
       "license": "Apache-2.0",
       "stars": 122,
       "sha": "47739850dd2b640dc2630b8dcfd71107f8f82909",
+      "directory": "integration-tests/src/main/ui-vue",
       "vueFiles": 11,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12386,6 +12830,7 @@
       "license": "MIT",
       "stars": 121,
       "sha": "b6b55e9c4f5e36dcde3c511dd2289a0c0e830daa",
+      "directory": "src",
       "vueFiles": 18,
       "dependencies": [
         "@vue/language-core",
@@ -12453,6 +12898,7 @@
       "license": "Apache-2.0",
       "stars": 119,
       "sha": "a413a6a87e93a96ef69e4c125228fd7b76eb4c6a",
+      "directory": "web",
       "vueFiles": 94,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12523,6 +12969,7 @@
       "license": "MIT",
       "stars": 119,
       "sha": "987a9ea3ccd83fd738ccab15bfdd2b8e2bbde0c8",
+      "directory": "TikTubeWeb",
       "vueFiles": 100,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12536,6 +12983,7 @@
       "license": "MIT",
       "stars": 119,
       "sha": "e14558baeff0591008a73184eadace474aea9248",
+      "directory": "apps/web",
       "vueFiles": 659,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12616,10 +13064,14 @@
       "license": "MIT",
       "stars": 117,
       "sha": "85e94636d7f8cc78002619e1a5996caae52c01b7",
+      "directory": "ui",
       "vueFiles": 21,
       "dependencies": [
+        "@quasar/app-vite",
+        "@quasar/extras",
         "@vue/compiler-sfc",
-        "quasar"
+        "quasar",
+        "vue"
       ]
     },
     {
@@ -12698,11 +13150,26 @@
       ]
     },
     {
+      "id": "JUKOMU__JQ-Viewer",
+      "url": "https://github.com/JUKOMU/JQ-Viewer.git",
+      "license": "MIT",
+      "stars": 115,
+      "sha": "c2fd1fc2daf17779b3749470d9f2f9159d33aca3",
+      "vueFiles": 65,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/eslint-config-typescript",
+        "@vue/test-utils",
+        "vue"
+      ]
+    },
+    {
       "id": "liuxiaoyan199701-coder__jt-vehicle-platform",
       "url": "https://github.com/liuxiaoyan199701-coder/jt-vehicle-platform.git",
       "license": "Apache-2.0",
       "stars": 115,
       "sha": "e18ffb86a698d6ad9373b7dd9137d96d2b5edf86",
+      "directory": "jt-console-ui",
       "vueFiles": 136,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12726,20 +13193,6 @@
         "@vue/cli-plugin-vuex",
         "@vue/cli-service",
         "@vue/eslint-config-standard",
-        "@vue/eslint-config-typescript",
-        "@vue/test-utils",
-        "vue"
-      ]
-    },
-    {
-      "id": "JUKOMU__JQ-Viewer",
-      "url": "https://github.com/JUKOMU/JQ-Viewer.git",
-      "license": "MIT",
-      "stars": 114,
-      "sha": "c2fd1fc2daf17779b3749470d9f2f9159d33aca3",
-      "vueFiles": 65,
-      "dependencies": [
-        "@vitejs/plugin-vue",
         "@vue/eslint-config-typescript",
         "@vue/test-utils",
         "vue"
@@ -12775,6 +13228,7 @@
       "license": "MIT",
       "stars": 113,
       "sha": "1beaa935bb2a4d21e22a8d77e83f221f8d0f5c49",
+      "directory": "frontend",
       "vueFiles": 14,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12787,6 +13241,7 @@
       "license": "MIT",
       "stars": 112,
       "sha": "b68d3c44118e45e8d66febabe2d6b3fb155578d0",
+      "directory": "package",
       "vueFiles": 60,
       "dependencies": [
         "@nuxt/vite-builder",
@@ -12829,6 +13284,7 @@
       "license": "MIT",
       "stars": 112,
       "sha": "27943698a695e611f5acee42fe782ef9f33a4376",
+      "directory": "packages/akaza-ui",
       "vueFiles": 66,
       "dependencies": [
         "@nuxt/kit",
@@ -12843,6 +13299,7 @@
       "license": "MIT",
       "stars": 112,
       "sha": "9ba21f190b99f5d9ff28f0aa05b8a00b1974a0fc",
+      "directory": "web",
       "vueFiles": 60,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12933,6 +13390,7 @@
       "license": "MIT",
       "stars": 111,
       "sha": "7997df2909f2a69bba18117a68455387dd289b45",
+      "directory": "frontend",
       "vueFiles": 33,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12959,6 +13417,7 @@
       "license": "Apache-2.0",
       "stars": 110,
       "sha": "73253c7d45adb772b8a60f8d3781c0e76ab24f7c",
+      "directory": "frontend/webui",
       "vueFiles": 518,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12971,6 +13430,7 @@
       "license": "MIT",
       "stars": 110,
       "sha": "cd0a5115080c3959383ba5d8e695306ccace7150",
+      "directory": "desktop",
       "vueFiles": 59,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -12983,6 +13443,7 @@
       "license": "MIT",
       "stars": 110,
       "sha": "1a77a759f432f62440627eb5a6a180a4bebfd8e7",
+      "directory": "website",
       "vueFiles": 20,
       "dependencies": [
         "@nuxt/ui",
@@ -12996,6 +13457,7 @@
       "license": "MIT",
       "stars": 109,
       "sha": "a8a9ec03593b90d23b5e2cc35180f00437f2891f",
+      "directory": "frontend",
       "vueFiles": 10,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -13022,6 +13484,7 @@
       "license": "MIT",
       "stars": 109,
       "sha": "662caf0c613efb5c6b4e0b1c571e813655b16303",
+      "directory": "frontend",
       "vueFiles": 180,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -13037,10 +13500,14 @@
       "license": "MIT",
       "stars": 109,
       "sha": "24b93d38b0485d34ed1ee0a72df336ef11fb6c62",
-      "vueFiles": 144,
+      "directory": "frontend",
+      "vueFiles": 120,
       "dependencies": [
         "@vitejs/plugin-vue",
-        "vue"
+        "@vue/compiler-sfc",
+        "@vue/reactivity",
+        "vue",
+        "vue-demi"
       ]
     },
     {
@@ -13136,6 +13603,7 @@
       "license": "MIT",
       "stars": 108,
       "sha": "ef84c4d73fa3b34493387a9194c2067e1a1c8938",
+      "directory": "web",
       "vueFiles": 81,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -13150,23 +13618,12 @@
       "license": "MIT",
       "stars": 107,
       "sha": "8f62e5239293816f4459b1b3825045326e8fd901",
+      "directory": "packages/website",
       "vueFiles": 18,
       "dependencies": [
         "@nuxt/devtools",
         "@nuxt/image",
         "nuxt"
-      ]
-    },
-    {
-      "id": "Komorebi-yaodong__Anywhere",
-      "url": "https://github.com/Komorebi-yaodong/Anywhere.git",
-      "license": "MIT",
-      "stars": 107,
-      "sha": "aa47d2ebf21eac312f1fabf648719eee6dd659c1",
-      "vueFiles": 18,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "vue"
       ]
     },
     {
@@ -13201,6 +13658,7 @@
       "license": "BSD-3-Clause",
       "stars": 107,
       "sha": "3d554898482994ede0a89c3412d8763920cb3a25",
+      "directory": "ui",
       "vueFiles": 100,
       "dependencies": [
         "@vue/eslint-config-prettier",
@@ -13241,6 +13699,7 @@
       "license": "MIT",
       "stars": 106,
       "sha": "70b7d868ee29634966078a301faefd95089696c6",
+      "directory": "frontend",
       "vueFiles": 19,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -13253,6 +13712,7 @@
       "license": "MIT",
       "stars": 106,
       "sha": "d9321ac6655559b92f3490b7b963edba57276cf2",
+      "directory": "web",
       "vueFiles": 73,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -13299,9 +13759,16 @@
       "license": "MIT",
       "stars": 106,
       "sha": "6bafb8b60f8e54f731be05b77dd598631c9194e0",
+      "directory": "packages/lib",
       "vueFiles": 976,
       "dependencies": [
+        "@nuxt/kit",
+        "@nuxt/module-builder",
+        "@nuxt/schema",
+        "@nuxt/test-utils",
+        "@vue/compiler-sfc",
         "@vue/tsconfig",
+        "nuxt",
         "vue"
       ]
     },
@@ -13336,9 +13803,11 @@
       "license": "MIT",
       "stars": 105,
       "sha": "9368e075495acd6b34dbc3d24c05709ee34cd1a8",
-      "vueFiles": 92,
+      "directory": "Mint.Blog.Admin.Vue",
+      "vueFiles": 58,
       "dependencies": [
         "@vitejs/plugin-vue",
+        "nuxt",
         "vue"
       ]
     },
@@ -13388,6 +13857,7 @@
       "license": "MIT",
       "stars": 103,
       "sha": "82199b0fce86bf08571536cafe5b072a02d76475",
+      "directory": "frontend",
       "vueFiles": 21,
       "dependencies": [
         "@vitejs/plugin-vue",
@@ -13400,6 +13870,7 @@
       "license": "MIT",
       "stars": 103,
       "sha": "8da21d2a6896be7053bca552f7d8eadc498decd9",
+      "directory": "app",
       "vueFiles": 87,
       "dependencies": [
         "@vue/cli-plugin-babel",
@@ -13417,18 +13888,6 @@
       "stars": 103,
       "sha": "25707d6e2eda663d43ff2ff86f4773475a225b86",
       "vueFiles": 408,
-      "dependencies": [
-        "@vitejs/plugin-vue",
-        "vue"
-      ]
-    },
-    {
-      "id": "hoangsonww__AI-Agents-Orchestrator",
-      "url": "https://github.com/hoangsonww/AI-Agents-Orchestrator.git",
-      "license": "MIT",
-      "stars": 103,
-      "sha": "fd1f2a75aca87907cd5e510a65516d120dfd7a3c",
-      "vueFiles": 13,
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
@@ -13476,6 +13935,202 @@
         "nuxt",
         "vue"
       ]
+    },
+    {
+      "id": "BerryUIKI__Omera",
+      "url": "https://github.com/BerryUIKI/Omera.git",
+      "license": "Apache-2.0",
+      "stars": 102,
+      "sha": "d95a9d20bd9df0aff9a5272364a041755c84ec27",
+      "vueFiles": 60,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "vue"
+      ]
+    },
+    {
+      "id": "DuskXi__SpaceKnife",
+      "url": "https://github.com/DuskXi/SpaceKnife.git",
+      "license": "MIT",
+      "stars": 102,
+      "sha": "50e43a032b1a0f7638fe2f874fd555d049b5c906",
+      "directory": "apps/desktop",
+      "vueFiles": 84,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/test-utils",
+        "nuxt",
+        "vue"
+      ]
+    },
+    {
+      "id": "ecomplus__storefront",
+      "url": "https://github.com/ecomplus/storefront.git",
+      "license": "MIT",
+      "stars": 102,
+      "sha": "1dc9047b8120c7f3fea920b61c8290b96d8aaa24",
+      "vueFiles": 76,
+      "dependencies": [
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-router",
+        "@vue/cli-plugin-vuex",
+        "@vue/cli-service"
+      ]
+    },
+    {
+      "id": "laine001__ikun-ui",
+      "url": "https://github.com/laine001/ikun-ui.git",
+      "license": "MIT",
+      "stars": 102,
+      "sha": "777708e9b513c21784a969dbf7fa427f2541686c",
+      "vueFiles": 37,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/compiler-sfc",
+        "@vue/test-utils",
+        "vitepress",
+        "vue"
+      ]
+    },
+    {
+      "id": "wegue-oss__wegue",
+      "url": "https://github.com/wegue-oss/wegue.git",
+      "license": "BSD-2-Clause",
+      "stars": 102,
+      "sha": "47cca218b4f202e7ad722ea6b8c2299ba7bb64e4",
+      "vueFiles": 39,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/compat",
+        "@vue/eslint-config-standard",
+        "@vue/test-utils",
+        "vue"
+      ]
+    },
+    {
+      "id": "HiToysMaker__fontplayer",
+      "url": "https://github.com/HiToysMaker/fontplayer.git",
+      "license": "MIT",
+      "stars": 101,
+      "sha": "1ff80de4cb896849a036b1e459051a2db3b02242",
+      "vueFiles": 108,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/eslint-config-prettier",
+        "@vue/eslint-config-typescript",
+        "@vue/test-utils",
+        "@vue/tsconfig",
+        "vue"
+      ]
+    },
+    {
+      "id": "Hunlongyu__ReadMe",
+      "url": "https://github.com/Hunlongyu/ReadMe.git",
+      "license": "MIT",
+      "stars": 101,
+      "sha": "73a1f379367200fe5c218280b4f659702dee52ee",
+      "vueFiles": 18,
+      "dependencies": [
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-eslint",
+        "@vue/cli-plugin-router",
+        "@vue/cli-plugin-typescript",
+        "@vue/cli-service",
+        "@vue/compiler-sfc",
+        "@vue/eslint-config-standard",
+        "@vue/eslint-config-typescript",
+        "vue"
+      ]
+    },
+    {
+      "id": "husudosu__mpv-remote-app",
+      "url": "https://github.com/husudosu/mpv-remote-app.git",
+      "license": "MIT",
+      "stars": 101,
+      "sha": "11ed193a06c53161a7f4bd368ede4feab19827e5",
+      "vueFiles": 15,
+      "dependencies": [
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-e2e-cypress",
+        "@vue/cli-plugin-eslint",
+        "@vue/cli-plugin-router",
+        "@vue/cli-plugin-unit-jest",
+        "@vue/cli-service",
+        "@vue/compiler-sfc",
+        "@vue/test-utils",
+        "vue"
+      ]
+    },
+    {
+      "id": "jiuhunwl__shortvideo-html",
+      "url": "https://github.com/jiuhunwl/shortvideo-html.git",
+      "license": "MIT",
+      "stars": 101,
+      "sha": "cd16011960fe90b53dd87f57714d1a096e986e5a",
+      "vueFiles": 14,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "vue"
+      ]
+    },
+    {
+      "id": "Leonhart999__slam-autonav-console",
+      "url": "https://github.com/Leonhart999/slam-autonav-console.git",
+      "license": "MIT",
+      "stars": 101,
+      "sha": "cde689555158ff15642256dfaa8c010e1e6b62d4",
+      "directory": "robot_console/web",
+      "vueFiles": 55,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/tsconfig",
+        "vue"
+      ]
+    },
+    {
+      "id": "AbpShop__abpshop",
+      "url": "https://github.com/AbpShop/abpshop.git",
+      "license": "MIT",
+      "stars": 100,
+      "sha": "ddf98f42000ab80796c8eb244a9fc3b801bbeb00",
+      "directory": "vue",
+      "vueFiles": 222,
+      "dependencies": [
+        "@vue/cli-plugin-babel",
+        "@vue/cli-plugin-eslint",
+        "@vue/cli-plugin-unit-jest",
+        "@vue/cli-service",
+        "@vue/eslint-config-standard",
+        "@vue/test-utils",
+        "vue"
+      ]
+    },
+    {
+      "id": "alkrauss48__simple-slides",
+      "url": "https://github.com/alkrauss48/simple-slides.git",
+      "license": "MIT",
+      "stars": 100,
+      "sha": "68070d07a46b2936a5e15563dbc1d148ea8b5d34",
+      "vueFiles": 24,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/test-utils",
+        "vue"
+      ]
+    },
+    {
+      "id": "banggx__vue-weui",
+      "url": "https://github.com/banggx/vue-weui.git",
+      "license": "Apache-2.0",
+      "stars": 100,
+      "sha": "27db3347ef090b357462b792abe92379bb9a445d",
+      "vueFiles": 47,
+      "dependencies": [
+        "@vitejs/plugin-vue",
+        "@vue/runtime-core",
+        "@vue/test-utils",
+        "vue"
+      ]
     }
   ],
   "rejected": [
@@ -13497,7 +14152,7 @@
     {
       "id": "TanStack__query",
       "stars": 50768,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "LeCoupa__awesome-cheatsheets",
@@ -13517,7 +14172,7 @@
     {
       "id": "ueberdosis__tiptap",
       "stars": 39349,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "IceWhaleTech__CasaOS",
@@ -13527,7 +14182,7 @@
     {
       "id": "wailsapp__wails",
       "stars": 37395,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "docsifyjs__docsify",
@@ -13536,13 +14191,13 @@
     },
     {
       "id": "tailwindlabs__headlessui",
-      "stars": 28865,
+      "stars": 28864,
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "TanStack__table",
       "stars": 28739,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "nextauthjs__next-auth",
@@ -13605,11 +14260,6 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "scalar__scalar",
-      "stars": 16578,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "jaywcjlove__reference",
       "stars": 15249,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
@@ -13670,11 +14320,6 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
-      "id": "nhost__nhost",
-      "stars": 9415,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "gridstack__gridstack.js",
       "stars": 9271,
       "reason": "only 1 .vue files (minimum 10)"
@@ -13697,7 +14342,7 @@
     {
       "id": "buuing__lucky-canvas",
       "stars": 8768,
-      "reason": "only 6 .vue files (minimum 10)"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "aimeos__aimeos-laravel",
@@ -13712,7 +14357,7 @@
     {
       "id": "davidjerleke__embla-carousel",
       "stars": 8561,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "Tencent__Hippy",
@@ -13762,7 +14407,12 @@
     {
       "id": "TanStack__form",
       "stars": 6787,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "wevm__wagmi",
+      "stars": 6770,
+      "reason": "only 8 .vue files (minimum 10)"
     },
     {
       "id": "pig-mesh__pig",
@@ -13800,9 +14450,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
+      "id": "vikejs__vike",
+      "stars": 5842,
+      "reason": "only 8 .vue files (minimum 10)"
+    },
+    {
       "id": "middleapi__orpc",
       "stars": 5838,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "Postcatlab__postcat",
@@ -13827,12 +14482,12 @@
     {
       "id": "chakra-ui__zag",
       "stars": 5326,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "KingSora__OverlayScrollbars",
       "stars": 5259,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 1 .vue files (minimum 10)"
     },
     {
       "id": "fecshop__yii2_fecshop",
@@ -13997,7 +14652,7 @@
     {
       "id": "glincker__thesvg",
       "stars": 3492,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "revolist__revogrid",
@@ -14245,6 +14900,16 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
+      "id": "c15t__c15t",
+      "stars": 2077,
+      "reason": "only 3 .vue files (minimum 10)"
+    },
+    {
+      "id": "vant-ui__vant-demo",
+      "stars": 2060,
+      "reason": "only 4 .vue files (minimum 10)"
+    },
+    {
       "id": "InhiblabCore__vue-hooks-plus",
       "stars": 2031,
       "reason": "only 4 .vue files (minimum 10)"
@@ -14342,7 +15007,7 @@
     {
       "id": "clerk__javascript",
       "stars": 1792,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "vuejs__babel-plugin-jsx",
@@ -14445,6 +15110,11 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
+      "id": "uxfront-com__inkline",
+      "stars": 1467,
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
       "id": "lvwzhen__medicine",
       "stars": 1449,
       "reason": "only 6 .vue files (minimum 10)"
@@ -14517,12 +15187,12 @@
     {
       "id": "open-circle__formisch",
       "stars": 1239,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 3 .vue files (minimum 10)"
     },
     {
       "id": "any86__any-touch",
       "stars": 1237,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "mineadmin__MineAdmin",
@@ -14552,7 +15222,7 @@
     {
       "id": "ElMassimo__iles",
       "stars": 1161,
-      "reason": "only 5 .vue files (minimum 10)"
+      "reason": "only 4 .vue files (minimum 10)"
     },
     {
       "id": "yangzongzhuan__RuoYi-Vue-fast",
@@ -14577,6 +15247,11 @@
     {
       "id": "vue-stripe__vue-stripe",
       "stars": 1129,
+      "reason": "only 2 .vue files (minimum 10)"
+    },
+    {
+      "id": "zhaojh329__oui",
+      "stars": 1125,
       "reason": "only 2 .vue files (minimum 10)"
     },
     {
@@ -14613,6 +15288,11 @@
       "id": "vue-email__vue-email",
       "stars": 1089,
       "reason": "only 3 .vue files (minimum 10)"
+    },
+    {
+      "id": "farming-labs__farm.js",
+      "stars": 1079,
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "hiparker__opsli-boot",
@@ -14657,7 +15337,7 @@
     {
       "id": "alexjoverm__v-lazy-image",
       "stars": 985,
-      "reason": "only 2 .vue files (minimum 10)"
+      "reason": "only 1 .vue files (minimum 10)"
     },
     {
       "id": "nuxt-modules__apollo",
@@ -14772,7 +15452,7 @@
     {
       "id": "DanSnow__vue-recaptcha",
       "stars": 897,
-      "reason": "only 5 .vue files (minimum 10)"
+      "reason": "only 3 .vue files (minimum 10)"
     },
     {
       "id": "johannschopplich__unlazy",
@@ -14817,7 +15497,7 @@
     {
       "id": "wangeditor-next__wangEditor-next",
       "stars": 863,
-      "reason": "only 9 .vue files (minimum 10)"
+      "reason": "only 4 .vue files (minimum 10)"
     },
     {
       "id": "waylaidwanderer__PandoraAI",
@@ -14833,6 +15513,11 @@
       "id": "ZestfulNation__vue-hotel-datepicker",
       "stars": 837,
       "reason": "only 8 .vue files (minimum 10)"
+    },
+    {
+      "id": "madlabsinc__mevn-cli",
+      "stars": 833,
+      "reason": "only 4 .vue files (minimum 10)"
     },
     {
       "id": "scopewu__qrcode.vue",
@@ -14857,7 +15542,7 @@
     {
       "id": "featurevisor__featurevisor",
       "stars": 818,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "webfansplz__vite-plugin-vue-inspector",
@@ -14865,14 +15550,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "cfw-guide__ios.cfw.guide",
-      "stars": 804,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "staskobzar__vue-audio-visual",
       "stars": 804,
       "reason": "only 6 .vue files (minimum 10)"
+    },
+    {
+      "id": "cfw-guide__ios.cfw.guide",
+      "stars": 804,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "KABBOUCHI__vue-tippy",
@@ -14970,14 +15655,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "mic1on__chatGPT-web",
-      "stars": 688,
-      "reason": "only 3 .vue files (minimum 10)"
-    },
-    {
       "id": "thelittlewonder__gitstalk",
       "stars": 688,
       "reason": "only 6 .vue files (minimum 10)"
+    },
+    {
+      "id": "mic1on__chatGPT-web",
+      "stars": 688,
+      "reason": "only 3 .vue files (minimum 10)"
     },
     {
       "id": "dolyw__ShiroJwt",
@@ -15077,7 +15762,7 @@
     {
       "id": "lynx-community__vue-lynx",
       "stars": 593,
-      "reason": "only 4 .vue files (minimum 10)"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "Valian__live_vue",
@@ -15097,7 +15782,7 @@
     {
       "id": "anghunk__UserScript",
       "stars": 576,
-      "reason": "only 4 .vue files (minimum 10)"
+      "reason": "only 1 .vue files (minimum 10)"
     },
     {
       "id": "tao12345666333__vim",
@@ -15425,14 +16110,14 @@
       "reason": "only 6 .vue files (minimum 10)"
     },
     {
-      "id": "maomao1996__vitepress-nav-template",
-      "stars": 419,
-      "reason": "only 0 .vue files (minimum 10)"
-    },
-    {
       "id": "lunasaw__voglander",
       "stars": 419,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "maomao1996__vitepress-nav-template",
+      "stars": 419,
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "feiyuchuixue__sz-boot-parent",
@@ -15480,14 +16165,14 @@
       "reason": "only 9 .vue files (minimum 10)"
     },
     {
-      "id": "shuimo-design__shuimo-ui",
-      "stars": 402,
-      "reason": "only 2 .vue files (minimum 10)"
-    },
-    {
       "id": "coollabsio__coolify-docs",
       "stars": 402,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "shuimo-design__shuimo-ui",
+      "stars": 402,
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "facing-dev__vue-facing-decorator",
@@ -15515,14 +16200,14 @@
       "reason": "only 5 .vue files (minimum 10)"
     },
     {
-      "id": "nvh95__vitest-preview",
-      "stars": 392,
-      "reason": "only 0 .vue files (minimum 10)"
-    },
-    {
       "id": "dulaiduwang003__scribble-hub-wechatapp",
       "stars": 392,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "nvh95__vitest-preview",
+      "stars": 392,
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "lanyeeee__wnacg-downloader",
@@ -15540,17 +16225,22 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
+      "id": "ijry__uiadmin",
+      "stars": 381,
+      "reason": "only 8 .vue files (minimum 10)"
+    },
+    {
       "id": "inocan-group__vue3-google-map",
       "stars": 380,
       "reason": "only 5 .vue files (minimum 10)"
     },
     {
-      "id": "pavittarx__editorjs-html",
+      "id": "youlaitech__youlai-boot",
       "stars": 379,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "youlaitech__youlai-boot",
+      "id": "pavittarx__editorjs-html",
       "stars": 379,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -15575,6 +16265,11 @@
       "reason": "only 2 .vue files (minimum 10)"
     },
     {
+      "id": "bcms__starters",
+      "stars": 375,
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
       "id": "NagariaHussain__doppio",
       "stars": 369,
       "reason": "only 0 .vue files (minimum 10)"
@@ -15590,9 +16285,14 @@
       "reason": "only 4 .vue files (minimum 10)"
     },
     {
+      "id": "vuejs-ai__vue-tui",
+      "stars": 368,
+      "reason": "only 5 .vue files (minimum 10)"
+    },
+    {
       "id": "alex8088__quick-start",
       "stars": 364,
-      "reason": "only 4 .vue files (minimum 10)"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "MartinMalinda__vue-concurrency",
@@ -15615,12 +16315,12 @@
       "reason": "only 9 .vue files (minimum 10)"
     },
     {
-      "id": "willnguyen1312__zoom-image",
+      "id": "xiaomoBoy__pi-bluebook",
       "stars": 358,
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "xiaomoBoy__pi-bluebook",
+      "id": "willnguyen1312__zoom-image",
       "stars": 358,
       "reason": "only 0 .vue files (minimum 10)"
     },
@@ -15632,7 +16332,7 @@
     {
       "id": "Valexr__Slidy",
       "stars": 355,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 5 .vue files (minimum 10)"
     },
     {
       "id": "tzfun__vue-web-terminal",
@@ -15700,14 +16400,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "LeSuisse__vue-dompurify-html",
-      "stars": 334,
-      "reason": "only 0 .vue files (minimum 10)"
-    },
-    {
       "id": "thingraph__bim-viewer",
       "stars": 334,
       "reason": "only 4 .vue files (minimum 10)"
+    },
+    {
+      "id": "LeSuisse__vue-dompurify-html",
+      "stars": 334,
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "jooy2__vutron",
@@ -15825,6 +16525,11 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
+      "id": "auth0-samples__auth0-vue-samples",
+      "stars": 302,
+      "reason": "only 8 .vue files (minimum 10)"
+    },
+    {
       "id": "OldPanda__douban-book-plus-homepage",
       "stars": 300,
       "reason": "only 0 .vue files (minimum 10)"
@@ -15875,14 +16580,14 @@
       "reason": "only 5 .vue files (minimum 10)"
     },
     {
-      "id": "avidofood__vue-responsive-video-background-player",
-      "stars": 289,
-      "reason": "only 4 .vue files (minimum 10)"
-    },
-    {
       "id": "stenciljs__component-starter",
       "stars": 289,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "avidofood__vue-responsive-video-background-player",
+      "stars": 289,
+      "reason": "only 4 .vue files (minimum 10)"
     },
     {
       "id": "dsb-norge__vue-keycloak-js",
@@ -15940,11 +16645,6 @@
       "reason": "only 8 .vue files (minimum 10)"
     },
     {
-      "id": "Sitecore__jss",
-      "stars": 273,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "jooy2__vitepress-sidebar",
       "stars": 270,
       "reason": "only 0 .vue files (minimum 10)"
@@ -15980,14 +16680,14 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
-      "id": "nuxt-modules__sanity",
-      "stars": 265,
-      "reason": "only 3 .vue files (minimum 10)"
-    },
-    {
       "id": "Simon-He95__vue-tui",
       "stars": 265,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "nuxt-modules__sanity",
+      "stars": 265,
+      "reason": "only 3 .vue files (minimum 10)"
     },
     {
       "id": "donmbelembe__vue-dragscroll",
@@ -16060,14 +16760,14 @@
       "reason": "only 8 .vue files (minimum 10)"
     },
     {
-      "id": "statico__awesome-javascript-grids",
-      "stars": 253,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "element-plus__unplugin-element-plus",
       "stars": 253,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "statico__awesome-javascript-grids",
+      "stars": 253,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "bborn__howdoi.ai",
@@ -16095,14 +16795,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "southleft__story-ui",
-      "stars": 249,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "hanhdt__vue-trix",
       "stars": 249,
       "reason": "only 1 .vue files (minimum 10)"
+    },
+    {
+      "id": "southleft__story-ui",
+      "stars": 249,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "level09__readykit",
@@ -16305,22 +17005,22 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "TarantulaCorrect__GitHub-Copilot-app",
-      "stars": 217,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "posva__focus-trap-vue",
       "stars": 217,
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "topconstableinlet67__ai--manus2.0",
-      "stars": 216,
+      "id": "TarantulaCorrect__GitHub-Copilot-app",
+      "stars": 217,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "TrapBladesmith__GitHub-Copilot-app",
+      "stars": 216,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "topconstableinlet67__ai--manus2.0",
       "stars": 216,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -16345,22 +17045,22 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "trackersnailgrip__ai--manus2.0",
-      "stars": 212,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "Tonephorepair__ai--manus2.0",
       "stars": 212,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "Ultimateakiln__ai--manus2.0",
+      "id": "TrapBladesmith__ai--manus2.0",
       "stars": 212,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "TrapBladesmith__ai--manus2.0",
+      "id": "trackersnailgrip__ai--manus2.0",
+      "stars": 212,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "Ultimateakiln__ai--manus2.0",
       "stars": 212,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -16405,24 +17105,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "nuxt-modules__html-validator",
-      "stars": 205,
-      "reason": "only 0 .vue files (minimum 10)"
-    },
-    {
       "id": "egoist__mordred",
       "stars": 205,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "nuxt-modules__algolia",
-      "stars": 203,
-      "reason": "only 1 .vue files (minimum 10)"
-    },
-    {
-      "id": "MuGuiLin__QRCode",
-      "stars": 203,
-      "reason": "only 8 .vue files (minimum 10)"
+      "id": "nuxt-modules__html-validator",
+      "stars": 205,
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "elixir-volt__volt",
@@ -16430,9 +17120,19 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
+      "id": "MuGuiLin__QRCode",
+      "stars": 203,
+      "reason": "only 4 .vue files (minimum 10)"
+    },
+    {
+      "id": "nuxt-modules__algolia",
+      "stars": 203,
+      "reason": "only 1 .vue files (minimum 10)"
+    },
+    {
       "id": "JiLiZART__BBob",
       "stars": 202,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "patchorbit__domscribe",
@@ -16475,14 +17175,14 @@
       "reason": "only 9 .vue files (minimum 10)"
     },
     {
-      "id": "xyhp915__logseq-journals-calendar",
-      "stars": 192,
-      "reason": "only 1 .vue files (minimum 10)"
-    },
-    {
       "id": "haiafara__vue-it-bigger",
       "stars": 192,
       "reason": "only 9 .vue files (minimum 10)"
+    },
+    {
+      "id": "xyhp915__logseq-journals-calendar",
+      "stars": 192,
+      "reason": "only 1 .vue files (minimum 10)"
     },
     {
       "id": "g-plane__markup_fmt",
@@ -16495,14 +17195,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "wavezync__vue3-google-signin",
-      "stars": 190,
-      "reason": "only 2 .vue files (minimum 10)"
-    },
-    {
       "id": "P4sca1__nuxt-headlessui",
       "stars": 190,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "wavezync__vue3-google-signin",
+      "stars": 190,
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "nuxt-modules__shopify",
@@ -16565,11 +17265,6 @@
       "reason": "only 2 .vue files (minimum 10)"
     },
     {
-      "id": "hooray__fantastic-startkit",
-      "stars": 182,
-      "reason": "only 6 .vue files (minimum 10)"
-    },
-    {
       "id": "riderx__vue-timer-hook",
       "stars": 182,
       "reason": "only 0 .vue files (minimum 10)"
@@ -16578,6 +17273,11 @@
       "id": "uni-helper__uni-use",
       "stars": 182,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "hooray__fantastic-startkit",
+      "stars": 182,
+      "reason": "only 5 .vue files (minimum 10)"
     },
     {
       "id": "logue__vite-vuetify-starter",
@@ -16590,14 +17290,14 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
-      "id": "renegadevi__nuxt-boilerplate",
-      "stars": 180,
-      "reason": "only 9 .vue files (minimum 10)"
-    },
-    {
       "id": "made-in-common__zero-vue",
       "stars": 180,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "renegadevi__nuxt-boilerplate",
+      "stars": 180,
+      "reason": "only 9 .vue files (minimum 10)"
     },
     {
       "id": "nuxt-modules__medusa",
@@ -16625,14 +17325,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "leleo886__leleo-home-page",
-      "stars": 177,
-      "reason": "only 9 .vue files (minimum 10)"
-    },
-    {
       "id": "kieranwv__astro-theme-vitesse",
       "stars": 177,
       "reason": "only 6 .vue files (minimum 10)"
+    },
+    {
+      "id": "leleo886__leleo-home-page",
+      "stars": 177,
+      "reason": "only 9 .vue files (minimum 10)"
     },
     {
       "id": "xoidlabs__xoid",
@@ -16685,14 +17385,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "alexanderdavide__slidev-theme-academic",
-      "stars": 172,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "cwang22__buy-all-steam-games",
       "stars": 172,
       "reason": "only 1 .vue files (minimum 10)"
+    },
+    {
+      "id": "alexanderdavide__slidev-theme-academic",
+      "stars": 172,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "GerkinDev__vuejs-datatable",
@@ -16720,14 +17420,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "unjs__serve-placeholder",
-      "stars": 171,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "quasarframework__quasar-ui-qmarkdown",
       "stars": 171,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "unjs__serve-placeholder",
+      "stars": 171,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "itpropro__nuxt-oidc-auth",
@@ -16770,19 +17470,19 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
-      "id": "potato4d__vue-fixed-header",
-      "stars": 167,
-      "reason": "only 1 .vue files (minimum 10)"
-    },
-    {
       "id": "freddy38510__quasar-app-extension-ssg",
       "stars": 167,
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
+      "id": "potato4d__vue-fixed-header",
+      "stars": 167,
+      "reason": "only 1 .vue files (minimum 10)"
+    },
+    {
       "id": "connectrpc__examples-es",
       "stars": 167,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "indoorequal__vue-maplibre-gl",
@@ -16792,6 +17492,11 @@
     {
       "id": "Dragolone__robot-charging-station-miniprogram",
       "stars": 166,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "zpj80231__znote",
+      "stars": 165,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
@@ -16805,17 +17510,12 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
-      "id": "zpj80231__znote",
-      "stars": 165,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
-      "id": "payaltariya89-alt__vli-tarot-arg",
+      "id": "Genaker__reactmagento2",
       "stars": 163,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "Genaker__reactmagento2",
+      "id": "payaltariya89-alt__vli-tarot-arg",
       "stars": 163,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -16882,7 +17582,7 @@
     {
       "id": "rstackjs__storybook-rsbuild",
       "stars": 158,
-      "reason": "only 5 .vue files (minimum 10)"
+      "reason": "only 3 .vue files (minimum 10)"
     },
     {
       "id": "forever94yu__icloud-prime",
@@ -16910,14 +17610,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "igrlk__storybook-addon-test-codegen",
-      "stars": 154,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "alterebro__css-transform",
       "stars": 154,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "igrlk__storybook-addon-test-codegen",
+      "stars": 154,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "mxmvshnvsk__i18n-unused",
@@ -16932,7 +17632,7 @@
     {
       "id": "lissy93__framework-benchmarks",
       "stars": 152,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 8 .vue files (minimum 10)"
     },
     {
       "id": "yamcodes__arkenv",
@@ -16950,14 +17650,14 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
-      "id": "e-chan1007__nuxt-monaco-editor",
-      "stars": 150,
-      "reason": "only 2 .vue files (minimum 10)"
-    },
-    {
       "id": "Seungwoo321__vue-pivottable",
       "stars": 150,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "e-chan1007__nuxt-monaco-editor",
+      "stars": 150,
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "isaact__vue-infinity",
@@ -17000,14 +17700,14 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "frictionlessdata__frictionlessdata.io",
-      "stars": 145,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "laurens94__vue-timeline-chart",
       "stars": 145,
       "reason": "only 2 .vue files (minimum 10)"
+    },
+    {
+      "id": "frictionlessdata__frictionlessdata.io",
+      "stars": 145,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "VideoRoll__VideoRoll",
@@ -17032,7 +17732,7 @@
     {
       "id": "mergeos-bounties__mergeos",
       "stars": 142,
-      "reason": "only 4 .vue files (minimum 10)"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "ReCasaOS__CasaOS",
@@ -17042,7 +17742,7 @@
     {
       "id": "thisdot__starter.dev",
       "stars": 141,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 8 .vue files (minimum 10)"
     },
     {
       "id": "arnog__vue-mathlive",
@@ -17080,22 +17780,22 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "kumahq__kuma-website",
-      "stars": 139,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "megaarmos__vue-spring-bottom-sheet",
       "stars": 139,
       "reason": "only 2 .vue files (minimum 10)"
     },
     {
-      "id": "AcgBoss__ai--manus",
-      "stars": 138,
+      "id": "kumahq__kuma-website",
+      "stars": 139,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "AcgBoss__manus--ai",
+      "stars": 138,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "AcgBoss__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17110,12 +17810,12 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "alphafalcongamer-creator__ai--manus",
+      "id": "alphafalcongamer-creator__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "alphafalcongamer-creator__manus--ai",
+      "id": "alphafalcongamer-creator__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17140,17 +17840,17 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "buttheadtrenton16-byte__ai--manus",
-      "stars": 138,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "bk9cj__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "buttheadtrenton16-byte__manus--ai",
+      "stars": 138,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "buttheadtrenton16-byte__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17190,22 +17890,17 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "jose-perez-thecloudgroup__manus--ai",
-      "stars": 138,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "jeneser__vue-scroll-behavior",
       "stars": 138,
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "lebronstx-collab__ai--manus",
+      "id": "jose-perez-thecloudgroup__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "melchersimon011-bot__ai--manus",
+      "id": "lebronstx-collab__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17215,17 +17910,22 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
+      "id": "melchersimon011-bot__ai--manus",
+      "stars": 138,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
       "id": "melchersimon011-bot__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "mtn-imran-khan__manus--ai",
+      "id": "mtn-imran-khan__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "mtn-imran-khan__ai--manus",
+      "id": "mtn-imran-khan__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17245,22 +17945,17 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "open-data-plan__g2plot-vue",
-      "stars": 138,
-      "reason": "only 0 .vue files (minimum 10)"
-    },
-    {
       "id": "qweqeqeqweqeqwe__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "rambotronado112-sudo__manus--ai",
+      "id": "open-data-plan__g2plot-vue",
       "stars": 138,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "rambotronado112-sudo__ai--manus",
+      "id": "Redderz-code__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17270,7 +17965,12 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "Redderz-code__manus--ai",
+      "id": "rambotronado112-sudo__ai--manus",
+      "stars": 138,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "rambotronado112-sudo__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17295,17 +17995,17 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "tonikriegers14-hue__manus--ai",
-      "stars": 138,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "sofixleon-arch__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "sofixleon-arch__manus--ai",
+      "stars": 138,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "tonikriegers14-hue__manus--ai",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17325,12 +18025,12 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "xombiensar__ai--manus",
+      "id": "XTwiNSaraX__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "XTwiNSaraX__ai--manus",
+      "id": "xombiensar__ai--manus",
       "stars": 138,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17350,14 +18050,19 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
+      "id": "jeremypires__manus--ai",
+      "stars": 137,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
       "id": "jopetkin-code__ai--manus",
       "stars": 137,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "jeremypires__manus--ai",
+      "id": "xuliangzhan__vxe-table-demo",
       "stars": 137,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 5 .vue files (minimum 10)"
     },
     {
       "id": "jsabguy1-cpu__ai--manus",
@@ -17395,12 +18100,12 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "luA822__manus--ai",
+      "id": "luA822__ai--manus",
       "stars": 135,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "luA822__ai--manus",
+      "id": "luA822__manus--ai",
       "stars": 135,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17435,14 +18140,14 @@
       "reason": "only 2 .vue files (minimum 10)"
     },
     {
-      "id": "verrohe9-web__manus--ai",
-      "stars": 134,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "revolist__revo-ui",
       "stars": 134,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "verrohe9-web__manus--ai",
+      "stars": 134,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "ass039514-debug__manus--ai",
@@ -17455,14 +18160,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "nwtgck__piping-ssh-web",
-      "stars": 132,
-      "reason": "only 9 .vue files (minimum 10)"
-    },
-    {
       "id": "posva__medula",
       "stars": 132,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "nwtgck__piping-ssh-web",
+      "stars": 132,
+      "reason": "only 9 .vue files (minimum 10)"
     },
     {
       "id": "viktorlarsson__vue-tiny-slider",
@@ -17485,14 +18190,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "LuxDL__DocumenterVitepress.jl",
-      "stars": 130,
-      "reason": "only 5 .vue files (minimum 10)"
-    },
-    {
       "id": "ubugeeei__reading-vuejs-core-vapor",
       "stars": 130,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "LuxDL__DocumenterVitepress.jl",
+      "stars": 130,
+      "reason": "only 5 .vue files (minimum 10)"
     },
     {
       "id": "zhh2001__zhh2001.github.io",
@@ -17522,15 +18227,15 @@
     {
       "id": "johnpapa__hello-worlds",
       "stars": 129,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
-      "id": "coros-hq__shadcn-table-library",
+      "id": "ttobulevicius-cpu__manus--ai",
       "stars": 128,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "ttobulevicius-cpu__manus--ai",
+      "id": "coros-hq__shadcn-table-library",
       "stars": 128,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17545,12 +18250,12 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "Kingston5390__ai--manus",
+      "id": "irakli-ika__manus--ai",
       "stars": 127,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "irakli-ika__manus--ai",
+      "id": "Kingston5390__ai--manus",
       "stars": 127,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17605,12 +18310,12 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "dmymelnyk-ai__manus--ai",
+      "id": "Edutzuu2001__ai--manus",
       "stars": 125,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "Edutzuu2001__ai--manus",
+      "id": "dmymelnyk-ai__manus--ai",
       "stars": 125,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17630,14 +18335,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "OlekTheModda__manus--ai",
-      "stars": 125,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "kouts__vue-modal",
       "stars": 125,
       "reason": "only 1 .vue files (minimum 10)"
+    },
+    {
+      "id": "OlekTheModda__manus--ai",
+      "stars": 125,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "tokenfanpage1__ai--manus",
@@ -17650,14 +18355,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "eagrafki-byte__manus--ai",
-      "stars": 124,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "danielroe__firstcommit.is",
       "stars": 124,
       "reason": "only 7 .vue files (minimum 10)"
+    },
+    {
+      "id": "eagrafki-byte__manus--ai",
+      "stars": 124,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "Justineo__vue-octicon",
@@ -17665,14 +18370,19 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
+      "id": "eihabkhan__reddojs",
+      "stars": 124,
+      "reason": "only 2 .vue files (minimum 10)"
+    },
+    {
       "id": "tokenfanpage1__manus--ai",
       "stars": 124,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "eihabkhan__reddojs",
+      "id": "stalniy__casl-examples",
       "stars": 124,
-      "reason": "only 2 .vue files (minimum 10)"
+      "reason": "only 8 .vue files (minimum 10)"
     },
     {
       "id": "zovajs__zova",
@@ -17695,12 +18405,12 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "r42243450-png__ai--manus",
+      "id": "javohir4real-cpu__ai--manus",
       "stars": 123,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "javohir4real-cpu__ai--manus",
+      "id": "r42243450-png__ai--manus",
       "stars": 123,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17735,11 +18445,6 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "formio__vue",
-      "stars": 122,
-      "reason": "only 0 .vue files (minimum 10)"
-    },
-    {
       "id": "inxumxy__manus--ai",
       "stars": 122,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
@@ -17755,12 +18460,17 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "r42243450-png__manus--ai",
+      "id": "formio__vue",
+      "stars": 122,
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "sasy93c-dot__manus--ai",
       "stars": 122,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "sasy93c-dot__manus--ai",
+      "id": "r42243450-png__manus--ai",
       "stars": 122,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
@@ -17810,14 +18520,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "keenthemes__metronic-tailwind-html-integration",
-      "stars": 119,
-      "reason": "only 5 .vue files (minimum 10)"
-    },
-    {
       "id": "qianjiachun__douyu-monitor",
       "stars": 119,
       "reason": "only 8 .vue files (minimum 10)"
+    },
+    {
+      "id": "keenthemes__metronic-tailwind-html-integration",
+      "stars": 119,
+      "reason": "only 5 .vue files (minimum 10)"
     },
     {
       "id": "naver__cfcs",
@@ -17862,7 +18572,7 @@
     {
       "id": "gurvancampion__turborepo-nuxt-boilerplate",
       "stars": 114,
-      "reason": "only 3 .vue files (minimum 10)"
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "Abdulqudus001__vue-skeleton-loader",
@@ -17895,19 +18605,14 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
-      "id": "sylvainjule__kirby-annotator",
-      "stars": 111,
-      "reason": "no vue, nuxt or quasar dependency in any package.json"
-    },
-    {
       "id": "TonPC64__vue-spinkit",
       "stars": 111,
       "reason": "only 2 .vue files (minimum 10)"
     },
     {
-      "id": "jaywcjlove__tsbb",
-      "stars": 110,
-      "reason": "only 0 .vue files (minimum 10)"
+      "id": "sylvainjule__kirby-annotator",
+      "stars": 111,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
       "id": "Hebilicious__vue-query-nuxt",
@@ -17920,14 +18625,19 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
-      "id": "ONLYOFFICE__document-editor-vue",
-      "stars": 109,
-      "reason": "only 2 .vue files (minimum 10)"
+      "id": "jaywcjlove__tsbb",
+      "stars": 110,
+      "reason": "only 0 .vue files (minimum 10)"
     },
     {
       "id": "future-architect__eslint-plugin-vue-scoped-css",
       "stars": 109,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "ONLYOFFICE__document-editor-vue",
+      "stars": 109,
+      "reason": "only 2 .vue files (minimum 10)"
     },
     {
       "id": "Yang-ZhiHang__xiaozhi-webui",
@@ -17975,6 +18685,11 @@
       "reason": "no vue, nuxt or quasar dependency in any package.json"
     },
     {
+      "id": "Komorebi-yaodong__Anywhere",
+      "stars": 107,
+      "reason": "only 9 .vue files (minimum 10)"
+    },
+    {
       "id": "xingrz__GerberViewer",
       "stars": 107,
       "reason": "only 8 .vue files (minimum 10)"
@@ -18005,24 +18720,29 @@
       "reason": "only 1 .vue files (minimum 10)"
     },
     {
-      "id": "intlify__vue-i18n-extensions",
-      "stars": 103,
-      "reason": "only 0 .vue files (minimum 10)"
-    },
-    {
       "id": "miladd3__vue-simple-password-meter",
       "stars": 103,
       "reason": "only 2 .vue files (minimum 10)"
     },
     {
-      "id": "mehmetkirkoca__social-media-manager",
+      "id": "intlify__vue-i18n-extensions",
       "stars": 103,
-      "reason": "only 9 .vue files (minimum 10)"
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "hoangsonww__AI-Agents-Orchestrator",
+      "stars": 103,
+      "reason": "only 7 .vue files (minimum 10)"
     },
     {
       "id": "segmentio__analytics-vue",
       "stars": 103,
       "reason": "only 4 .vue files (minimum 10)"
+    },
+    {
+      "id": "mehmetkirkoca__social-media-manager",
+      "stars": 103,
+      "reason": "only 9 .vue files (minimum 10)"
     },
     {
       "id": "common-intellisense__common-intellisense",
@@ -18033,6 +18753,46 @@
       "id": "M1r0er__moshen",
       "stars": 102,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "AI-QL__chat-ui",
+      "stars": 101,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "BKWLD__vue-in-viewport-mixin",
+      "stars": 101,
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "electronic-pig__gkvr_system_frontend",
+      "stars": 101,
+      "reason": "only 8 .vue files (minimum 10)"
+    },
+    {
+      "id": "Jacobs63__vue3-tabs-component",
+      "stars": 101,
+      "reason": "only 2 .vue files (minimum 10)"
+    },
+    {
+      "id": "Hal0ai__hal0",
+      "stars": 101,
+      "reason": "no vue, nuxt or quasar dependency in any package.json"
+    },
+    {
+      "id": "Convertiv__handoff-app",
+      "stars": 100,
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "TerryZ__v-page",
+      "stars": 100,
+      "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "Guan-Erjia__slate-vue3",
+      "stars": 100,
+      "reason": "only 0 .vue files (minimum 10)"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { parseShard, selectShard, summarizeReport } from "../scripts/benchmark/l
 // @ts-expect-error plain .mjs script without type declarations
 import { aggregate, checkManifest, isVueProject } from "../scripts/corpus/aggregate.mjs";
 // @ts-expect-error plain .mjs script without type declarations
-import { countVueFiles, judge, pickPackageJsons, selectBest, toCandidates, vueDependenciesOf } from "../scripts/corpus/discover.mjs";
+import { chooseDirectory, countVueFiles, judge, pickPackageJsons, selectBest, toCandidates, vueDependenciesOf } from "../scripts/corpus/discover.mjs";
 
 describe("corpus sharding", () => {
   it("parses i/n and rejects bad values", () => {
@@ -58,6 +58,16 @@ describe("corpus verification", () => {
     expect(judge({ vueFiles: 3, dependencies: ["vue"] }, { minVueFiles: 10 })).toMatchObject({ ok: false, reason: expect.stringContaining("3 .vue files") });
   });
 
+  it("scans the root when it holds the Vue code, otherwise the directory with the most .vue files", () => {
+    const vue = (directory: string, count: number) => Array.from({ length: count }, (_, index) => `${directory}${directory ? "/" : ""}src/C${index}.vue`);
+    expect(chooseDirectory(vue("", 12), [""])).toEqual({ directory: ".", vueFiles: 12 });
+    expect(chooseDirectory([...vue("web", 30), ...vue("admin", 5)], ["web", "admin"])).toEqual({ directory: "web", vueFiles: 30 });
+    // a root that declares Vue is scanned as a whole (it covers the packages below it)
+    expect(chooseDirectory([...vue("ui", 40), ...vue("", 2)], ["", "ui"])).toEqual({ directory: ".", vueFiles: 42 });
+    expect(chooseDirectory([...vue("apps/b", 10), ...vue("apps/a", 10)], ["apps/b", "apps/a"])).toEqual({ directory: "apps/a", vueFiles: 10 });
+    expect(chooseDirectory([], [])).toEqual({ directory: ".", vueFiles: 0 });
+  });
+
   it("selects the best by stars and caps repositories per owner", () => {
     const repo = (fullName: string, stars: number) => ({ id: fullName.replace("/", "__"), fullName, stars });
     const verified = [repo("a/one", 10), repo("a/two", 90), repo("a/three", 80), repo("b/one", 50), repo("c/one", 5)];
@@ -71,7 +81,8 @@ describe("corpus manifest check", () => {
 
   it("detects Vue projects by framework and source files", () => {
     expect(isVueProject(vue)).toBe(true);
-    expect(isVueProject({ meta: { projects: 1, sourceFiles: 4, framework: "unknown" } })).toBe(false);
+    expect(isVueProject({ meta: { projects: 1, sourceFiles: 4, framework: "unknown", vueVersion: "^3.5.0" } })).toBe(true);
+    expect(isVueProject({ meta: { projects: 1, sourceFiles: 4, framework: "unknown", vueVersion: null } })).toBe(false);
     expect(isVueProject({ meta: { projects: 0, sourceFiles: 0 } })).toBe(false);
     expect(isVueProject({})).toBe(false);
   });
@@ -80,7 +91,8 @@ describe("corpus manifest check", () => {
     const manifest = { repos: [{ id: "a", sha: "a".repeat(40) }, { id: "b", sha: "b".repeat(40) }, { id: "c", sha: "c".repeat(40) }] };
     const repos = { a: { sha: "f".repeat(40) }, x: { sha: "x" } };
     const problems = checkManifest(manifest, repos, [{ id: "c", error: "timeout" }]);
-    expect(problems).toHaveLength(3);
+    expect(problems).toHaveLength(4);
+    expect(problems.join("\n")).toMatch(/1 of 3 scans failed/);
     expect(problems.join("\n")).toMatch(/a: scanned ffffffff but the manifest pins aaaaaaaa/);
     expect(problems.join("\n")).toMatch(/b: in the manifest but neither scanned nor failed/);
     expect(problems.join("\n")).toMatch(/x: scanned but not in the manifest/);

@@ -24,8 +24,18 @@ const collectFiles = (inputs) =>
       .map((name) => path.join(input, name));
   });
 
-/** A scan counts as a Vue project when Vue Doctor found a project with a framework and source files. */
-export const isVueProject = (repo) => Boolean(repo.meta) && repo.meta.projects > 0 && repo.meta.sourceFiles > 0 && repo.meta.framework !== undefined && repo.meta.framework !== "unknown";
+/**
+ * A scan counts as a Vue project when Vue Doctor found a project with source files and a Vue version or a known
+ * framework. A plain Vue library has framework "unknown" but a detected Vue version, so it counts.
+ */
+export const isVueProject = (repo) =>
+  Boolean(repo.meta) &&
+  repo.meta.projects > 0 &&
+  repo.meta.sourceFiles > 0 &&
+  ((repo.meta.vueVersion !== undefined && repo.meta.vueVersion !== null) || (repo.meta.framework !== undefined && repo.meta.framework !== "unknown"));
+
+/** More failed scans than this share of the manifest is a problem in itself (the manifest is wrong or the tool is broken). */
+export const MAX_FAILURE_RATE = 0.05;
 
 /** Compares the shard results with the manifest; every returned string is a problem. */
 export const checkManifest = (manifest, repos, failures) => {
@@ -38,6 +48,9 @@ export const checkManifest = (manifest, repos, failures) => {
     } else if (result.sha !== expected.sha) {
       problems.push(`${expected.id}: scanned ${String(result.sha).slice(0, 8)} but the manifest pins ${expected.sha.slice(0, 8)}`);
     }
+  }
+  if (manifest.repos.length > 0 && failures.length / manifest.repos.length > MAX_FAILURE_RATE) {
+    problems.push(`${failures.length} of ${manifest.repos.length} scans failed (more than ${MAX_FAILURE_RATE * 100}%)`);
   }
   const known = new Set(manifest.repos.map((repo) => repo.id));
   for (const id of Object.keys(repos)) if (!known.has(id)) problems.push(`${id}: scanned but not in the manifest`);
