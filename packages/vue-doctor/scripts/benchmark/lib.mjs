@@ -225,3 +225,31 @@ export const renderRegressions = (regressions, tolerance = DEFAULT_TOLERANCE) =>
   }
   return lines.join("\n");
 };
+
+/** Parses `--shard i/n` (1-based) into `{ index, count }`. */
+export const parseShard = (value) => {
+  const match = /^(\d+)\/(\d+)$/.exec(value ?? "");
+  const index = match ? Number(match[1]) : 0;
+  const count = match ? Number(match[2]) : 0;
+  if (!match || index < 1 || count < 1 || index > count) throw new Error(`Invalid --shard "${value}"; use <i>/<n> with 1 <= i <= n.`);
+  return { index, count };
+};
+
+/** Round-robin shard selection: stable, balanced when the list is sorted by size or stars, and disjoint across shards. */
+export const selectShard = (items, { index, count }) => items.filter((_, position) => position % count === index - 1);
+
+/** Corpus metadata of a scan: the project with the most source files stands for the repository. */
+export const summarizeReport = (report) => {
+  const projects = report.projects ?? [];
+  const primary = [...projects].sort((left, right) => right.sourceFiles - left.sourceFiles)[0];
+  if (!primary) return { projects: 0, sourceFiles: 0 };
+  return {
+    projects: projects.length,
+    sourceFiles: projects.reduce((total, project) => total + project.sourceFiles, 0),
+    framework: primary.framework,
+    vueVersion: primary.vueVersion,
+    typescript: primary.typescript,
+    score: primary.score.value,
+    skipped: projects.reduce((total, project) => total + (project.skipped?.length ?? 0), 0),
+  };
+};

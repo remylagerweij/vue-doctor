@@ -18,9 +18,12 @@ import {
   renderComparison,
   renderRegressions,
   renderRuleTable,
+  parseShard,
   renderSummaryTable,
   resolveScanDirectory,
+  selectShard,
   sumCounts,
+  summarizeReport,
   validateRepos,
   withRetries,
 } from "./lib.mjs";
@@ -33,6 +36,9 @@ const RESULTS_FORMAT = "vue-doctor/benchmark@1";
 const USAGE = `Usage: node scripts/benchmark/benchmark.mjs [options]
 
   --repo <id>        Only run this repo from benchmarks/repos.json (repeatable)
+  --repos-file <file> Corpus mode: scan the repos of this file instead of benchmarks/repos.json (no baseline, no per-rule table)
+  --shard <i>/<n>    Only the i-th of n round-robin slices of the repos (1-based)
+  --cleanup          Delete each checkout after its scan (keeps the disk small on big corpora)
   --dead-code        Also run knip: installs each repo's dependencies first (slow, needs network)
   --write            Write the results to benchmarks/results.json (the committed baseline)
   --output <file>    Write the results to this file instead
@@ -157,6 +163,9 @@ export const main = async (argv = process.argv.slice(2), deps = {}) => {
     args: argv,
     options: {
       repo: { type: "string", multiple: true },
+      "repos-file": { type: "string" },
+      shard: { type: "string" },
+      cleanup: { type: "boolean", default: false },
       "dead-code": { type: "boolean", default: false },
       write: { type: "boolean", default: false },
       output: { type: "string" },
@@ -177,9 +186,15 @@ export const main = async (argv = process.argv.slice(2), deps = {}) => {
   }
   if (!deps.analyze && !fs.existsSync(CLI_PATH)) throw new Error(`${CLI_PATH} not found. Run \`npm run build\` first.`);
 
-  const { repos } = JSON.parse(fs.readFileSync(path.join(benchmarksDirectory, "repos.json"), "utf-8"));
+  const corpusMode = values["repos-file"] !== undefined;
+  if (corpusMode && (values.compare || values.baseline || values.write)) {
+    throw new Error("--repos-file cannot be combined with --compare, --baseline or --write; use --output.");
+  }
+  const reposPath = corpusMode ? path.resolve(values["repos-file"]) : path.join(benchmarksDirectory, "repos.json");
+  const { repos } = JSON.parse(fs.readFileSync(reposPath, "utf-8"));
   validateRepos(repos);
-  const selected = values.repo ? repos.filter((repo) => values.repo.includes(repo.id)) : repos;
+  const filtered = values.repo ? repos.filter((repo) => values.repo.includes(repo.id)) : repos;
+  const selected = values.shard ? selectShard(filtered, parseShard(values.shard)) : filtered;
   const unknown = (values.repo ?? []).filter((id) => !repos.some((repo) => repo.id === id));
   if (unknown.length > 0) throw new Error(`Unknown repo id(s): ${unknown.join(", ")}. Known: ${repos.map((repo) => repo.id).join(", ")}.`);
 
@@ -222,6 +237,7 @@ export const main = async (argv = process.argv.slice(2), deps = {}) => {
         errors: report.summary.errors,
         warnings: report.summary.warnings,
         rules,
+        ...(corpusMode ? { meta: summarizeReport(report) } : {}),
       };
       results.totalDurationMs += durationMs;
     } catch (error) {
@@ -229,6 +245,12 @@ export const main = async (argv = process.argv.slice(2), deps = {}) => {
       const message = error instanceof Error ? error.message : String(error);
       log(`[${repo.id}] FAILED: ${message}`);
       failures.push({ id: repo.id, error: message });
+    } finally {
+      if (values.cleanup) {
+        const directory = path.join(cacheDirectory, `${repo.id}-${repo.sha.slice(0, 8)}`);
+        fs.rmSync(directory, { recursive: true, force: true });
+        fs.rmSync(`${directory}.report.json`, { force: true });
+      }
     }
   }
   if (failures.length > 0) results.failures = failures;
@@ -243,8 +265,7 @@ export const main = async (argv = process.argv.slice(2), deps = {}) => {
   const sections = [
     `### Vue Doctor ${version} benchmark (${results.date}, dead-code ${results.deadCode ? "on" : "off"})`,
     renderSummaryTable(results),
-    "#### Findings per rule",
-    renderRuleTable(results),
+    ...(corpusMode ? [] : ["#### Findings per rule", renderRuleTable(results)]),
   ];
   let regressions = [];
   if (baseline) {
@@ -269,7 +290,8 @@ export const main = async (argv = process.argv.slice(2), deps = {}) => {
   const markdown = `${sections.join("\n\n")}\n`;
   write(markdown);
   if (values.summary && process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
-  if (failures.length > 0) return 2;
+  // In corpus mode a crash or timeout is data (the aggregate reports it), not a reason to fail the shard.
+  if (failures.length > 0 && !corpusMode) return 2;
   return regressions.length > 0 && !values["no-gate"] ? 1 : 0;
 };
 

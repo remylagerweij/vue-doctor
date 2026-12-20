@@ -120,3 +120,19 @@ Each entry in `samples` records one finding and its human classification (`"tp"`
 ```
 
 Unlabeled samples are counted in `total` and `unlabeled` but excluded from the false-positive rate denominator (`fp / (tp + fp)`).
+
+## Corpus scan (top Vue repositories)
+
+Separate from the gate above. [`corpus.yml`](../.github/workflows/corpus.yml) runs monthly (and on demand) over the most-starred public repositories with `language:Vue`, a permissive licence (see `ALLOWED_LICENSES` in `scripts/corpus/discover.mjs`), no fork or archive, and a push within the last year. It answers different questions than the 25-repo benchmark: which rules are noisy or never fire, which files crash or slow a rule, and what a typical score is.
+
+1. `discover` writes `corpus.json` (id `owner__repo`, URL, pinned HEAD SHA) through the GitHub search API plus `git ls-remote`.
+2. `scan` runs up to 20 shards of `benchmark.mjs --repos-file corpus.json --shard i/n --cleanup`. A crash or timeout is recorded under `failures`, never fails the shard.
+3. `aggregate` merges the shard results (`scripts/corpus/aggregate.mjs`) into `corpus-summary.json` and a markdown report: hit rate and findings per rule, the share held by the single largest repo (a high share points at one project or one pattern), score percentiles, scan times and failures.
+
+Results are artifacts (90 days) and the job summary; nothing is committed. Dead-code analysis is off because it installs the dependencies of untrusted repositories. Only aggregates and links are published, never code.
+
+```bash
+GITHUB_TOKEN=$(gh auth token) npm run corpus:discover --workspace=@remylagerweij/vue-doctor -- --limit 50 --output /tmp/corpus.json
+npm run benchmark --workspace=@remylagerweij/vue-doctor -- --repos-file /tmp/corpus.json --shard 1/4 --cleanup --output /tmp/shard-1.json
+npm run corpus:aggregate --workspace=@remylagerweij/vue-doctor -- /tmp/shard-1.json
+```
