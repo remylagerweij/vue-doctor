@@ -38,6 +38,8 @@ export interface EslintWorkerRequest {
   files: string[];
   framework: Framework;
   templateRuleOverrides: TemplateRuleOverrides;
+  /** Flat names of the off-by-default own rules the project turns on. */
+  optedInRules?: string[];
 }
 
 export type EslintWorkerResponse =
@@ -88,13 +90,14 @@ export const buildEslintOverrideConfig = (
   framework: Framework,
   activeTemplateRules: Record<string, TemplateRuleConfigEntry>,
   skipScriptParsing: boolean,
+  optedInRules?: ReadonlySet<string>,
 ): Linter.Config[] => {
   const rulesForPass = skipScriptParsing
     ? Object.fromEntries(
         Object.entries(activeTemplateRules).filter(([ruleId]) => !SCRIPT_DEPENDENT_TEMPLATE_RULES.has(ruleId)),
       )
     : activeTemplateRules;
-  const customTemplateRules = createCustomTemplateRuleConfig(framework);
+  const customTemplateRules = createCustomTemplateRuleConfig(framework, optedInRules);
 
   return [
     { ignores: ALWAYS_IGNORED_PATTERNS },
@@ -140,6 +143,7 @@ export const lintVueBatch = async (
   files: string[],
   framework: Framework,
   resolvedOverrides: TemplateRuleOverrides,
+  optedInRules?: ReadonlySet<string>,
 ): Promise<EslintBatchResult> => {
   if (files.length === 0) {
     return { diagnostics: [], totalResults: 0, fatalResultsCount: 0 };
@@ -160,7 +164,7 @@ export const lintVueBatch = async (
       overrideConfigFile: true,
       // eslint-disable comments must not hide Vue Doctor findings (use vue-doctor-disable).
       allowInlineConfig: false,
-      overrideConfig: buildEslintOverrideConfig(runtime, framework, activeTemplateRules, skipScriptParsing),
+      overrideConfig: buildEslintOverrideConfig(runtime, framework, activeTemplateRules, skipScriptParsing, optedInRules),
       errorOnUnmatchedPattern: false,
       warnIgnored: false,
       cache: false,

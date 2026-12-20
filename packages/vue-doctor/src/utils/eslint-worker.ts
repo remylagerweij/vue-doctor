@@ -15,6 +15,7 @@ port.on("message", async (request: EslintWorkerRequest) => {
       request.files,
       request.framework,
       request.templateRuleOverrides,
+      request.optedInRules ? new Set(request.optedInRules) : undefined,
     );
     const response: EslintWorkerResponse = { id: request.id, ok: true, result };
     port.postMessage(response);

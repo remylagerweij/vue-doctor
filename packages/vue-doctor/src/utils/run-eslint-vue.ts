@@ -128,6 +128,7 @@ const runBatchesInWorkers = async (
   framework: Framework,
   templateRuleOverrides: TemplateRuleOverrides,
   batchTimeoutMs: number,
+  optedInRules?: ReadonlySet<string>,
 ): Promise<EslintBatchResult[]> => {
   const { Worker } = await import("node:worker_threads");
   const cpuBudget = Math.min(Math.max(os.availableParallelism() - 1, 1), MAX_ESLINT_WORKERS);
@@ -200,6 +201,7 @@ const runBatchesInWorkers = async (
           files: batches[batchIndex],
           framework,
           templateRuleOverrides,
+          ...(optedInRules && optedInRules.size > 0 ? { optedInRules: [...optedInRules] } : {}),
         };
         results[batchIndex] = await dispatchBatch(worker, request);
       }
@@ -230,6 +232,8 @@ export const runEslintVue = async (
   framework: Framework = "vite",
   templateRuleOverrides?: TemplateRuleOverrides,
   workerOptions?: EslintWorkerOptions,
+  /** Off-by-default own rules the project config turns on (flat names). */
+  optedInRules?: ReadonlySet<string>,
 ): Promise<Diagnostic[]> => {
   const files = includePaths
     ? resolveFilesToLint(rootDirectory, includePaths)
@@ -255,8 +259,9 @@ export const runEslintVue = async (
         framework,
         resolvedOverrides,
         workerOptions?.batchTimeoutMs ?? DEFAULT_ESLINT_BATCH_TIMEOUT_MS,
+        optedInRules,
       )
-    : [await lintVueBatch(rootDirectory, files, framework, resolvedOverrides)];
+    : [await lintVueBatch(rootDirectory, files, framework, resolvedOverrides, optedInRules)];
 
   let totalResults = 0;
   let fatalResultsCount = 0;
