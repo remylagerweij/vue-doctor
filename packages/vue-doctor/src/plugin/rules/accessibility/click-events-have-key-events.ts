@@ -84,7 +84,7 @@ export default defineAccessibilityRule({
     id: "click-events-have-key-events",
     defaultSeverity: "off",
     confidence: "medium",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Use a `<button>` (or a link) for clickable elements; a `<div @click>` cannot be reached or used with the keyboard",
     agentGuidance:
       "Replace the clickable `<div>`/`<span>`/`<li>`/`<img>` with a native `<button type=\"button\">` (for actions) or an " +

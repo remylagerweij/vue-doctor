@@ -35,7 +35,7 @@ export default defineRule({
     frameworks: ["vue", "nuxt"],
     fixable: false,
     skipTestFiles: true,
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Create the watcher synchronously in setup, or keep its stop handle (`const stop = watch(...)`) and call `stop()` when it is no longer needed",
     agentGuidance:
       "A `watch`/`watchEffect` created synchronously in setup belongs to the component and stops when it unmounts. One created after an `await` or inside a timer, promise, event-listener or watch callback belongs to nothing: it keeps running after the component is gone (a memory leak and stale side effects), and a new one is added every time that code runs. Create the watcher in setup and let it react to state the async code sets, or keep the handle (`const stop = watch(...)`) and call `stop()` in `onUnmounted`, or create it inside an `effectScope().run()` you dispose. Only code that runs for a component is checked (a `.vue` file, a composable `useX`, a component `setup()`); watchers in app bootstrap code (`main.ts`, plugins, module top level), watchers whose handle is kept and `{ once: true }` watchers are not reported.",

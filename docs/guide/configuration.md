@@ -76,7 +76,7 @@ Some rules ship off by default while they collect feedback; their rule page says
 }
 ```
 
-- A key that names the rule enables it. A group key enables previews only for a category made entirely of previews, such as `"vue-doctor/accessibility/*": "warn"` (the accessibility rules, since 2.5.0). A group key such as `"vue-doctor/reactivity/*": "warn"`, or a broader key such as `vue-doctor/*`, changes the severity of the rules that already run, but does not switch previews on; `"off"` (single or group, later in `rules`) switches them off again.
+- A key that names the rule enables it. A group key enables previews only for a category made entirely of previews, such as `"vue-doctor/accessibility/*": "warn"` (the accessibility rules, since 2.4.0). A group key such as `"vue-doctor/reactivity/*": "warn"`, or a broader key such as `vue-doctor/*`, changes the severity of the rules that already run, but does not switch previews on; `"off"` (single or group, later in `rules`) switches them off again.
 - An enabled preview behaves like any other rule: its findings count towards the score and the gate, and `ignore` and suppression comments apply.
 
 ## Existing linters and formatters

@@ -13,7 +13,7 @@ export default defineAccessibilityRule({
     id: "require-button-name",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Give the button text, or an `aria-label` when it only shows an icon",
     agentGuidance:
       "Screen readers announce a button by its text. For an icon-only button add an `aria-label` that says what it does " +

@@ -46,7 +46,7 @@ export default defineAccessibilityRule({
     id: "require-form-control-label",
     defaultSeverity: "off",
     confidence: "medium",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Associate a `<label>` with the form control, or give it an `aria-label`",
     agentGuidance:
       "Give the control a visible label: wrap it (`<label>Email <input v-model=\"email\"></label>`) or point a label at its " +

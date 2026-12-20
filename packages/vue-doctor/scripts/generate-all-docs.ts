@@ -70,7 +70,7 @@ ${Object.entries(meta.options.properties)
     meta.defaultSeverity === "off"
       ? `
 ::: tip Opt-in rule
-This rule is off by default. Turn it on in \`vue-doctor.config.*\` with \`"rules": { "${canonicalId}": "warn" }\`, or the whole category with \`"${canonicalId.slice(0, canonicalId.lastIndexOf("/"))}/*": "warn"\` ([opt-in rules](/guide/configuration#opt-in-rules)).
+This rule is off by default. Turn it on in \`vue-doctor.config.*\` with \`"rules": { "${canonicalId}": "warn" }\`, or the whole category with \`"${canonicalId.slice(0, canonicalId.lastIndexOf("/"))}/*": "warn"\` ([opt-in rules](/guide/configuration#preview-rules)).
 :::
 `
       : "";

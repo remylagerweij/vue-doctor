@@ -3,7 +3,7 @@
 > Keep `props` whole in `setup(props)` and read `props.x` where it is used, or use `toRefs(props)` / `toRef(props, 'x')`
 
 ::: tip Opt-in rule
-This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-setup-props-destructure": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-setup-props-destructure": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#preview-rules)).
 :::
 
 | Property | Value |
@@ -13,7 +13,7 @@ This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": 
 | **Confidence** | medium |
 | **Fixable** | No |
 | **Engine** | `oxlint` |
-| **Since** | v2.5.0 |
+| **Since** | v2.4.0 |
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 

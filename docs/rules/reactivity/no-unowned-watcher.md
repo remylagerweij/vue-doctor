@@ -3,7 +3,7 @@
 > Create the watcher synchronously in setup, or keep its stop handle (`const stop = watch(...)`) and call `stop()` when it is no longer needed
 
 ::: tip Opt-in rule
-This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-unowned-watcher": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/reactivity/no-unowned-watcher": "warn" }`, or the whole category with `"vue-doctor/reactivity/*": "warn"` ([opt-in rules](/guide/configuration#preview-rules)).
 :::
 
 | Property | Value |
@@ -13,7 +13,7 @@ This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": 
 | **Confidence** | high |
 | **Fixable** | No |
 | **Engine** | `oxlint` |
-| **Since** | v2.5.0 |
+| **Since** | v2.4.0 |
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 

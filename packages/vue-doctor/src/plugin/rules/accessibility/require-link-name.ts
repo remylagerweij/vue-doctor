@@ -15,7 +15,7 @@ export default defineAccessibilityRule({
     id: "require-link-name",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Give the link text, or an `aria-label` when it only shows an icon or image",
     agentGuidance:
       "Screen readers announce a link by its text. For an icon-only or image-only link add an `aria-label` that says where it " +
