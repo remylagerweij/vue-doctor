@@ -5,7 +5,7 @@ export default defineAccessibilityRule({
     id: "no-positive-tabindex",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: 'Use `tabindex="0"` (or none) instead of a positive `tabindex`, and order focus through the DOM order',
     agentGuidance:
       "Replace the positive `tabindex` with `tabindex=\"0\"` (focusable in document order), or remove it from elements that are " +

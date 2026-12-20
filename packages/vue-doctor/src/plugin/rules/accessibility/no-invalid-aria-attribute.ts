@@ -30,7 +30,7 @@ export default defineAccessibilityRule({
     id: "no-invalid-aria-attribute",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Use only `aria-*` attributes defined by WAI-ARIA; fix the spelling (`aria-labelledby`, not `aria-labeledby`)",
     agentGuidance:
       "Rename the attribute to the WAI-ARIA state or property that was meant — the finding suggests the closest one (common " +

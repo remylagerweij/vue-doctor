@@ -13,7 +13,7 @@ export default defineAccessibilityRule({
     id: "require-img-alt",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: 'Give the image an `alt` text, or `alt=""` when it is purely decorative',
     agentGuidance:
       "Add an `alt` attribute that says what the image shows or does (`alt=\"Company logo\"`, or `:alt=\"product.name\"`). " +

@@ -36,7 +36,7 @@ export default defineAccessibilityRule({
     id: "no-aria-hidden-on-focusable",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: 'Do not put `aria-hidden="true"` on an element that can receive keyboard focus',
     agentGuidance:
       "An element with `aria-hidden=\"true\"` is removed from the accessibility tree, but keyboard users can still tab to it — " +

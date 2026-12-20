@@ -28,7 +28,7 @@ export default defineRule({
     frameworks: ["vue", "nuxt"],
     fixable: false,
     skipTestFiles: true,
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Keep `props` whole in `setup(props)` and read `props.x` where it is used, or use `toRefs(props)` / `toRef(props, 'x')`",
     agentGuidance:
       "In a `setup(props)` function (Options-style component, `defineComponent({ setup })`) `props` is a reactive object. Destructuring it, in the parameter list (`setup({ title })`) or in the setup body (`const { title } = props`), copies the values once: computed properties, watchers and the template never see later prop changes. Use `props.title` where the value is read, or `const { title } = toRefs(props)` and `title.value`. This is about `setup()`; destructuring `defineProps()` in `<script setup>` is reactive since Vue 3.5 and is not reported. Destructuring inside a nested function (a computed getter, a watcher, a handler) re-reads the props each time and is fine. `initialX` / `defaultX` props, seeds copied once on purpose, are not reported.",

@@ -29,7 +29,7 @@ export default defineAccessibilityRule({
     id: "role-has-required-aria-props",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Add the state the role requires: `aria-checked` for checkbox/radio/switch, `aria-valuenow` for slider, `aria-expanded` for combobox",
     agentGuidance:
       "A custom widget must expose its state, or assistive technology cannot tell whether it is checked, expanded or at what " +

@@ -11,7 +11,7 @@ export default defineRule({
     frameworks: ["vue", "nuxt"],
     fixable: false,
     skipTestFiles: true,
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Call lifecycle hooks, `provide`/`inject` and instance composables before the first `await`, then use their results after it",
     agentGuidance:
       "Vue only knows which component is running while setup executes synchronously. After an `await` inside an async function (a composable, an `async setup()`, an event handler, a hook callback) the instance is gone: `onMounted`/`onUnmounted` and other hooks never register, `provide` does nothing, `inject`, `useRoute()`, `useRouter()` and `useI18n()` return undefined or throw. Move the call above the first `await` and keep its result in a variable (`const router = useRouter()` at the top of setup, then `router.push()` after the await), or register the hook synchronously and let it read state the async code fills in. Top-level `await` in `<script setup>` is not reported (the compiler restores the instance there), nor are Nuxt plugins, route middleware, `defineNuxtComponent` setup and `definePageMeta` callbacks (Nuxt restores its context).",

@@ -6,7 +6,7 @@ export default defineAccessibilityRule({
     id: "no-invalid-role",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Use a concrete WAI-ARIA role (`button`, `dialog`, `navigation`…); unknown and abstract roles are ignored",
     agentGuidance:
       "Replace the value of `role` with a concrete WAI-ARIA role that describes the element (for example `button`, `link`, " +

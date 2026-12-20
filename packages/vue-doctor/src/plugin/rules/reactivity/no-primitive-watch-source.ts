@@ -61,7 +61,7 @@ export default defineRule({
     frameworks: ["vue", "nuxt"],
     fixable: false,
     skipTestFiles: true,
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Watch a getter instead of the value: `watch(() => props.count, ...)`, `watch(() => state.count, ...)`, or pass the ref itself: `watch(count, ...)`",
     agentGuidance:
       "`watch(state.count, cb)`, `watch(props.count, cb)` and `watch(count.value, cb)` evaluate the expression once and pass its current value; when that value is a string, number, boolean, null or undefined Vue cannot track it, logs \"Invalid watch source\" and the callback never runs. Pass a getter (`watch(() => props.count, cb)`), the ref itself (`watch(count, cb)`), or an array of those. Only sources that are certainly primitive are reported: a `reactive({ count: 0 })` property, a prop declared as `string`/`number`/`boolean` (type-based or runtime `defineProps`, or `props: { count: Number }`), or a ref created with a primitive in the same function.",

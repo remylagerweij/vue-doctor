@@ -157,10 +157,10 @@ describe("severity policy", () => {
     }
   });
 
-  it("ships every rule enabled, except opt-in preview rules added in 2.5.0", () => {
+  it("ships every rule enabled, except opt-in preview rules added in 2.4.0", () => {
     for (const meta of RULE_REGISTRY) {
       if (meta.defaultSeverity !== "off") continue;
-      expect(meta.since, `${meta.id} is off by default but is not a 2.5.0 preview rule`).toBe("2.5.0");
+      expect(meta.since, `${meta.id} is off by default but is not a 2.4.0 preview rule`).toBe("2.4.0");
     }
   });
 

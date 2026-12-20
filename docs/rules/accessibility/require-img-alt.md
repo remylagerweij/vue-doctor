@@ -3,7 +3,7 @@
 > Give the image an `alt` text, or `alt=""` when it is purely decorative
 
 ::: tip Opt-in rule
-This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/accessibility/require-img-alt": "warn" }`, or the whole category with `"vue-doctor/accessibility/*": "warn"` ([opt-in rules](/guide/configuration#opt-in-rules)).
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/accessibility/require-img-alt": "warn" }`, or the whole category with `"vue-doctor/accessibility/*": "warn"` ([opt-in rules](/guide/configuration#preview-rules)).
 :::
 
 | Property | Value |
@@ -13,7 +13,7 @@ This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": 
 | **Confidence** | high |
 | **Fixable** | No |
 | **Engine** | `oxlint` |
-| **Since** | v2.5.0 |
+| **Since** | v2.4.0 |
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 

@@ -48,7 +48,7 @@ The secret-name rules are medium-confidence signals, so they are warnings. The s
 
 A rule defaults to `error` only when it is a Security rule with high confidence or a Correctness rule that reliably indicates a bug. Every other rule (performance, reactivity, architecture, bundle size, Nuxt, server, ecosystem, dead code, and medium or low confidence security rules) defaults to `warning`. Errors weigh more than warnings in the score, so a project is not marked down hard for style or optimisation advice. Override any rule with the [`rules` config](/guide/configuration).
 
-The `accessibility` rules default to `off`: they are opt-in preview rules (since 2.5.0) that run only when you enable them, for example with `"vue-doctor/accessibility/*": "warn"` (see [Opt-in rules](/guide/configuration#opt-in-rules)).
+The `accessibility` rules default to `off`: they are opt-in preview rules (since 2.4.0) that run only when you enable them, for example with `"vue-doctor/accessibility/*": "warn"` (see [Opt-in rules](/guide/configuration#preview-rules)).
 
 ## All rules
 

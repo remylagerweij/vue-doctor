@@ -11,7 +11,7 @@ export default defineRule({
     frameworks: ["vue", "nuxt"],
     fixable: false,
     skipTestFiles: true,
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Register hooks and call `provide`/`inject` synchronously in setup; inside the callback, only use what setup already obtained",
     agentGuidance:
       "Callbacks passed to `setTimeout`, `setInterval`, `requestAnimationFrame`, `nextTick`, `.then()/.catch()/.finally()`, `addEventListener` or a (non-immediate) `watch` run after setup has returned, when no component is active. Lifecycle hooks registered there never fire, `provide` does nothing and `inject`, `useRoute()`, `useRouter()` and `useI18n()` return undefined. Call the API synchronously in setup and keep the result (`const route = useRoute()`; `onUnmounted(() => clearTimeout(timer))`), then use that value inside the callback. Hooks called inside another hook's callback (`onMounted(() => onUnmounted(...))`) are fine and not reported.",

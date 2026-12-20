@@ -12,7 +12,7 @@ export default defineAccessibilityRule({
     id: "require-iframe-title",
     defaultSeverity: "off",
     confidence: "high",
-    since: "2.5.0",
+    since: "2.4.0",
     help: "Give the `<iframe>` a `title` that describes its content",
     agentGuidance:
       "Add a short, unique `title` to the `<iframe>` that says what it contains (`title=\"Store location map\"`, " +
