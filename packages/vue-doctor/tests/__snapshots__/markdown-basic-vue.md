@@ -108,7 +108,7 @@ Watch the specific properties you need \(\`\(\) =&gt; state.user.name\`\), limit
 
 Extract logical sections into focused components or composables
 
-- `architecture-issues.vue:4`: Component has 405+ lines — consider extracting logic into composables or child components
+- `architecture-issues.vue:2`: Component has 405+ lines — consider extracting logic into composables or child components
 
 ### ⚠️ [`vue-doctor/bundle-size/no-barrel-import`](https://remylagerweij.github.io/vue-doctor/rules/bundle-size/no-barrel-import) (1)
 
