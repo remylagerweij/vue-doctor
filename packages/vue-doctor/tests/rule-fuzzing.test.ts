@@ -259,7 +259,7 @@ describe("fuzz harness: oracles detect what they claim to (instrumented oxlint)"
 
   it("reports a failure of oxlint's plugin host as a host error, not as a syntax error", async () => {
     // A binary chain deeper than the host can walk makes oxlint answer with the anonymous "Error running JS plugin."
-    const code = `export const value = ${Array.from({ length: 3600 }, (_unused, index) => `"s${index}"`).join(" + ")};\n`;
+    const code = `export const value = ${Array.from({ length: 12000 }, (_unused, index) => `"s${index}"`).join(" + ")};\n`;
     const [result] = await runOxlintInstrumented([{ filename: "src/deep.ts", code }]);
     expect(result.hostErrors.length).toBeGreaterThan(0);
     expect(result.problems).toEqual([]);
