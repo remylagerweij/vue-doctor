@@ -22,7 +22,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "medium",
     frameworks: ["vue", "nuxt"],
-    fixable: false,
+    fixable: true,
     skipTestFiles: true,
     since: "1.0.0",
     help: "Hoist a `new RegExp()` whose pattern does not change out of the loop so it is compiled once",

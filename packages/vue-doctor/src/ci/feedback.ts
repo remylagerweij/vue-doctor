@@ -110,6 +110,38 @@ export const extractFindingMarker = (body: string): string | null => {
 };
 
 /**
+ * Builds a GitHub PR one-click `suggestion` fence for a single-line replacement, returning null
+ * when the replacement is unchanged, spans multiple lines, or contains triple backticks.
+ */
+export const buildSuggestionBlock = (originalLine: string, fixedLine: string): string | null => {
+  const orig = originalLine.replace(/\r$/, "");
+  const next = fixedLine.replace(/\r$/, "");
+  if (orig === next) return null;
+  if (next.includes("\n") || next.includes("\r")) return null;
+  if (next.includes("```")) return null;
+  return next === "" ? "```suggestion\n```" : `\`\`\`suggestion\n${next}\n\`\`\``;
+};
+
+const extractMarkedLineFromCodeFrame = (codeFrame: string | undefined): string => {
+  if (!codeFrame) return "";
+  const exact = /^>\s*\d+\s*\| (.*)$/m.exec(codeFrame);
+  if (exact) return exact[1];
+  const fallback = /^>\s*\d+\s*\|(.*)$/m.exec(codeFrame);
+  return fallback ? fallback[1] : "";
+};
+
+const suggestionBlockFor = (finding: ReportFinding): string | null => {
+  if (/secret|committed-env|sensitive-public-file/i.test(finding.ruleId)) return null;
+  if (finding.suggestion?.kind !== "text") return null;
+  return buildSuggestionBlock(extractMarkedLineFromCodeFrame(finding.codeFrame), finding.suggestion.text);
+};
+
+export interface GroupFindingsOptions {
+  /** Include GitHub PR `suggestion` code blocks for single-line safe fixes. Default `true`. */
+  suggestions?: boolean;
+}
+
+/**
  * Groups findings according to the specified grouping mode.
  */
 export const groupFindings = (
@@ -117,18 +149,28 @@ export const groupFindings = (
   grouping: GroupingMode,
   agentPrompt: boolean,
   scope = "",
+  options: GroupFindingsOptions = {},
 ): CommentGroup[] => {
   if (findings.length === 0) return [];
+  const includeSuggestions = options.suggestions !== false;
   const withScope = (body: string): string => (scope ? `${body.trimEnd()}\n${scopeMarker(scope)}\n` : body);
 
   if (grouping === "finding") {
     return findings.map((finding) => {
       const markerId = sanitizeMarkerId(finding.fingerprint || `${finding.file}:${finding.line}:${finding.ruleId}`);
-      const body = renderMarkdownFinding(finding, {
+      let body = renderMarkdownFinding(finding, {
         marker: true,
         codeFrame: true,
         agentPrompt,
       });
+      const suggestion = includeSuggestions ? suggestionBlockFor(finding) : null;
+      if (suggestion) {
+        const promptIndex = body.indexOf("\n<details>\n<summary>🤖 Fix with an AI agent</summary>");
+        body =
+          promptIndex === -1
+            ? `${body.trimEnd()}\n\n${suggestion}\n`
+            : `${body.slice(0, promptIndex).trimEnd()}\n\n${suggestion}\n${body.slice(promptIndex)}`;
+      }
       return {
         marker: markerId,
         path: finding.file,
@@ -173,6 +215,13 @@ export const groupFindings = (
       lines.push(`- **${item.severity.toUpperCase()}** ${markdownCode(loc)}: ${escapeMarkdown(item.message)}`);
       if (item.codeFrame && item.category !== "Security") {
         lines.push("", markdownFence(item.codeFrame, "text"), "");
+      }
+    }
+
+    if (includeSuggestions && groupList.length === 1) {
+      const suggestion = suggestionBlockFor(first);
+      if (suggestion) {
+        lines.push("", suggestion);
       }
     }
 
@@ -247,7 +296,9 @@ export const renderStickyComment = (
       : `### 📋 Issues (${activeFindings.length})`;
     sections.push(heading, "");
 
-    const groups = groupFindings(activeFindings, options.grouping ?? "rule-per-file", false, "");
+    const groups = groupFindings(activeFindings, options.grouping ?? "rule-per-file", false, "", {
+      suggestions: false,
+    });
     const maxComments = options.maxComments ?? 30;
     const shownGroups = groups.slice(0, maxComments);
 

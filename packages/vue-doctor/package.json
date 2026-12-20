@@ -106,7 +106,7 @@
     "espree": "^11.2.0",
     "jiti": "^2.7.0",
     "knip": "^6.56.0",
-    "oxlint": "1.86.0",
+    "oxlint": "1.98.0",
     "picocolors": "^1.1.1",
     "typescript": "~6.0.3",
     "vue-eslint-parser": "^10.5.1",

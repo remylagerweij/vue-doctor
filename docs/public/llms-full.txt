@@ -21,7 +21,106 @@
 
 ---
 
-# All Rules (104 registered, 104 on by default)
+# All Rules (121 registered, 104 on by default)
+
+## vue-doctor/accessibility/click-events-have-key-events
+- Category: Accessibility
+- Default Severity: off
+- Confidence: medium
+- Fixable: No
+- Help: Use a `<button>` (or a link) for clickable elements; a `<div @click>` cannot be reached or used with the keyboard
+- Agent Guidance: Replace the clickable `<div>`/`<span>`/`<li>`/`<img>` with a native `<button type="button">` (for actions) or an `<a href>` / `<RouterLink>` (for navigation), and reset its styles with CSS if needed — native controls are focusable and react to Enter and Space by themselves. If the element must stay, add `role="button"`, `tabindex="0"` and a `@keydown.enter` / `@keydown.space` handler that calls the same function. Not reported: elements with a `role` or a key handler, `@click.self` and backdrop/overlay elements (dismissed with Escape), handlers that only stop the event, elements inside a link, button or label, elements that wrap a control, a `<slot>` or `v-html` content (the click is delegated), list items highlighted by a keyboard cursor (`:class="{ active: i === selectedIndex }"`), components, and elements with `v-bind="obj"` / `v-on="obj"`. The root element of a component is not reported: attributes and listeners the parent passes fall through to it.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/click-events-have-key-events
+
+## vue-doctor/accessibility/no-aria-hidden-on-focusable
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Do not put `aria-hidden="true"` on an element that can receive keyboard focus
+- Agent Guidance: An element with `aria-hidden="true"` is removed from the accessibility tree, but keyboard users can still tab to it — screen readers then announce nothing. Either remove `aria-hidden` (when the control is meant to be used), or also take it out of the focus order with `tabindex="-1"` (or `disabled`, or `inert` on a hidden container) when it is a decorative or duplicated control. Only native focusable elements (links with `href`, buttons, form controls, `summary`, elements with `tabindex` 0 or higher) with a literal `aria-hidden="true"` are reported.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/no-aria-hidden-on-focusable
+
+## vue-doctor/accessibility/no-invalid-aria-attribute
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Use only `aria-*` attributes defined by WAI-ARIA; fix the spelling (`aria-labelledby`, not `aria-labeledby`)
+- Agent Guidance: Rename the attribute to the WAI-ARIA state or property that was meant — the finding suggests the closest one (common slips: `aria-labeledby` → `aria-labelledby`, `aria-describeby` → `aria-describedby`, `aria-role` → `role`). Browsers ignore unknown `aria-*` attributes, so the element currently has no label, description or state. If the attribute is not ARIA at all, use a `data-*` attribute instead. Native HTML and SVG elements are checked, static and bound (`:aria-x`).
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/no-invalid-aria-attribute
+
+## vue-doctor/accessibility/no-invalid-role
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Use a concrete WAI-ARIA role (`button`, `dialog`, `navigation`…); unknown and abstract roles are ignored
+- Agent Guidance: Replace the value of `role` with a concrete WAI-ARIA role that describes the element (for example `button`, `link`, `dialog`, `tab`, `navigation`), or remove `role` when the native element already has the right semantics (prefer `<button>` over `<div role="button">`). Abstract roles such as `widget`, `section`, `input` or `landmark` are not allowed in content, and misspelled roles fall back to no role at all. Every token of a space-separated fallback list must be valid. Only literal values on native HTML and SVG elements are checked; bound `:role` values are not.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/no-invalid-role
+
+## vue-doctor/accessibility/no-positive-tabindex
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Use `tabindex="0"` (or none) instead of a positive `tabindex`, and order focus through the DOM order
+- Agent Guidance: Replace the positive `tabindex` with `tabindex="0"` (focusable in document order), or remove it from elements that are focusable already (links, buttons, form controls). If the focus order is wrong, reorder the elements in the template and position them with CSS instead. A positive value moves the element ahead of everything else on the page. Only literal values (`tabindex="2"`, `:tabindex="2"`) on native elements are reported.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/no-positive-tabindex
+
+## vue-doctor/accessibility/require-button-name
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Give the button text, or an `aria-label` when it only shows an icon
+- Agent Guidance: Screen readers announce a button by its text. For an icon-only button add an `aria-label` that says what it does (`aria-label="Close dialog"`, `:aria-label="t('menu.open')"`) or visually hidden text (`<span class="sr-only">Close</span>`), and mark the icon `aria-hidden="true"`. A `title` alone also gives a name. Reported only for native `<button>` elements whose content has no text: text, `{{ }}`, components, slots, `v-html`/`v-text`, an `<img>` with `alt` and an `<svg>` with a `<title>` all count as a name. The root element of a component is not reported: attributes and listeners the parent passes fall through to it.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/require-button-name
+
+## vue-doctor/accessibility/require-form-control-label
+- Category: Accessibility
+- Default Severity: off
+- Confidence: medium
+- Fixable: No
+- Help: Associate a `<label>` with the form control, or give it an `aria-label`
+- Agent Guidance: Give the control a visible label: wrap it (`<label>Email <input v-model="email"></label>`) or point a label at its id (`<label for="email">Email</label><input id="email">`). Text next to the control is not a label, and neither is a `<label for>` whose id does not exist. When there is no room for visible text, add `aria-label` (or `aria-labelledby` pointing at existing text). Without a label, screen readers announce only "edit text" or "combo box". Not reported: controls with an `id` (a `<label for>` may point at it, also from another component), a `placeholder` or `title`, controls inside a `<label>` or a field component (`<el-form-item>`, `<UFormField>`, any component with a `label`), controls at the root of their component or in a component that shows no text of its own (the caller labels it), hidden controls (`hidden`, `v-show="false"`, `display: none`), file inputs with a `ref` (opened by an upload button), a bound `:type`, and `v-bind="obj"`.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/require-form-control-label
+
+## vue-doctor/accessibility/require-iframe-title
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Give the `<iframe>` a `title` that describes its content
+- Agent Guidance: Add a short, unique `title` to the `<iframe>` that says what it contains (`title="Store location map"`, `:title="video.title"`). Screen reader users find and enter frames by this title. An `aria-label` or `aria-labelledby` also works. For an iframe without user-facing content (a tracking or messaging frame), hide it with `aria-hidden="true"` and `tabindex="-1"` instead. The root element of a component is not reported: attributes and listeners the parent passes fall through to it.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/require-iframe-title
+
+## vue-doctor/accessibility/require-img-alt
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Give the image an `alt` text, or `alt=""` when it is purely decorative
+- Agent Guidance: Add an `alt` attribute that says what the image shows or does (`alt="Company logo"`, or `:alt="product.name"`). For a purely decorative image use an empty `alt=""` so screen readers skip it. For `<input type="image">` the `alt` names the button; for `<area href>` it names the link. Do not start with words like "image of". Only native `<img>`, `<area href>` and `<input type="image">` elements without `v-bind="obj"` are reported; a bound `:alt`, an `aria-label`, `aria-labelledby`, `title`, `role="presentation"` or `aria-hidden="true"` counts as handled. The root element of a component is not reported: attributes and listeners the parent passes fall through to it.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/require-img-alt
+
+## vue-doctor/accessibility/require-link-name
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Give the link text, or an `aria-label` when it only shows an icon or image
+- Agent Guidance: Screen readers announce a link by its text. For an icon-only or image-only link add an `aria-label` that says where it goes (`aria-label="Open settings"`), give the image a meaningful `alt`, or add visually hidden text (`<span class="sr-only">Settings</span>`). Mark the icon itself `aria-hidden="true"`. Reported for `<a href>`, `<RouterLink>` and `<NuxtLink>` (without `custom`) whose content has no text: text, `{{ }}`, components, slots, `v-html`/`v-text`, an `<img>` with `alt` and an `<svg>` with a `<title>` all count as a name. The root element of a component is not reported: attributes and listeners the parent passes fall through to it.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/require-link-name
+
+## vue-doctor/accessibility/role-has-required-aria-props
+- Category: Accessibility
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Add the state the role requires: `aria-checked` for checkbox/radio/switch, `aria-valuenow` for slider, `aria-expanded` for combobox
+- Agent Guidance: A custom widget must expose its state, or assistive technology cannot tell whether it is checked, expanded or at what value. Bind the required attribute to the component state: `role="checkbox" :aria-checked="checked"`, `role="switch" :aria-checked="enabled"`, `role="slider" :aria-valuenow="value"` (with `aria-valuemin` / `aria-valuemax`), `role="combobox" :aria-expanded="open"`. Better still, use the native control (`<input type="checkbox">`, `<input type="range">`), which has the state built in. Only literal roles on native elements without `v-bind="obj"` are checked. The root element of a component is not reported: attributes and listeners the parent passes fall through to it.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/accessibility/role-has-required-aria-props
 
 ## vue-doctor/architecture/no-giant-component
 - Category: Architecture
@@ -113,11 +212,29 @@
 - Agent Guidance: Use a template ref (`const el = ref<HTMLElement | null>(null)` with `ref="el"`) and access `el.value` after mount instead of `document.querySelector`.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/correctness/no-direct-dom-manipulation
 
+## vue-doctor/correctness/no-instance-api-after-await
+- Category: Correctness
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Call lifecycle hooks, `provide`/`inject` and instance composables before the first `await`, then use their results after it
+- Agent Guidance: Vue only knows which component is running while setup executes synchronously. After an `await` inside an async function (a composable, an `async setup()`, an event handler, a hook callback) the instance is gone: `onMounted`/`onUnmounted` and other hooks never register, `provide` does nothing, `inject`, `useRoute()`, `useRouter()` and `useI18n()` return undefined or throw. Move the call above the first `await` and keep its result in a variable (`const router = useRouter()` at the top of setup, then `router.push()` after the await), or register the hook synchronously and let it read state the async code fills in. Top-level `await` in `<script setup>` is not reported (the compiler restores the instance there), nor are Nuxt plugins, route middleware, `defineNuxtComponent` setup and `definePageMeta` callbacks (Nuxt restores its context).
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/correctness/no-instance-api-after-await
+
+## vue-doctor/correctness/no-instance-api-in-async-callback
+- Category: Correctness
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Register hooks and call `provide`/`inject` synchronously in setup; inside the callback, only use what setup already obtained
+- Agent Guidance: Callbacks passed to `setTimeout`, `setInterval`, `requestAnimationFrame`, `nextTick`, `.then()/.catch()/.finally()`, `addEventListener` or a (non-immediate) `watch` run after setup has returned, when no component is active. Lifecycle hooks registered there never fire, `provide` does nothing and `inject`, `useRoute()`, `useRouter()` and `useI18n()` return undefined. Call the API synchronously in setup and keep the result (`const route = useRoute()`; `onUnmounted(() => clearTimeout(timer))`), then use that value inside the callback. Hooks called inside another hook's callback (`onMounted(() => onUnmounted(...))`) are fine and not reported.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/correctness/no-instance-api-in-async-callback
+
 ## vue-doctor/correctness/no-prevent-default
 - Category: Correctness
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Use Vue's `.prevent` modifier: `@submit.prevent` instead of calling `event.preventDefault()`
 - Agent Guidance: Use Vue's event modifier in the template, such as `@submit.prevent`, instead of calling `event.preventDefault()` in the handler. Only handlers in `.vue` files that always call `preventDefault()` on their own event argument are flagged; calls after a guard `return`, other conditional calls and handlers registered with addEventListener/useEventListener are left alone, because `.prevent` would cancel events the handler deliberately lets through (Tab, unrelated keys).
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/correctness/no-prevent-default
@@ -216,7 +333,7 @@
 - Category: Nuxt
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Use `<NuxtLink>` — enables client-side navigation and prefetching
 - Agent Guidance: Replace internal `<a href>` links with `<NuxtLink to="...">`; keep plain `<a>` only for external URLs.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/nuxt/nuxt-no-a-element
@@ -234,7 +351,7 @@
 - Category: Nuxt
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Use `useHead()` composable or `definePageMeta()` instead of importing head utilities
 - Agent Guidance: Remove the import from `@vueuse/head` or `@unhead/vue`; Nuxt auto-imports `useHead()` and `useSeoMeta()`, so call them without an import.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/nuxt/nuxt-no-head-import
@@ -297,7 +414,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Add `{ passive: true }` as the third argument: `addEventListener('touchmove', handler, { passive: true })`
 - Agent Guidance: Pass `{ passive: true }` as the third argument of `addEventListener` for `touchstart`, `touchmove` and `wheel`, so the browser can scroll without waiting for the handler. If the handler must call `preventDefault()`, pass `{ passive: false }` explicitly instead. `scroll` and `touchend` cannot block scrolling and are not reported.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/client-passive-event-listeners
@@ -342,7 +459,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Hoist a `new RegExp()` whose pattern does not change out of the loop so it is compiled once
 - Agent Guidance: Only reported when every argument is a literal or a value that does not change inside the loop. Move the `new RegExp(...)` above the loop, or to a module-level constant when its arguments are all literals. A pattern built from the loop variable cannot be hoisted and is not reported.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/js-hoist-regexp
@@ -378,7 +495,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Use `array.toSorted()` instead of `[...array].sort()`: same cost, clearer intent. Requires an ES2023 build target
 - Agent Guidance: This is a readability rewrite, not a speed-up: `toSorted` copies the array just like the spread does. Replace `[...array].sort(compare)` with `array.toSorted(compare)` only when the receiver is a real array (Sets, Maps and iterators have no `toSorted`) and the build target supports ES2023 (Chrome 110, Firefox 115, Safari 16); Vite does not polyfill it. Leave the spread when either is not the case.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/js-tosorted-immutable
@@ -423,7 +540,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Add will-change on animation start and remove on end. Permanent promotion wastes GPU memory
 - Agent Guidance: Remove the static `will-change`. Apply it just before the animation starts (for example on hover or via a class added in JS) and remove it when the animation ends.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/no-permanent-will-change
@@ -441,7 +558,7 @@
 - Category: Performance
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: List specific properties: `transition: "opacity 200ms, transform 200ms"` — or in Tailwind use `transition-colors`, `transition-opacity`, or `transition-transform`
 - Agent Guidance: Replace `transition: all` with an explicit property list, for example `transition: opacity 200ms, transform 200ms`, naming only the properties that actually change.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/performance/no-transition-all
@@ -468,7 +585,7 @@
 - Category: Reactivity
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Add `await` before `nextTick()` or use `nextTick().then()` to ensure DOM updates are applied
 - Agent Guidance: `nextTick()` returns a promise. Add `await` in an async function, or chain `.then()`, before code that reads the updated DOM.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-missing-await-nextTick
@@ -481,6 +598,15 @@
 - Help: Keep computed getters pure — move mutations into a method, a `watch` callback or an event handler
 - Agent Guidance: A computed getter must be pure. Move assignments to `.value` and array mutations such as push/sort into a method, event handler or `watch`; if sorting, copy first with `[...list].sort()` or `toSorted()`.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-mutation-in-computed
+
+## vue-doctor/reactivity/no-primitive-watch-source
+- Category: Reactivity
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Watch a getter instead of the value: `watch(() => props.count, ...)`, `watch(() => state.count, ...)`, or pass the ref itself: `watch(count, ...)`
+- Agent Guidance: `watch(state.count, cb)`, `watch(props.count, cb)` and `watch(count.value, cb)` evaluate the expression once and pass its current value; when that value is a string, number, boolean, null or undefined Vue cannot track it, logs "Invalid watch source" and the callback never runs. Pass a getter (`watch(() => props.count, cb)`), the ref itself (`watch(count, cb)`), or an array of those. Only sources that are certainly primitive are reported: a `reactive({ count: 0 })` property, a prop declared as `string`/`number`/`boolean` (type-based or runtime `defineProps`, or `props: { count: Number }`), or a ref created with a primitive in the same function.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-primitive-watch-source
 
 ## vue-doctor/reactivity/no-reactive-destructure
 - Category: Reactivity
@@ -500,6 +626,15 @@
 - Agent Guidance: Reassigning a `reactive()` variable breaks every existing reference to it. Mutate it in place with `Object.assign(state, next)`, or switch to a `ref` and assign `.value`.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-reactive-replace
 
+## vue-doctor/reactivity/no-reactive-spread-return
+- Category: Reactivity
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Return `...toRefs(state)` (or the reactive object itself) instead of spreading the reactive object
+- Agent Guidance: `return { ...state }` from `setup()`, a composable (`useX`) or a Pinia setup store copies the current values of a `reactive()` object into a plain object: the template or caller sees a snapshot that never updates, and a Pinia store treats the copies as non-state. Return `{ ...toRefs(state), other }` so every property stays a ref linked to the reactive object, or return `state` itself and let callers read `state.prop`. Spreading a reactive object anywhere else (building a request payload, cloning) is an intentional snapshot and is not reported.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-reactive-spread-return
+
 ## vue-doctor/reactivity/no-ref-from-prop
 - Category: Reactivity
 - Default Severity: warning
@@ -508,6 +643,24 @@
 - Help: Remove the ref and derive inline: `const value = computed(() => transform(props.propName))`
 - Agent Guidance: Do not copy a prop into a `ref()` that is never updated again; the copy goes stale when the prop changes. Use `computed(() => props.x)` for derived values, or emit an event to the parent when the value must be edited. Copies that are written later (an editable draft, a ref re-synced by `watch(() => props.x, ...)`) and `initial*`/`default*` seed props are not reported.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-ref-from-prop
+
+## vue-doctor/reactivity/no-setup-props-destructure
+- Category: Reactivity
+- Default Severity: off
+- Confidence: medium
+- Fixable: No
+- Help: Keep `props` whole in `setup(props)` and read `props.x` where it is used, or use `toRefs(props)` / `toRef(props, 'x')`
+- Agent Guidance: In a `setup(props)` function (Options-style component, `defineComponent({ setup })`) `props` is a reactive object. Destructuring it, in the parameter list (`setup({ title })`) or in the setup body (`const { title } = props`), copies the values once: computed properties, watchers and the template never see later prop changes. Use `props.title` where the value is read, or `const { title } = toRefs(props)` and `title.value`. This is about `setup()`; destructuring `defineProps()` in `<script setup>` is reactive since Vue 3.5 and is not reported. Destructuring inside a nested function (a computed getter, a watcher, a handler) re-reads the props each time and is fine. `initialX` / `defaultX` props, seeds copied once on purpose, are not reported.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-setup-props-destructure
+
+## vue-doctor/reactivity/no-unowned-watcher
+- Category: Reactivity
+- Default Severity: off
+- Confidence: high
+- Fixable: No
+- Help: Create the watcher synchronously in setup, or keep its stop handle (`const stop = watch(...)`) and call `stop()` when it is no longer needed
+- Agent Guidance: A `watch`/`watchEffect` created synchronously in setup belongs to the component and stops when it unmounts. One created after an `await` or inside a timer, promise, event-listener or watch callback belongs to nothing: it keeps running after the component is gone (a memory leak and stale side effects), and a new one is added every time that code runs. Create the watcher in setup and let it react to state the async code sets, or keep the handle (`const stop = watch(...)`) and call `stop()` in `onUnmounted`, or create it inside an `effectScope().run()` you dispose. Only code that runs for a component is checked (a `.vue` file, a composable `useX`, a component `setup()`); watchers in app bootstrap code (`main.ts`, plugins, module top level), watchers whose handle is kept and `{ once: true }` watchers are not reported.
+- Docs: https://remylagerweij.github.io/vue-doctor/rules/reactivity/no-unowned-watcher
 
 ## vue-doctor/reactivity/no-watch-for-computed
 - Category: Reactivity
@@ -711,7 +864,7 @@
 - Category: Server
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Set `httpOnly: true`, `secure: true`, and `sameSite: 'lax'` (or `'strict'`) on sensitive authentication/session cookies
 - Agent Guidance: When setting sensitive cookies with `setCookie(event, name, value, options)` in Nuxt server handlers, always set `httpOnly: true` (prevents XSS theft), `secure: true` (or `process.env.NODE_ENV === 'production'`) and `sameSite: 'lax'` or `'strict'` (prevents CSRF). For client-readable non-sensitive cookies (e.g. UI theme preference), this rule will not trigger if the name does not match auth/session keywords.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/server/secure-cookie-flags
@@ -720,7 +873,7 @@
 - Category: Server
 - Default Severity: warning
 - Confidence: medium
-- Fixable: No
+- Fixable: Yes
 - Help: Remove debug `console.log/debug/trace` calls from request handlers; they flood production logs and can leak request data
 - Agent Guidance: Delete leftover `console.log`, `console.debug` and `console.trace` calls in `server/api`, `server/routes` and `server/middleware` handlers, especially ones that print request data, user ids, emails or addresses (PII). If the message reports a degraded path or a failure someone must act on, keep it as `console.warn` or `console.error` with a fixed prefix and no personal data. Do not add a logging library just for this.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/server/server-no-console-in-handler
@@ -846,7 +999,7 @@
 - Category: Dead Code
 - Default Severity: warning
 - Confidence: high
-- Fixable: No
+- Fixable: Yes
 - Help: Remove the unused variable or prefix with `_` to indicate intentional
 - Agent Guidance: Remove the unused `v-for`/slot-scope variable, or prefix it with an underscore if the position is required.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/dead-code/vue-no-unused-vars

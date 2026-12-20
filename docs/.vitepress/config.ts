@@ -91,6 +91,10 @@ export default defineConfig({
         "link": "/rules/reactivity/no-mutation-in-computed"
       },
       {
+        "text": "no-primitive-watch-source",
+        "link": "/rules/reactivity/no-primitive-watch-source"
+      },
+      {
         "text": "no-reactive-destructure",
         "link": "/rules/reactivity/no-reactive-destructure"
       },
@@ -99,8 +103,20 @@ export default defineConfig({
         "link": "/rules/reactivity/no-reactive-replace"
       },
       {
+        "text": "no-reactive-spread-return",
+        "link": "/rules/reactivity/no-reactive-spread-return"
+      },
+      {
         "text": "no-ref-from-prop",
         "link": "/rules/reactivity/no-ref-from-prop"
+      },
+      {
+        "text": "no-setup-props-destructure",
+        "link": "/rules/reactivity/no-setup-props-destructure"
+      },
+      {
+        "text": "no-unowned-watcher",
+        "link": "/rules/reactivity/no-unowned-watcher"
       },
       {
         "text": "no-watch-for-computed",
@@ -379,6 +395,14 @@ export default defineConfig({
         "link": "/rules/correctness/no-direct-dom-manipulation"
       },
       {
+        "text": "no-instance-api-after-await",
+        "link": "/rules/correctness/no-instance-api-after-await"
+      },
+      {
+        "text": "no-instance-api-in-async-callback",
+        "link": "/rules/correctness/no-instance-api-in-async-callback"
+      },
+      {
         "text": "no-prevent-default",
         "link": "/rules/correctness/no-prevent-default"
       },
@@ -437,6 +461,56 @@ export default defineConfig({
       {
         "text": "vue/no-duplicate-attributes",
         "link": "/rules/correctness/vue-no-duplicate-attributes"
+      }
+    ]
+  },
+  {
+    "text": "Accessibility",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "click-events-have-key-events",
+        "link": "/rules/accessibility/click-events-have-key-events"
+      },
+      {
+        "text": "no-aria-hidden-on-focusable",
+        "link": "/rules/accessibility/no-aria-hidden-on-focusable"
+      },
+      {
+        "text": "no-invalid-aria-attribute",
+        "link": "/rules/accessibility/no-invalid-aria-attribute"
+      },
+      {
+        "text": "no-invalid-role",
+        "link": "/rules/accessibility/no-invalid-role"
+      },
+      {
+        "text": "no-positive-tabindex",
+        "link": "/rules/accessibility/no-positive-tabindex"
+      },
+      {
+        "text": "require-button-name",
+        "link": "/rules/accessibility/require-button-name"
+      },
+      {
+        "text": "require-form-control-label",
+        "link": "/rules/accessibility/require-form-control-label"
+      },
+      {
+        "text": "require-iframe-title",
+        "link": "/rules/accessibility/require-iframe-title"
+      },
+      {
+        "text": "require-img-alt",
+        "link": "/rules/accessibility/require-img-alt"
+      },
+      {
+        "text": "require-link-name",
+        "link": "/rules/accessibility/require-link-name"
+      },
+      {
+        "text": "role-has-required-aria-props",
+        "link": "/rules/accessibility/role-has-required-aria-props"
       }
     ]
   },

@@ -1,7 +1,8 @@
+import type { RuleMeta } from "../plugin/define-rule.js";
 import type { DefinedRule } from "../plugin/define-rule.js";
-import { OXLINT_RULES, getCanonicalRuleId, type RuleOptionsById } from "../plugin/registry.js";
+import { FS_RULES, OXLINT_RULES, RULE_REGISTRY, getCanonicalRuleId, type RuleOptionsById } from "../plugin/registry.js";
 import { resolveRuleKey } from "../plugin/rule-ids.js";
-import type { RuleEntry, VueDoctorConfig } from "./schema.js";
+import type { RuleEntry, RuleSeverity, VueDoctorConfig } from "./schema.js";
 
 type OptionsObject = Readonly<Record<string, unknown>>;
 
@@ -53,4 +54,48 @@ export const mergeRuleOptions = (inferred: RuleOptionsById, configured: RuleOpti
     merged[id] = base;
   }
   return merged;
+};
+
+const severityOf = (entry: RuleEntry): RuleSeverity => (Array.isArray(entry) ? entry[0] : entry);
+
+/**
+ * Off-by-default own rules (opt-in previews) that the config turns on, by flat name. A key that names
+ * the rule itself opts in (`"vue-doctor/reactivity/no-unowned-watcher": "warn"`). A group key opts in
+ * only the rules of its own category, and only when that whole category is made of previews
+ * (`vue-doctor/accessibility/*`); a group key of a category with rules that already run
+ * (`vue-doctor/reactivity/*`) or a broader key (`vue-doctor/*`) only changes severities, so a preview is
+ * never enabled by accident. Keys apply in order, so a later `"off"` (single or group) turns it off again.
+ */
+const namesOwnCategoryGroup = (normalizedKey: string, meta: RuleMeta): boolean => {
+  const canonical = getCanonicalRuleId(meta).toLowerCase();
+  return normalizedKey === `${canonical.slice(0, canonical.lastIndexOf("/"))}/*`;
+};
+
+export const resolveOptedInRules = (config: VueDoctorConfig | null | undefined): Set<string> => {
+  const optedIn = new Set<string>();
+  const previews = [...OXLINT_RULES, ...FS_RULES]
+    .map((rule) => rule.ruleMeta)
+    .filter((meta) => meta.defaultSeverity === "off");
+  if (previews.length === 0) return optedIn;
+  const previewOnlyCategories = new Set(
+    previews
+      .map((meta) => meta.category)
+      .filter((category) => RULE_REGISTRY.every((meta) => meta.category !== category || meta.defaultSeverity === "off")),
+  );
+  for (const [key, entry] of Object.entries(config?.rules ?? {})) {
+    const normalizedKey = key.trim().toLowerCase();
+    const isOff = severityOf(entry) === "off";
+    const { matches } = resolveRuleKey(key);
+    for (const meta of previews) {
+      if (!matches(getCanonicalRuleId(meta))) continue;
+      if (isOff) optedIn.delete(meta.id);
+      else if (!normalizedKey.endsWith("/*") || (previewOnlyCategories.has(meta.category) && namesOwnCategoryGroup(normalizedKey, meta))) optedIn.add(meta.id);
+    }
+  }
+  // `ignore.rules` still excludes a rule the config opted in.
+  const ignored = (config?.ignore?.rules ?? []).map((key) => resolveRuleKey(key).matches);
+  for (const meta of previews) {
+    if (ignored.some((matches) => matches(getCanonicalRuleId(meta)))) optedIn.delete(meta.id);
+  }
+  return optedIn;
 };

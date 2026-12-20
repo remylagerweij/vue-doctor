@@ -231,6 +231,7 @@ describe("runOxlint", () => {
         undefined,
         undefined,
         undefined,
+        undefined,
         (filePath, reason) => hostErrors.push({ filePath, reason }),
       );
 
