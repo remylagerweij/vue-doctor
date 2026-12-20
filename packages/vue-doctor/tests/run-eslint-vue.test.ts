@@ -3,7 +3,14 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Diagnostic } from "../src/types.js";
-import { runEslintVue } from "../src/utils/run-eslint-vue.js";
+import {
+  ESLINT_WORKER_FILE_THRESHOLD,
+  resolveEslintWorkerCount,
+  runEslintVue,
+  shardFilesIntoBatches,
+} from "../src/utils/run-eslint-vue.js";
+
+const DIST_ESLINT_WORKER_PATH = path.resolve(import.meta.dirname, "../dist/eslint-worker.js");
 
 const FIXTURES_DIRECTORY = path.resolve(import.meta.dirname, "fixtures");
 const BASIC_VUE_DIRECTORY = path.join(FIXTURES_DIRECTORY, "basic-vue");
@@ -235,6 +242,131 @@ const html: string = ;
 
     it("keeps template-only rules and turns script-dependent rules off when the script cannot be parsed", () => {
       expect(rulesIn(diagnostics, "Unparsable.vue")).toEqual(["security/no-unsafe-html-sink"]);
+    });
+  });
+
+  describe("nested .gitignore and worker pool", () => {
+    it("respects nested .gitignore files and !negation overrides", async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-eslint-gitignore-"));
+      try {
+        const write = (rel: string, content: string) => {
+          const full = path.join(dir, rel);
+          fs.mkdirSync(path.dirname(full), { recursive: true });
+          fs.writeFileSync(full, content);
+        };
+        const bad = `<template><div v-html="html"></div></template>\n`;
+        write(".gitignore", "*.gen.vue\n");
+        write("src/.gitignore", "!keep.gen.vue\nignored/\n");
+        write("src/a.gen.vue", bad);
+        write("src/keep.gen.vue", bad);
+        write("src/ignored/Skip.vue", bad);
+        write("src/App.vue", bad);
+
+        const diagnostics = await runEslintVue(dir);
+        const files = [...new Set(diagnostics.map((d) => d.filePath))].sort();
+        expect(files).toEqual(["src/App.vue", "src/keep.gen.vue"]);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("caps worker count to Math.min(Math.max(parallelism - 1, 1), 4) and shards batches deterministically", () => {
+      expect(resolveEslintWorkerCount(10, 1)).toBe(1);
+      expect(resolveEslintWorkerCount(10, 2)).toBe(1);
+      expect(resolveEslintWorkerCount(10, 4)).toBe(3);
+      expect(resolveEslintWorkerCount(10, 16)).toBe(4);
+      expect(resolveEslintWorkerCount(2, 16)).toBe(2);
+
+      const files = Array.from({ length: 30 }, (_, index) => `/p/Comp${index}.vue`);
+      const batches = shardFilesIntoBatches(files, 4);
+      expect(batches.length).toBeGreaterThan(1);
+      expect(batches.flat()).toEqual(files);
+    });
+
+    it("matches in-process results deterministically when pooled across worker threads (> 24 .vue files)", async () => {
+      expect(fs.existsSync(DIST_ESLINT_WORKER_PATH)).toBe(true);
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-eslint-pool-"));
+      try {
+        const fileCount = ESLINT_WORKER_FILE_THRESHOLD + 6;
+        const includePaths: string[] = [];
+        for (let index = 0; index < fileCount; index++) {
+          const rel = `src/Comp${String(index).padStart(2, "0")}.vue`;
+          includePaths.push(rel);
+          const full = path.join(dir, rel);
+          fs.mkdirSync(path.dirname(full), { recursive: true });
+          const template =
+            index % 2 === 0
+              ? `<template><div v-html="x"></div></template>\n`
+              : `<template><a target="_blank" href="https://example.com">link</a></template>\n`;
+          fs.writeFileSync(full, template);
+        }
+
+        const inProcess = await runEslintVue(dir, includePaths, "vite", {}, { useWorkers: false });
+        const pooled = await runEslintVue(dir, includePaths, "vite", {}, {
+          useWorkers: true,
+          workerPath: DIST_ESLINT_WORKER_PATH,
+        });
+        const discoveredPooled = await runEslintVue(dir, undefined, "vite", {}, {
+          useWorkers: true,
+          workerPath: DIST_ESLINT_WORKER_PATH,
+        });
+
+        expect(pooled).toEqual(inProcess);
+        expect(discoveredPooled).toEqual(inProcess);
+        expect(pooled.length).toBeGreaterThanOrEqual(fileCount);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("rejects cleanly when a worker batch exceeds its timeout guard", async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-eslint-timeout-"));
+      try {
+        const slowWorkerPath = path.join(dir, "slow-worker.mjs");
+        fs.writeFileSync(
+          slowWorkerPath,
+          `import { parentPort } from "node:worker_threads";\nparentPort.on("message", () => {});\n`,
+        );
+        const includePaths: string[] = [];
+        for (let i = 0; i < 2; i++) {
+          const rel = `Comp${i}.vue`;
+          includePaths.push(rel);
+          fs.writeFileSync(path.join(dir, rel), "<template><div>ok</div></template>\n");
+        }
+
+        await expect(
+          runEslintVue(dir, includePaths, "vite", {}, {
+            useWorkers: true,
+            workerPath: slowWorkerPath,
+            workerThreshold: 0,
+            batchTimeoutMs: 40,
+          }),
+        ).rejects.toThrow(/timed out/i);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("rejects cleanly when a worker errors", async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-eslint-err-"));
+      try {
+        const badWorkerPath = path.join(dir, "bad-worker.mjs");
+        fs.writeFileSync(
+          badWorkerPath,
+          `import { parentPort } from "node:worker_threads";\nparentPort.on("message", (req) => parentPort.postMessage({ id: req.id, ok: false, error: "worker boom" }));\n`,
+        );
+        fs.writeFileSync(path.join(dir, "A.vue"), "<template><div /></template>\n");
+
+        await expect(
+          runEslintVue(dir, ["A.vue"], "vite", {}, {
+            useWorkers: true,
+            workerPath: badWorkerPath,
+            workerThreshold: 0,
+          }),
+        ).rejects.toThrow("worker boom");
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
     });
   });
 });
