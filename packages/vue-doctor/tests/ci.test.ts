@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildSuggestionBlock,
   emitAnnotations,
   extractFindingMarker,
   extractTrackedFindings,
@@ -15,6 +16,8 @@ import {
   type FeedbackOptions,
   type TrackedFinding,
 } from "../src/ci/feedback.js";
+import { buildReport } from "../src/report/build-report.js";
+import { diagnose } from "../src/index.js";
 import type { GitHubClient } from "../src/ci/github-client.js";
 import { calculateScoreDelta } from "../src/ci/score-cache.js";
 import {
@@ -546,5 +549,111 @@ describe("Unified PR comment with grouped issues and tracked fixes", () => {
     const push2Prompt = push2PromptMatch![1];
     expect(push2Prompt).toContain("src/Button.vue:20");
     expect(push2Prompt).not.toContain("src/App.vue:10");
+  });
+});
+
+describe("GitHub PR one-click suggestion blocks", () => {
+  it("builds a suggestion block for clean single-line changes and rejects unsafe or multi-line values", () => {
+    expect(buildSuggestionBlock("  <a href=\"https://x.dev\" target=\"_blank\">x</a>", "  <a href=\"https://x.dev\" target=\"_blank\" rel=\"noopener noreferrer\">x</a>")).toBe(
+      '```suggestion\n  <a href="https://x.dev" target="_blank" rel="noopener noreferrer">x</a>\n```',
+    );
+    expect(buildSuggestionBlock("same()\r", "same()")).toBeNull();
+    expect(buildSuggestionBlock("one()", "one()\ntwo()")).toBeNull();
+    expect(buildSuggestionBlock("one()", "```evil")).toBeNull();
+    expect(buildSuggestionBlock("import { useHead } from '@unhead/vue';", "")).toBe("```suggestion\n```");
+  });
+
+  it("includes suggestion blocks in inline review comments for safe-fixable single-line findings", async () => {
+    const fixableFinding = createFinding({
+      ruleId: "vue/no-template-target-blank",
+      category: "Security",
+      severity: "warning",
+      fixable: true,
+      file: "src/Link.vue",
+      line: 2,
+      codeFrame: '> 2 |   <a href="https://x.dev" target="_blank">x</a>',
+      suggestion: {
+        kind: "text",
+        text: '  <a href="https://x.dev" target="_blank" rel="noopener noreferrer">x</a>',
+      },
+      fingerprint: "fp-link",
+    });
+
+    const singleByFinding = groupFindings([fixableFinding], "finding", false);
+    expect(singleByFinding[0].body).toContain(
+      '```suggestion\n  <a href="https://x.dev" target="_blank" rel="noopener noreferrer">x</a>\n```',
+    );
+
+    const singleByRulePerFile = groupFindings([fixableFinding], "rule-per-file", false);
+    expect(singleByRulePerFile[0].body).toContain(
+      '```suggestion\n  <a href="https://x.dev" target="_blank" rel="noopener noreferrer">x</a>\n```',
+    );
+
+    // Multi-finding groups on the same rule/file must not attach a single-line suggestion.
+    const secondFinding = createFinding({ ...fixableFinding, line: 5, fingerprint: "fp-link-2" });
+    const multiGroup = groupFindings([fixableFinding, secondFinding], "rule-per-file", false);
+    expect(multiGroup[0].body).not.toContain("```suggestion");
+
+    // Sticky PR issue comments omit diff suggestion fences.
+    const stickyBody = renderStickyComment(createMockReport(90, [fixableFinding]), {
+      feedback: ["summary", "findings"],
+      grouping: "rule-per-file",
+      maxComments: 30,
+      agentPrompt: false,
+      owner: "o",
+      repo: "r",
+      pullNumber: 1,
+      commitSha: "sha",
+    });
+    expect(stickyBody).not.toContain("```suggestion");
+
+    // postReviewComments sends the suggestion block to GitHub.
+    const createReviewComment = vi.fn().mockResolvedValue(undefined);
+    const client = {
+      listReviewComments: vi.fn().mockResolvedValue([]),
+      createReviewComment,
+    } as unknown as GitHubClient;
+    await postReviewComments(
+      client,
+      {
+        feedback: ["review-comments"],
+        grouping: "finding",
+        maxComments: 30,
+        agentPrompt: false,
+        owner: "o",
+        repo: "r",
+        pullNumber: 1,
+        commitSha: "sha",
+      },
+      createMockReport(90, [fixableFinding]),
+    );
+    expect(createReviewComment.mock.calls[0][3].body).toContain("```suggestion");
+  });
+
+  it("populates single-line safe suggestions when building a report from source files", async () => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-ci-suggest-")));
+    try {
+      fs.writeFileSync(
+        path.join(dir, "package.json"),
+        JSON.stringify({ name: "suggest-test", private: true, dependencies: { vue: "^3.5.0" } }),
+      );
+      fs.writeFileSync(
+        path.join(dir, "App.vue"),
+        `<template>\n  <a href="https://x.dev" target="_blank">x</a>\n</template>\n`,
+      );
+      const diagnosis = await diagnose(dir, { cache: false, deadCode: false });
+      const report = buildReport([{ directory: dir, result: diagnosis }], {
+        version: "2.5.0",
+        generatedAt: null,
+        scanDirectory: dir,
+      });
+      const finding = report.projects[0].findings.find((f) => f.ruleId === "vue/no-template-target-blank");
+      expect(finding?.suggestion).toEqual({
+        kind: "text",
+        text: '  <a href="https://x.dev" target="_blank" rel="noopener noreferrer">x</a>',
+      });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

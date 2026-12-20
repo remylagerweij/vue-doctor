@@ -37,12 +37,18 @@ const toPosix = (filePath: string): string => filePath.replace(/\\/g, "/");
  * with a codemod count, and a codemod only rewrites code at a reported location. Files that
  * resolve (through `..` or symlinks) outside the project directory are never touched.
  */
-export const planFixes = (projectDirectory: string, diagnostics: readonly Diagnostic[]): FixPlan => {
+export const planFixes = (
+  projectDirectory: string,
+  diagnostics: readonly Diagnostic[],
+  options: { unsafe?: boolean } = {},
+): FixPlan => {
+  const includeUnsafe = options.unsafe === true;
   const projectRoot = fs.realpathSync(path.resolve(projectDirectory));
   const findingsByFile = new Map<string, Map<string, FixLocation[]>>();
   for (const diagnostic of diagnostics) {
     const ruleId = ruleIdOf(diagnostic);
-    if (!CODEMODS.has(ruleId)) continue;
+    const codemod = CODEMODS.get(ruleId);
+    if (!codemod || (!includeUnsafe && codemod.safety === "unsafe")) continue;
     const byRule = findingsByFile.get(diagnostic.filePath) ?? new Map<string, FixLocation[]>();
     const locations = byRule.get(ruleId) ?? [];
     locations.push({ line: diagnostic.line, column: diagnostic.column });
@@ -65,7 +71,9 @@ export const planFixes = (projectDirectory: string, diagnostics: readonly Diagno
       continue;
     }
     const original = fs.readFileSync(absolutePath, "utf8");
-    const result = applyCodemods(original, toPosix(path.relative(projectRoot, absolutePath)), findings);
+    const result = applyCodemods(original, toPosix(path.relative(projectRoot, absolutePath)), findings, {
+      unsafe: includeUnsafe,
+    });
     if (!result.changed) continue;
     plan.entries.push({ filePath, absolutePath, original, fixed: result.code, fixedRules: result.fixedRules });
   }
@@ -126,6 +134,8 @@ export interface FixTarget {
 export interface FixPassOptions {
   /** `false` (`--no-lint`) leaves nothing to fix; `undefined` follows the config. */
   lint?: boolean;
+  /** Also apply codemods marked `safety: "unsafe"`. Default `false`. */
+  unsafe?: boolean;
   cache?: boolean;
   force?: boolean;
   offline?: boolean;
@@ -163,7 +173,10 @@ export const planFixPass = async (targets: readonly FixTarget[], options: FixPas
     for (const { analyzer, reason } of diagnosis.skipped) {
       result.skippedAnalyzers.push({ directory: target.directory, analyzer, reason });
     }
-    result.plans.push({ directory: target.directory, ...planFixes(target.directory, diagnosis.diagnostics) });
+    result.plans.push({
+      directory: target.directory,
+      ...planFixes(target.directory, diagnosis.diagnostics, { unsafe: options.unsafe }),
+    });
   }
   return result;
 };

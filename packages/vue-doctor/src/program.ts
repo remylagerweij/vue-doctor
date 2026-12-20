@@ -133,6 +133,7 @@ export const createProgram = (): Command => {
     .option("--fix", "Fix the reported findings of fixable rules with deterministic codemods, then scan the fixed code", false)
     .option("--dry-run", "With --fix: print the fixes as a unified diff instead of writing them (no scan)", false)
     .option("-w, --watch", "Watch for file changes and re-scan incrementally", false)
+    .option("--unsafe", "With --fix: also apply codemods that may alter edge-case behaviour", false)
     .action(async (directoryArg: string, options: Record<string, any>) => {
       try {
         if (options.quiet && options.debug) {
@@ -237,6 +238,7 @@ export const createProgram = (): Command => {
           const { runFixPass } = await import("./fix/runner.js");
           await runFixPass(prepared, {
             dryRun: options.dryRun === true,
+            unsafe: options.unsafe === true,
             displayRoot: resolvedDirectory,
             lint: isFromCli("lint") ? options.lint : undefined,
             cache: isFromCli("cache") ? options.cache : undefined,

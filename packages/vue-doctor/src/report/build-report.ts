@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { AnalyzerName, DiagnoseResult } from "../core/diagnose.js";
+import { CODEMODS, applyCodemods } from "../fix/codemods.js";
 import { getRuleMeta, PLUGIN_NAME } from "../plugin/registry.js";
 import { ruleIdOf } from "../plugin/rule-ids.js";
 import type { Diagnostic } from "../types.js";
@@ -62,6 +63,33 @@ const ruleDocsUrl = (category: string, ruleId: string): string =>
     ? docsUrl(`rules/${ruleId.slice(PLUGIN_NAME.length + 1)}`)
     : docsUrl(`rules/${slugify(category)}/${ruleId.replaceAll("/", "-")}`);
 
+const computeSafeSuggestion = (
+  sourceLines: readonly string[] | null,
+  file: string,
+  ruleId: string,
+  line: number,
+  column: number,
+  isCritical: boolean | undefined,
+): ReportFinding["suggestion"] => {
+  if (!sourceLines || isCritical || line < 1 || line > sourceLines.length) return undefined;
+  const raw = sourceLines.join("\n");
+  const codemod = CODEMODS.get(ruleId);
+  if (!codemod || codemod.safety !== "safe" || !codemod.appliesTo(file)) return undefined;
+  const result = applyCodemods(raw, file, new Map([[ruleId, [{ line, column }]]]), { unsafe: false });
+  if (!result.changed) return undefined;
+  const fixedLines = result.code.split(/\r?\n/);
+  if (fixedLines.length !== sourceLines.length) return undefined;
+  let changedIndex = -1;
+  for (let i = 0; i < sourceLines.length; i++) {
+    if (fixedLines[i] !== sourceLines[i]) {
+      if (changedIndex !== -1) return undefined;
+      changedIndex = i;
+    }
+  }
+  if (changedIndex !== line - 1) return undefined;
+  return { kind: "text", text: fixedLines[changedIndex] };
+};
+
 const compareText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 const compareFindings = (left: ReportFinding, right: ReportFinding): number =>
@@ -80,6 +108,10 @@ const toFinding = (
   const file = isInsideDirectory(projectRoot, absolute) ? relativePosix(projectRoot, absolute) : toPosix(diagnostic.filePath);
   const ruleId = ruleIdOf(diagnostic);
   const meta = getRuleMeta(diagnostic.plugin, diagnostic.rule);
+  const source = readSource(file);
+  const suggestion = meta?.fixable
+    ? computeSafeSuggestion(source, file, ruleId, diagnostic.line, diagnostic.column, meta.critical)
+    : undefined;
   const base = {
     ruleId,
     category: diagnostic.category,
@@ -96,13 +128,14 @@ const toFinding = (
     // A frame of a credential finding would print the credential itself: it never leaves the scanner.
     codeFrame: meta?.critical
       ? undefined
-      : buildCodeFrame(readSource(file), diagnostic.line, {
+      : buildCodeFrame(source, diagnostic.line, {
           contextLines: CODE_FRAME_CONTEXT_LINES,
           maxLineLength: CODE_FRAME_MAX_LINE_LENGTH,
         }),
     ...(diagnostic.fingerprint ? { fingerprint: diagnostic.fingerprint } : {}),
     ...(diagnostic.status ? { status: diagnostic.status } : {}),
     fixable: meta?.fixable ?? false,
+    ...(suggestion ? { suggestion } : {}),
   };
   const withoutPrompt = { ...base, agentPrompt: "" };
   return { ...withoutPrompt, agentPrompt: buildAgentPrompt(withoutPrompt, { projectRoot: promptRoot }) };
