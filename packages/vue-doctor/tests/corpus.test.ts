@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs helpers without type declarations
 import { parseShard, selectShard, summarizeReport } from "../scripts/benchmark/lib.mjs";
 // @ts-expect-error plain .mjs script without type declarations
-import { aggregate } from "../scripts/corpus/aggregate.mjs";
+import { aggregate, checkManifest, isVueProject } from "../scripts/corpus/aggregate.mjs";
 // @ts-expect-error plain .mjs script without type declarations
-import { toCorpusEntries } from "../scripts/corpus/discover.mjs";
+import { countVueFiles, judge, pickPackageJsons, selectBest, toCandidates, vueDependenciesOf } from "../scripts/corpus/discover.mjs";
 
 describe("corpus sharding", () => {
   it("parses i/n and rejects bad values", () => {
@@ -24,17 +24,80 @@ describe("corpus discovery", () => {
   const item = (overrides: Record<string, unknown>) => ({ full_name: "a/b", fork: false, archived: false, disabled: false, license: { spdx_id: "MIT" }, stargazers_count: 10, ...overrides });
 
   it("keeps permissively licensed, active repos and maps ids", () => {
-    expect(toCorpusEntries([item({})])).toEqual([{ id: "a__b", url: "https://github.com/a/b.git", license: "MIT", stars: 10 }]);
+    expect(toCandidates([item({})])).toEqual([{ id: "a__b", fullName: "a/b", url: "https://github.com/a/b.git", license: "MIT", stars: 10 }]);
   });
 
   it("drops forks, archives, unknown licences and unsafe names", () => {
     const dropped = [item({ fork: true }), item({ archived: true }), item({ license: null }), item({ license: { spdx_id: "GPL-3.0" } }), item({ full_name: "../x" }), item({ full_name: "a/.." })];
-    expect(toCorpusEntries(dropped)).toEqual([]);
+    expect(toCandidates(dropped)).toEqual([]);
+  });
+});
+
+describe("corpus verification", () => {
+  it("counts .vue files outside fixtures, build output and dependencies", () => {
+    const paths = ["src/A.vue", "src/B.vue", "node_modules/x/C.vue", "dist/D.vue", "test/fixtures/E.vue", "packages/ui/__tests__/F.vue", "tests/format/vue/G.vue", "docs/examples/H.vue", "playground/I.vue", "README.md"];
+    expect(countVueFiles(paths)).toBe(2);
+  });
+
+  it("picks the root package.json first, then the shallowest, never from node_modules", () => {
+    const paths = ["packages/a/b/package.json", "node_modules/x/package.json", "package.json", "packages/a/package.json"];
+    expect(pickPackageJsons(paths)).toEqual(["package.json", "packages/a/package.json", "packages/a/b/package.json"]);
+    expect(pickPackageJsons(paths, 1)).toEqual(["package.json"]);
+  });
+
+  it("reads Vue-ish dependencies from every dependency field", () => {
+    const manifest = { dependencies: { vue: "^3", lodash: "1" }, devDependencies: { "@nuxt/kit": "1" }, peerDependencies: { quasar: "2" } };
+    expect(vueDependenciesOf(manifest)).toEqual(["@nuxt/kit", "quasar", "vue"]);
+    expect(vueDependenciesOf({ dependencies: { react: "18" } })).toEqual([]);
+    expect(vueDependenciesOf(undefined)).toEqual([]);
+  });
+
+  it("rejects a repo without a Vue dependency or with too few .vue files, with the reason", () => {
+    expect(judge({ vueFiles: 50, dependencies: ["vue"] }, { minVueFiles: 10 })).toEqual({ ok: true });
+    expect(judge({ vueFiles: 50, dependencies: [] }, { minVueFiles: 10 })).toMatchObject({ ok: false, reason: expect.stringContaining("dependency") });
+    expect(judge({ vueFiles: 3, dependencies: ["vue"] }, { minVueFiles: 10 })).toMatchObject({ ok: false, reason: expect.stringContaining("3 .vue files") });
+  });
+
+  it("selects the best by stars and caps repositories per owner", () => {
+    const repo = (fullName: string, stars: number) => ({ id: fullName.replace("/", "__"), fullName, stars });
+    const verified = [repo("a/one", 10), repo("a/two", 90), repo("a/three", 80), repo("b/one", 50), repo("c/one", 5)];
+    const picked = selectBest(verified, { limit: 4, maxPerOwner: 2 }).map((entry: { fullName: string }) => entry.fullName);
+    expect(picked).toEqual(["a/two", "a/three", "b/one", "c/one"]);
+  });
+});
+
+describe("corpus manifest check", () => {
+  const vue = { meta: { projects: 1, sourceFiles: 4, framework: "vite" } };
+
+  it("detects Vue projects by framework and source files", () => {
+    expect(isVueProject(vue)).toBe(true);
+    expect(isVueProject({ meta: { projects: 1, sourceFiles: 4, framework: "unknown" } })).toBe(false);
+    expect(isVueProject({ meta: { projects: 0, sourceFiles: 0 } })).toBe(false);
+    expect(isVueProject({})).toBe(false);
+  });
+
+  it("flags missing shards, moved commits and unlisted repositories", () => {
+    const manifest = { repos: [{ id: "a", sha: "a".repeat(40) }, { id: "b", sha: "b".repeat(40) }, { id: "c", sha: "c".repeat(40) }] };
+    const repos = { a: { sha: "f".repeat(40) }, x: { sha: "x" } };
+    const problems = checkManifest(manifest, repos, [{ id: "c", error: "timeout" }]);
+    expect(problems).toHaveLength(3);
+    expect(problems.join("\n")).toMatch(/a: scanned ffffffff but the manifest pins aaaaaaaa/);
+    expect(problems.join("\n")).toMatch(/b: in the manifest but neither scanned nor failed/);
+    expect(problems.join("\n")).toMatch(/x: scanned but not in the manifest/);
+  });
+
+  it("excludes projects not detected as Vue from the statistics and reports them", () => {
+    const document = { format: "vue-doctor/benchmark@1", vueDoctorVersion: "1", repos: { good: { sha: "s", durationMs: 1, rules: { r: 1 }, ...vue }, docs: { sha: "s", durationMs: 1, rules: { r: 9 }, meta: { projects: 1, sourceFiles: 2, framework: "unknown" } } } };
+    const summary = aggregate([document], { repos: [{ id: "good", sha: "s" }, { id: "docs", sha: "s" }] });
+    expect(summary.scanned).toBe(1);
+    expect(summary.notVue).toEqual(["docs"]);
+    expect(summary.rules.find((rule: { ruleId: string }) => rule.ruleId === "r")).toMatchObject({ findings: 1, repos: 1 });
+    expect(summary.manifestProblems).toEqual([]);
   });
 });
 
 describe("corpus aggregation", () => {
-  const repo = (score: number, rules: Record<string, number>) => ({ durationMs: 1000, rules, meta: { score, sourceFiles: 10, framework: "vite" } });
+  const repo = (score: number, rules: Record<string, number>) => ({ sha: "s", durationMs: 1000, rules, meta: { score, projects: 1, sourceFiles: 10, framework: "vite" } });
   const document = { format: "vue-doctor/benchmark@1", vueDoctorVersion: "9.9.9", repos: { a: repo(90, { r1: 8, r2: 1 }), b: repo(70, { r1: 2 }) }, failures: [{ id: "c", error: "boom" }] };
 
   it("computes prevalence, concentration and distribution across documents", () => {

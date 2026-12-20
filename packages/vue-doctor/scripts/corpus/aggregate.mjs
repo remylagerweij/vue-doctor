@@ -1,7 +1,12 @@
 // Corpus aggregation: merges the shard results of `benchmark.mjs --repos-file ... --output` into one dataset and a
 // markdown report (rule prevalence, findings per KLOC-ish unit, concentration, score distribution, failures).
 //
-//   node scripts/corpus/aggregate.mjs <results-dir-or-file>... [--output corpus-summary.json] [--markdown corpus-summary.md]
+//   node scripts/corpus/aggregate.mjs <results-dir-or-file>... [--manifest benchmarks/corpus.json]
+//                                     [--output corpus-summary.json] [--markdown corpus-summary.md]
+//
+// With --manifest the scan is checked against the committed corpus manifest: every manifest repository must have a result
+// (or a recorded failure) at its pinned commit, and every scanned project must really have been detected as Vue. Repositories
+// that were not detected as Vue are listed and left out of the statistics; the exit code is 1 on any mismatch.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,17 +24,41 @@ const collectFiles = (inputs) =>
       .map((name) => path.join(input, name));
   });
 
+/** A scan counts as a Vue project when Vue Doctor found a project with a framework and source files. */
+export const isVueProject = (repo) => Boolean(repo.meta) && repo.meta.projects > 0 && repo.meta.sourceFiles > 0 && repo.meta.framework !== undefined && repo.meta.framework !== "unknown";
+
+/** Compares the shard results with the manifest; every returned string is a problem. */
+export const checkManifest = (manifest, repos, failures) => {
+  const problems = [];
+  const failed = new Set(failures.map((failure) => failure.id));
+  for (const expected of manifest.repos) {
+    const result = repos[expected.id];
+    if (!result) {
+      if (!failed.has(expected.id)) problems.push(`${expected.id}: in the manifest but neither scanned nor failed (shard missing?)`);
+    } else if (result.sha !== expected.sha) {
+      problems.push(`${expected.id}: scanned ${String(result.sha).slice(0, 8)} but the manifest pins ${expected.sha.slice(0, 8)}`);
+    }
+  }
+  const known = new Set(manifest.repos.map((repo) => repo.id));
+  for (const id of Object.keys(repos)) if (!known.has(id)) problems.push(`${id}: scanned but not in the manifest`);
+  return problems;
+};
+
 /** Pure aggregation over parsed shard documents. */
-export const aggregate = (documents) => {
-  const repos = {};
+export const aggregate = (documents, manifest) => {
+  const allRepos = {};
   const failures = [];
   const versions = new Set();
   for (const document of documents) {
     if (document.format !== "vue-doctor/benchmark@1") continue;
     versions.add(document.vueDoctorVersion);
-    Object.assign(repos, document.repos);
+    Object.assign(allRepos, document.repos);
     failures.push(...(document.failures ?? []));
   }
+  // Projects that were not detected as Vue stay out of every statistic; they are reported on their own.
+  const notVue = Object.keys(allRepos).filter((id) => !isVueProject(allRepos[id]));
+  const repos = Object.fromEntries(Object.entries(allRepos).filter(([id]) => !notVue.includes(id)));
+  const problems = manifest ? checkManifest(manifest, allRepos, failures) : [];
   const ids = Object.keys(repos);
   const scores = ids.map((id) => repos[id].meta?.score).filter((score) => typeof score === "number").sort((left, right) => left - right);
   const durations = ids.map((id) => repos[id].durationMs).sort((left, right) => left - right);
@@ -72,6 +101,9 @@ export const aggregate = (documents) => {
     vueDoctorVersions: [...versions],
     scanned,
     failed: failures.length,
+    notVue,
+    manifestProblems: problems,
+    expected: manifest?.repos.length,
     frameworks,
     score: { p10: percentile(scores, 0.1), p25: percentile(scores, 0.25), median: percentile(scores, 0.5), p75: percentile(scores, 0.75), p90: percentile(scores, 0.9) },
     durationMs: { median: percentile(durations, 0.5), p95: percentile(durations, 0.95), max: durations.at(-1) },
@@ -85,7 +117,7 @@ export const renderMarkdown = (summary) => {
   const lines = [
     `### Vue Doctor corpus scan (${summary.vueDoctorVersions.join(", ")})`,
     "",
-    `Scanned **${summary.scanned}** repositories, **${summary.failed}** failed (crash, timeout or fetch error).`,
+    `Scanned **${summary.scanned}** Vue repositories${summary.expected === undefined ? "" : ` of **${summary.expected}** in the manifest`}, **${summary.failed}** failed (crash, timeout or fetch error), **${summary.notVue.length}** not detected as Vue and left out.`,
     `Frameworks: ${Object.entries(summary.frameworks).map(([name, count]) => `${name} ${count}`).join(", ") || "none"}.`,
     `Score p10 / median / p90: ${summary.score.p10 ?? "-"} / ${summary.score.median ?? "-"} / ${summary.score.p90 ?? "-"}. Scan time median / p95 / max: ${((summary.durationMs.median ?? 0) / 1000).toFixed(1)}s / ${((summary.durationMs.p95 ?? 0) / 1000).toFixed(1)}s / ${((summary.durationMs.max ?? 0) / 1000).toFixed(1)}s.`,
     "",
@@ -101,6 +133,12 @@ export const renderMarkdown = (summary) => {
   if (noisy.length > 0) {
     lines.push("", "#### Dominated by one repo (triage first)", "", ...noisy.map((rule) => `- \`${rule.ruleId}\`: ${pct(rule.topShare)} of ${rule.findings} findings in \`${rule.topRepo}\``));
   }
+  if (summary.notVue.length > 0) {
+    lines.push("", "#### Not detected as Vue (excluded)", "", ...summary.notVue.slice(0, 50).map((id) => `- \`${id}\``));
+  }
+  if (summary.manifestProblems.length > 0) {
+    lines.push("", "#### Manifest mismatches", "", ...summary.manifestProblems.slice(0, 50).map((problem) => `- ${problem}`));
+  }
   if (summary.failures.length > 0) {
     lines.push("", "#### Failed scans", "", ...summary.failures.slice(0, 50).map((failure) => `- \`${failure.id}\`: ${String(failure.error).split("\n")[0]}`));
   }
@@ -110,19 +148,20 @@ export const renderMarkdown = (summary) => {
 export const main = (argv = process.argv.slice(2)) => {
   const { values, positionals } = parseArgs({
     args: argv,
-    options: { output: { type: "string", default: "corpus-summary.json" }, markdown: { type: "string" } },
+    options: { output: { type: "string", default: "corpus-summary.json" }, markdown: { type: "string" }, manifest: { type: "string" } },
     allowPositionals: true,
     strict: true,
   });
   if (positionals.length === 0) throw new Error("Pass at least one results file or directory.");
   const documents = collectFiles(positionals).map((file) => JSON.parse(fs.readFileSync(file, "utf-8")));
-  const summary = aggregate(documents);
+  const manifest = values.manifest ? JSON.parse(fs.readFileSync(path.resolve(values.manifest), "utf-8")) : undefined;
+  const summary = aggregate(documents, manifest);
   fs.writeFileSync(path.resolve(values.output), `${JSON.stringify(summary, null, 2)}\n`, "utf-8");
   const markdown = renderMarkdown(summary);
   if (values.markdown) fs.writeFileSync(path.resolve(values.markdown), markdown, "utf-8");
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
   process.stdout.write(markdown);
-  return 0;
+  return summary.manifestProblems.length > 0 || summary.notVue.length > 0 ? 1 : 0;
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -123,16 +123,24 @@ Unlabeled samples are counted in `total` and `unlabeled` but excluded from the f
 
 ## Corpus scan (top Vue repositories)
 
-Separate from the gate above. [`corpus.yml`](../.github/workflows/corpus.yml) runs monthly (and on demand) over the most-starred public repositories with `language:Vue`, a permissive licence (see `ALLOWED_LICENSES` in `scripts/corpus/discover.mjs`), no fork or archive, and a push within the last year. It answers different questions than the 25-repo benchmark: which rules are noisy or never fire, which files crash or slow a rule, and what a typical score is.
+Separate from the gate above. [`corpus.json`](./corpus.json) is a committed manifest of up to 1000 verified, popular public Vue/Nuxt repositories, each pinned to a commit. [`corpus.yml`](../.github/workflows/corpus.yml) scans it monthly (and on demand). It answers different questions than the 25-repo benchmark: which rules are noisy or never fire, which files crash or slow a rule, and what a typical score is.
 
-1. `discover` writes `corpus.json` (id `owner__repo`, URL, pinned HEAD SHA) through the GitHub search API plus `git ls-remote`.
-2. `scan` runs up to 20 shards of `benchmark.mjs --repos-file corpus.json --shard i/n --cleanup`. A crash or timeout is recorded under `failures`, never fails the shard.
-3. `aggregate` merges the shard results (`scripts/corpus/aggregate.mjs`) into `corpus-summary.json` and a markdown report: hit rate and findings per rule, the share held by the single largest repo (a high share points at one project or one pattern), score percentiles, scan times and failures.
+**Building the manifest** (`scripts/corpus/discover.mjs`, run by [`corpus-refresh.yml`](../.github/workflows/corpus-refresh.yml) or locally):
 
-Results are artifacts (90 days) and the job summary; nothing is committed. Dead-code analysis is off because it installs the dependencies of untrusted repositories. Only aggregates and links are published, never code.
+1. Candidates are the union of GitHub searches: primary language Vue, and the `vue`, `vuejs`, `vue3`, `nuxt`, `nuxt3`, `nuxtjs`, `quasar` and `vitepress` topics. Each search is split into star windows (the API returns at most 1000 results per query). Forks, archives and repos without a permissive licence (`ALLOWED_LICENSES`) are dropped.
+2. Each candidate is verified without cloning it: HEAD is pinned with `git ls-remote`, the file list comes from one Git Trees API call and the few `package.json` files from `raw.githubusercontent.com`. It must declare a dependency on `vue`, `nuxt`, `quasar` or a related package in a `package.json`, and have at least 10 `.vue` files outside `node_modules`, build output, tests, fixtures, examples, demos, docs and vendored code. Rejections are recorded in the manifest with their reason.
+3. The best by stars are kept, at most 5 per owner so one organisation cannot dominate.
+
+The manifest is refreshed by copying the `corpus-manifest` artifact of the refresh workflow over `corpus.json` in a pull request; review the added, dropped and re-pinned repositories in the diff. The scan itself never fetches anything that is not in the manifest.
+
+**Scanning** (`benchmark.mjs --repos-file benchmarks/corpus.json --shard i/n --cleanup`): up to 20 shards. A crash or timeout is recorded under `failures` and never fails the shard.
+
+**Checking and aggregating** (`scripts/corpus/aggregate.mjs --manifest benchmarks/corpus.json`): the scan is checked against the manifest. It reports repositories that are missing from the results (and not failed), scanned at another commit, or not in the manifest, and repositories that Vue Doctor itself did not detect as a Vue project (those are excluded from every statistic). Any mismatch makes the aggregate job fail, after the summary is uploaded. The report has hit rate and findings per rule, the share held by the single largest repo (a high share points at one project or one pattern), score percentiles, scan times and failures.
+
+Results are artifacts (90 days) and the job summary; nothing is committed. Dead-code analysis is off because it installs the dependencies of untrusted repositories. Only aggregates and links are published, never code. Opt-in preview rules are off in the scan (a scan cannot pass a config), so their prevalence is not measured here.
 
 ```bash
 GITHUB_TOKEN=$(gh auth token) npm run corpus:discover --workspace=@remylagerweij/vue-doctor -- --limit 50 --output /tmp/corpus.json
 npm run benchmark --workspace=@remylagerweij/vue-doctor -- --repos-file /tmp/corpus.json --shard 1/4 --cleanup --output /tmp/shard-1.json
-npm run corpus:aggregate --workspace=@remylagerweij/vue-doctor -- /tmp/shard-1.json
+npm run corpus:aggregate --workspace=@remylagerweij/vue-doctor -- /tmp/shard-1.json --manifest /tmp/corpus.json
 ```
