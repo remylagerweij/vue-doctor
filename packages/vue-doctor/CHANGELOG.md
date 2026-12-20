@@ -1,5 +1,37 @@
 # @remylagerweij/vue-doctor
 
+## 2.4.0
+
+### Minor Changes
+
+- c6a6f72: Add an opt-in Accessibility rule pack (`vue-doctor/accessibility/*`, 11 rules) that checks Vue templates and JSX/TSX: `require-img-alt`, `require-iframe-title`, `require-button-name`, `require-link-name`, `require-form-control-label`, `click-events-have-key-events`, `no-positive-tabindex`, `no-invalid-aria-attribute`, `no-invalid-role`, `no-aria-hidden-on-focusable` and `role-has-required-aria-props`.
+  
+  The rules ship off by default (preview). Turn them on in `vue-doctor.config.*` with `"rules": { "vue-doctor/accessibility/*": "warn" }` or per rule. Rules with default severity `off` can now be enabled through `rules` end to end (lint, template and project-check passes, and the analysis cache); a key that names the rule opts it in, and so does a group key of a category made up entirely of previews (`vue-doctor/accessibility/*`); broader keys such as `vue-doctor/*` or `*` only change severities and never opt in; the last matching key wins, `ignore.rules` still excludes them and presets never enable them.
+  
+  The rules only check native HTML elements, treat `:attr` bindings as present, skip elements with `v-bind="obj"`, and skip a component's root element (it receives attributes through fallthrough) and test files.
+- 1f62dd8: Add a Composition API rule pack as opt-in preview rules (off by default; enable each one in `rules`, they turn on by default in 3.0):
+  
+  - `vue-doctor/correctness/no-instance-api-after-await`: lifecycle hooks, `provide`/`inject`, `useSlots`/`useAttrs`/`useTemplateRef`/`useId`/`useModel` and imported `vue-router`/`vue-i18n` composables called after an `await` in a composable, `async setup()`, event handler or hook callback, where the component instance is gone. Top-level `await` in `<script setup>` and Nuxt plugin/middleware/`defineNuxtComponent` contexts are not reported.
+  - `vue-doctor/correctness/no-instance-api-in-async-callback`: the same APIs called inside `setTimeout`/`setInterval`/`requestAnimationFrame`/`nextTick`, promise reactions, event listeners or non-immediate `watch` callbacks.
+  - `vue-doctor/reactivity/no-unowned-watcher`: `watch`/`watchEffect` created after an `await` or in such a callback in component code, with the stop handle discarded, so it is never stopped.
+  - `vue-doctor/reactivity/no-reactive-spread-return`: `return { ...state }` of a `reactive()` object (or `setup()` props) from `setup()`, a composable or a Pinia setup store.
+  - `vue-doctor/reactivity/no-setup-props-destructure`: props destructured in a component's `setup()` parameter list or body (not `defineProps` in `<script setup>`).
+  - `vue-doctor/reactivity/no-primitive-watch-source`: `watch(state.count)`, `watch(props.count)` or `watch(count.value)` where the source is certainly a primitive, which Vue rejects as an invalid watch source.
+  
+  Rules that are off by default can now be enabled from the project config: a `rules` key that names the rule (`"vue-doctor/reactivity/no-unowned-watcher": "warn"`) runs it; a group key opts in previews only for a category made up entirely of previews (such as `vue-doctor/accessibility/*`), so `vue-doctor/reactivity/*` and `vue-doctor/*` change severities of the rules that already run but do not enable these. Opting in a rule also invalidates the analysis cache for the analyzer that runs it.
+- e5b5811: Implement faster worker-pooled template linting, unified `.gitignore` matching, incremental `--watch` mode, `explain <rule>` command, and safe verbose code frames:
+  
+  - **Worker-pooled ESLint template pass**: Extracted shared flat-config/lint core (`eslint-vue-core.ts`) and added a `worker_threads` worker (`eslint-worker.ts`) to shard batches across up to 4 workers with per-batch timeouts when scanning >24 `.vue` files from the built bundle, preserving deterministic diagnostic ordering and in-process fallback.
+  - **Unified `.gitignore` matcher**: Added `gitignore.ts` supporting root and nested `.gitignore` files, comments, trailing `/` directory patterns, leading `/` anchored patterns, `*`/`**`/`?`/`[...]` globs, and `!` negation overrides, wired into both `runEslintVue` and `listProjectSourceFiles`.
+  - **Incremental `--watch` mode**: Added `-w, --watch` flag and `watchProject` (`commands/watch.ts`) with recursive watching, ignore filters, ~150ms debouncing, `AnalysisCache` reuse, and concise score/error/warning delta output.
+  - **`explain <rule>` command**: Added dedicated lazy-loaded `commands/explain.ts` supporting canonical IDs, bare IDs, `vue/*`, and 1.x aliases via `findRuleMeta`, formatted metadata (including frameworks, CWE/OWASP, guidance, docs URL), `--json` output, and exit code 2 for unknown rules.
+  - **Verbose code frames**: Added safe compact code-frame previews in `--verbose` terminal output while skipping code frames whenever secret/env rules or `maskSecrets` apply.
+- 4110c9b: Add safe/unsafe codemod engine (`--unsafe`), 12 new deterministic idempotent codemods (expanding fixable rules from 2 to 14), and GitHub PR one-click suggestion blocks for single-line safe fixes.
+
+### Patch Changes
+
+- 176b2cd: Update dependencies: `oxlint` 1.86 to 1.98 (a file-level finding on a Vue file, such as `no-giant-component`, is now reported at the first line of the script including leading comments), `eslint` 10.17, `@typescript-eslint/parser` 8.76, `knip` 6.57 and `tsdown` 0.23.11.
+
 ## 2.3.0
 
 ### Minor Changes
