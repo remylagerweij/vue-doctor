@@ -75,7 +75,6 @@ export default defineNuxtConfig({
       srcDir: "app",
       serverDir: "custom-server",
       pagesDir: "views",
-      layoutsDir: "templates",
     });
   });
 

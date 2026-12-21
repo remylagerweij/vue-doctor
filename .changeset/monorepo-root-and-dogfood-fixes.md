@@ -35,4 +35,6 @@ Monorepo root scans, standalone Nitro servers, and fixes from running 2.4.0 on a
 - `no-array-index-as-key`: only keys of elements (`h()`, JSX), not `key` fields of plain objects.
 - `no-direct-dom-manipulation`: lookups that only read are not reported.
 - `secure-cookie-flags`: `sid` counts only as a word of its own, so a `sidebar` cookie is not a session cookie; the same for `author` and `accessibility`.
+- `prefer-defineProps-destructure`: a props object that the template spreads (`v-bind="{ ...props }"`) is not reported.
+- `no-async-setup-without-suspense`: not reported in Nuxt projects, where the root component wraps the whole app in `<Suspense>`.
 - Clearer messages for `no-giant-component`, `no-dependency-install-scripts` and `prefer-defineProps-destructure`.

@@ -129,6 +129,11 @@ const cases: RuleCases = {
   ],
   invalid: [
     {
+      name: "function spread into a rendered binding",
+      filename: "app/components/Row.vue",
+      code: `<template>\n  <Row v-bind="{ ...size }" @click="size" />\n</template>\n<script setup>\nfunction size() {\n  return window.innerWidth;\n}\n</script>\n`,
+    },
+    {
       name: "parameter of another function does not shadow the global",
       code: `export const id = (document) => document.id;\nexport const title = () => document.title;\n`,
     },

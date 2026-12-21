@@ -95,6 +95,7 @@ interface Job {
   filename: string;
   code: string;
   options?: Record<string, unknown>;
+  framework?: "nuxt" | "vite";
 }
 
 const jobs: Job[] = loadedRules.flatMap(({ id, cases }) => [
@@ -105,6 +106,7 @@ const jobs: Job[] = loadedRules.flatMap(({ id, cases }) => [
     filename: testCase.filename ?? DEFAULT_CASE_FILENAME,
     code: testCase.code,
     options: testCase.options,
+    framework: testCase.framework,
   })),
   ...cases.invalid.map((testCase, index) => ({
     ruleId: id,
@@ -113,27 +115,29 @@ const jobs: Job[] = loadedRules.flatMap(({ id, cases }) => [
     filename: testCase.filename ?? DEFAULT_CASE_FILENAME,
     code: testCase.code,
     options: testCase.options,
+    framework: testCase.framework,
   })),
 ]);
 
 describe("rule cases (oxlint + built plugin)", () => {
   let results: FileResult[] = [];
 
-  // One oxlint run for all cases without options keeps the whole suite to a few seconds; options
+  // One oxlint run for all cases without options or framework keeps the whole suite to a few seconds; options
   // are per rule in the oxlint config, so each distinct options object gets a run of its own.
   beforeAll(async () => {
     const groups = new Map<string, number[]>();
     jobs.forEach((job, index) => {
-      const key = job.options ? JSON.stringify([job.ruleId, job.options]) : "";
+      const key = job.options || job.framework ? JSON.stringify([job.options && job.ruleId, job.options, job.framework]) : "";
       groups.set(key, [...(groups.get(key) ?? []), index]);
     });
     results = Array.from<FileResult>({ length: jobs.length });
     await Promise.all(
       [...groups.values()].map(async (indexes) => {
-        const { ruleId, options } = jobs[indexes[0]];
+        const { ruleId, options, framework } = jobs[indexes[0]];
         const groupResults = await runOxlintOnFiles(
           indexes.map((index) => ({ filename: jobs[index].filename, code: jobs[index].code })),
           options ? { [ruleId]: options } : undefined,
+          framework,
         );
         indexes.forEach((jobIndex, position) => (results[jobIndex] = groupResults[position]));
       }),
