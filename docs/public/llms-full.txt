@@ -209,7 +209,7 @@
 - Confidence: medium
 - Fixable: No
 - Help: Use template refs: `const el = ref<HTMLElement>()` with `ref="el"` instead of `document.querySelector()`
-- Agent Guidance: Use a template ref (`const el = ref<HTMLElement | null>(null)` with `ref="el"`) and access `el.value` after mount instead of `document.querySelector`.
+- Agent Guidance: Use a template ref (`const el = ref<HTMLElement | null>(null)` with `ref="el"`) and access `el.value` after mount instead of `document.querySelector`. Lookups that only read (`if (document.querySelector("[role=dialog]"))`, `document.querySelector("h1")?.textContent`) are not reported.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/correctness/no-direct-dom-manipulation
 
 ## vue-doctor/correctness/no-instance-api-after-await
@@ -380,7 +380,7 @@
 - Confidence: medium
 - Fixable: No
 - Help: Guard browser globals with `if (import.meta.client)` or access them inside `onMounted()`
-- Agent Guidance: Browser globals do not exist during SSR. Guard access with `if (import.meta.client)` or move it into `onMounted()`. Code that only runs from client-only places is already fine: lifecycle hooks other than setup, template event handlers, DOM event listeners, `watch` callbacks without `immediate`, post-flush effects, `*.client.*` files and pages with `ssr: false` in `routeRules`. A function that is exported or returned from a composable cannot be traced to its callers; guard it inside.
+- Agent Guidance: Browser globals do not exist during SSR. Guard access with `if (import.meta.client)` or move it into `onMounted()`. Code that only runs from client-only places is already fine: lifecycle hooks other than setup, template event handlers, DOM event listeners, `watch` callbacks without `immediate`, post-flush effects, `onScopeDispose`, `*.client.*` files and pages with `ssr: false` in `routeRules`. A function that is exported or returned from a composable cannot be traced to its callers; guard it inside.
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/nuxt/nuxt-no-window-in-ssr
 
 ## vue-doctor/nuxt/nuxt-require-seo-meta

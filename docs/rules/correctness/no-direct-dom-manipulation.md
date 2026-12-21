@@ -23,7 +23,7 @@ Review the finding and update the code according to best practices below.
 
 ## Agent Guidance
 
-Use a template ref (`const el = ref<HTMLElement | null>(null)` with `ref="el"`) and access `el.value` after mount instead of `document.querySelector`.
+Use a template ref (`const el = ref<HTMLElement | null>(null)` with `ref="el"`) and access `el.value` after mount instead of `document.querySelector`. Lookups that only read (`if (document.querySelector("[role=dialog]"))`, `document.querySelector("h1")?.textContent`) are not reported.
 
 ---
 

@@ -30,4 +30,9 @@ Monorepo root scans, standalone Nitro servers, and fixes from running 2.4.0 on a
 - Accessibility rules check the root elements of a component with several roots.
 - `no-setup-props-destructure`: reports `const { x } = props` in `<script setup>`.
 - `server-no-console-in-handler`: the codemod also removes statements directly after a `case x:` or `default:` label.
+- `nuxt-no-window-in-ssr`: a parameter, variable or import named `document` or `window` is not the browser global. Handlers that call each other, `onScopeDispose` callbacks, and handlers whose name also occurs as a string or object key in the template are recognised as browser-only.
+- `no-mutation-in-computed`: arrays built by a helper function, or held by a `Map` that the getter fills, may be changed.
+- `no-array-index-as-key`: only keys of elements (`h()`, JSX), not `key` fields of plain objects.
+- `no-direct-dom-manipulation`: lookups that only read are not reported.
+- `secure-cookie-flags`: `sid` counts only as a word of its own, so a `sidebar` cookie is not a session cookie; the same for `author` and `accessibility`.
 - Clearer messages for `no-giant-component`, `no-dependency-install-scripts` and `prefer-defineProps-destructure`.

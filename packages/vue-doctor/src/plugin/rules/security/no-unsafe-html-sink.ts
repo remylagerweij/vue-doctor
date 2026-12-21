@@ -1,23 +1,8 @@
+import { RENDER_FUNCTIONS } from "../../constants.js";
 import { defineRule } from "../../define-rule.js";
 import { getRuleOptions, getStaticKeyName, getStringListOption } from "../../helpers.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
 import { HTML_INJECTION_PROPERTIES, UNSAFE_HTML_MESSAGE, collectTrustedNames, isKnownSafeHtml } from "./helpers.js";
-
-/** Render-function factories whose props object can carry `innerHTML` (Vue 3 `h`, Vue 2 `createElement`, compiled `_c`). */
-const RENDER_FUNCTIONS: ReadonlySet<string> = new Set([
-  "h",
-  "createElement",
-  "$createElement",
-  "createVNode",
-  "createElementVNode",
-  "createBlock",
-  "createElementBlock",
-  "_c",
-  "jsx",
-  "jsxs",
-  "_jsx",
-  "_jsxs",
-]);
 
 /** Vue 2 render-function data objects that nest DOM properties (`{ domProps: { innerHTML } }`). */
 const NESTED_PROP_OBJECTS: ReadonlySet<string> = new Set(["domProps", "props", "attrs"]);

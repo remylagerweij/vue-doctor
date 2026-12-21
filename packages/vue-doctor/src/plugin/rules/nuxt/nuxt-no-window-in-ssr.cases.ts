@@ -3,6 +3,39 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "callback parameter named document",
+      filename: "server/utils/records.ts",
+      code: `export const ids = (documents) => documents.map((document) => document.id);\n`,
+    },
+    {
+      name: "function parameter named window",
+      filename: "app/utils/format.ts",
+      code: `export const label = (window: Range): string => \`\${window.start} - \${window.end}\`;\n`,
+    },
+    {
+      name: "destructured parameter, loop variable and local constant",
+      code: `export function read({ document }, documents) {\n  for (const navigator of documents) use(navigator.id, document.id);\n  const window = documents[0];\n  return window.id;\n}\n`,
+    },
+    {
+      name: "imported binding",
+      code: `import { document } from "./fixtures";\nexport const title = document.title;\n`,
+    },
+    {
+      name: "click handler whose name also occurs as a string and an object key in the template",
+      filename: "app/components/CopyButton.vue",
+      code: `<template>\n  <Button :icon="copied ? 'check' : 'copy'" :labels="{ copy: text }" @click="copy" />\n</template>\n<script setup lang="ts">\nasync function copy() {\n  await navigator.clipboard.writeText("x");\n}\n</script>\n`,
+    },
+    {
+      name: "click handlers and listeners that call each other",
+      filename: "app/components/RowMenu.vue",
+      code: `<template>\n  <button @click="toggle">Menu</button>\n</template>\n<script setup lang="ts">\nfunction onOutside() {\n  close();\n}\nfunction listen(on) {\n  document[on ? "addEventListener" : "removeEventListener"]("click", onOutside);\n}\nfunction toggle() {\n  listen(true);\n}\nfunction close() {\n  listen(false);\n}\nonBeforeUnmount(() => listen(false));\n</script>\n`,
+    },
+    {
+      name: "onScopeDispose callback",
+      filename: "app/composables/usePoll.ts",
+      code: `export function usePoll(tick) {\n  onMounted(() => document.addEventListener("visibilitychange", tick));\n  onScopeDispose(() => document.removeEventListener("visibilitychange", tick));\n}\n`,
+    },
+    {
       name: "inside onMounted",
       filename: "src/Comp.vue",
       code: `<script setup>\nonMounted(() => { width.value = window.innerWidth; });\n</script>\n`,
@@ -95,6 +128,19 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "parameter of another function does not shadow the global",
+      code: `export const id = (document) => document.id;\nexport const title = () => document.title;\n`,
+    },
+    {
+      name: "ambient declaration is still the global",
+      code: `declare const window: { config: string };\nexport const config = window.config;\n`,
+    },
+    {
+      name: "functions that call each other, one of them also called during setup",
+      filename: "app/components/Panel.vue",
+      code: `<script setup lang="ts">\nfunction open() {\n  document.body.focus();\n  close();\n}\nfunction close() {\n  if (busy) open();\n}\nclose();\nonMounted(open);\n</script>\n`,
+    },
     {
       name: "window at the top level of script setup",
       filename: "src/Comp.vue",

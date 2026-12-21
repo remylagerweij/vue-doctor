@@ -228,6 +228,42 @@ export const bindsName = (pattern: EsTreeNode | null | undefined, name: string):
   }
 };
 
+const statementBindsName = (statement: EsTreeNode, name: string): boolean => {
+  const declaration = statement.type === "ExportNamedDeclaration" ? (statement.declaration ?? statement) : statement;
+  switch (declaration.type) {
+    case "VariableDeclaration":
+      // `declare const window: X` types the global; it does not create a variable.
+      return !declaration.declare && (declaration.declarations as EsTreeNode[]).some((declarator) => bindsName(declarator.id, name));
+    case "FunctionDeclaration":
+    case "ClassDeclaration":
+      return declaration.id?.name === name;
+    case "ImportDeclaration":
+      return (declaration.specifiers as EsTreeNode[]).some((specifier) => specifier.local?.name === name);
+    default:
+      return false;
+  }
+};
+
+/** Whether a parameter, variable, function or import of the file binds `name` where `at` is, so it is not the global. */
+export const isLocallyBound = (name: string, at: EsTreeNode): boolean => {
+  for (let current = at.parent; current; current = current.parent) {
+    if (isFunctionNode(current)) {
+      if ((current.params ?? []).some((param: EsTreeNode) => bindsName(param, name))) return true;
+    } else if (current.type === "CatchClause") {
+      if (bindsName(current.param, name)) return true;
+    } else {
+      const statements: EsTreeNode[] =
+        current.type === "Program" || current.type === "BlockStatement"
+          ? current.body
+          : current.type === "SwitchStatement"
+            ? current.cases.flatMap((switchCase: EsTreeNode) => switchCase.consequent)
+            : [current.init, current.left].filter((part) => part?.type === "VariableDeclaration");
+      if (statements.some((statement) => statementBindsName(statement, name))) return true;
+    }
+  }
+  return false;
+};
+
 /**
  * The declarators of `name` that are in scope at `at`: declared at the top level or in a function
  * enclosing `at`. Empty when a closer function parameter binds the same name (it shadows them).
