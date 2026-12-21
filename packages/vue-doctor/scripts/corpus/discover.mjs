@@ -116,9 +116,13 @@ export const judge = ({ vueFiles, dependencies }, { minVueFiles }) => {
 export const selectBest = (verified, { limit, maxPerOwner }) => {
   const perOwner = new Map();
   const selected = [];
+  const seen = new Set();
   for (const repo of [...verified].sort((left, right) => right.stars - left.stars || left.id.localeCompare(right.id))) {
     const owner = repo.fullName.split("/")[0].toLowerCase();
     if ((perOwner.get(owner) ?? 0) >= maxPerOwner) continue;
+    // Mirrors point at the same commit; only the most starred one counts.
+    if (repo.sha && seen.has(repo.sha)) continue;
+    seen.add(repo.sha);
     perOwner.set(owner, (perOwner.get(owner) ?? 0) + 1);
     selected.push(repo);
     if (selected.length >= limit) break;
@@ -265,6 +269,7 @@ export const main = async (argv = process.argv.slice(2)) => {
   const accepted = [];
   const rejected = [];
   const perOwner = new Map();
+  const commits = new Set();
   let done = 0;
   // Verification stops once enough repositories are accepted *after* the per-owner cap, so the cap is applied up front.
   const worker = async (candidate) => {
@@ -276,6 +281,8 @@ export const main = async (argv = process.argv.slice(2)) => {
     if (facts.error) return void rejected.push({ id: candidate.id, reason: facts.error });
     const verdict = judge(facts, { minVueFiles: numbers["min-vue-files"] });
     if (!verdict.ok) return void rejected.push({ id: candidate.id, stars: candidate.stars, reason: verdict.reason });
+    if (commits.has(facts.sha)) return void rejected.push({ id: candidate.id, stars: candidate.stars, reason: "same commit as another repository" });
+    commits.add(facts.sha);
     perOwner.set(owner, (perOwner.get(owner) ?? 0) + 1);
     accepted.push({ ...candidate, sha: facts.sha, ...(facts.directory === "." ? {} : { directory: facts.directory }), vueFiles: facts.vueFiles, dependencies: facts.dependencies });
   };

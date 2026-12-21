@@ -1,6 +1,6 @@
 {
   "format": "vue-doctor/corpus-manifest@1",
-  "generatedAt": "2026-12-21T06:07:02.998Z",
+  "generatedAt": "2026-12-21T18:38:34.313Z",
   "criteria": {
     "queries": [
       "language:Vue",
@@ -9927,21 +9927,6 @@
       ]
     },
     {
-      "id": "thinkgem__jeesite-vue",
-      "url": "https://github.com/thinkgem/jeesite-vue.git",
-      "license": "Apache-2.0",
-      "stars": 203,
-      "sha": "20164b97b8d78a36de7db08461dd698531c0ad9f",
-      "vueFiles": 316,
-      "dependencies": [
-        "@vue/compiler-sfc",
-        "@vue/runtime-core",
-        "@vue/runtime-dom",
-        "@vue/shared",
-        "vue"
-      ]
-    },
-    {
       "id": "vuepont__elevenlabs-ui-vue",
       "url": "https://github.com/vuepont/elevenlabs-ui-vue.git",
       "license": "MIT",
@@ -14137,6 +14122,17 @@
         "vue",
         "vue-template-compiler"
       ]
+    },
+    {
+      "id": "TYPO3-Headless__nuxt-typo3",
+      "url": "https://github.com/TYPO3-Headless/nuxt-typo3.git",
+      "license": "MIT",
+      "stars": 100,
+      "sha": "ee970ee4bd726bdffae16bc557e4a4ba755853ab",
+      "vueFiles": 33,
+      "dependencies": [
+        "nuxt"
+      ]
     }
   ],
   "rejected": [
@@ -17149,6 +17145,11 @@
       "id": "nuxt-modules__algolia",
       "stars": 203,
       "reason": "only 1 .vue files (minimum 10)"
+    },
+    {
+      "id": "thinkgem__jeesite-vue",
+      "stars": 203,
+      "reason": "same commit as another repository"
     },
     {
       "id": "JiLiZART__BBob",

@@ -1,4 +1,5 @@
-import { getFilename, isFunctionNode, isSetupFunction } from "../../helpers.js";
+import { isComponentSetup } from "../../composition-api.js";
+import { getFilename, isFunctionNode } from "../../helpers.js";
 import { defineRule } from "../../define-rule.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
 
@@ -42,7 +43,7 @@ export default defineRule({
         // Arrow functions inherit `this`, every other function binds its own (Options API
         // methods, computed getters, ...), so only the nearest binding matters.
         const owner = findThisOwner(node);
-        if (owner === null ? !isScriptSetup : !isSetupFunction(owner)) return;
+        if (owner === null ? !isScriptSetup : !isComponentSetup(owner, getFilename(context))) return;
 
         context.report({
           node,

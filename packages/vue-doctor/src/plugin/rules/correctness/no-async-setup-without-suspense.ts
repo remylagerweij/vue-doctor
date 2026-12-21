@@ -1,4 +1,5 @@
-import { findEnclosingFunction, getFilename, isSetupFunction } from "../../helpers.js";
+import { isComponentSetup } from "../../composition-api.js";
+import { findEnclosingFunction, getFilename } from "../../helpers.js";
 import { defineRule } from "../../define-rule.js";
 import { isNuxtContext, isNuxtSuspenseEntry } from "../../nuxt-files.js";
 import type { EsTreeNode, RuleContext, RuleVisitors } from "../../types.js";
@@ -26,7 +27,7 @@ export default defineRule({
         // top-level (script setup) or inside the setup() hook itself. An await inside a nested
         // function (onMounted callback, event handler, helper) does not.
         const enclosingFunction = findEnclosingFunction(node);
-        if (enclosingFunction && !isSetupFunction(enclosingFunction)) return;
+        if (enclosingFunction && !isComponentSetup(enclosingFunction, getFilename(context))) return;
 
         context.report({
           node,

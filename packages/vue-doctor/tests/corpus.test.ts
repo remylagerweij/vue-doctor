@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs helpers without type declarations
 import { addWithheld, countVisibleSeverities, parseShard, selectShard, splitSecretRules, summarizeReport } from "../scripts/benchmark/lib.mjs";
@@ -73,6 +74,17 @@ describe("corpus verification", () => {
     const verified = [repo("a/one", 10), repo("a/two", 90), repo("a/three", 80), repo("b/one", 50), repo("c/one", 5)];
     const picked = selectBest(verified, { limit: 4, maxPerOwner: 2 }).map((entry: { fullName: string }) => entry.fullName);
     expect(picked).toEqual(["a/two", "a/three", "b/one", "c/one"]);
+  });
+
+  it("keeps only the most starred of two repositories at the same commit", () => {
+    const verified = [{ id: "a__mirror", fullName: "a/mirror", stars: 5, sha: "1" }, { id: "a__main", fullName: "a/main", stars: 9, sha: "1" }];
+    expect(selectBest(verified, { limit: 5, maxPerOwner: 5 }).map((entry: { id: string }) => entry.id)).toEqual(["a__main"]);
+  });
+
+  it("has a manifest of 1000 distinct repositories and commits", () => {
+    const { repos } = JSON.parse(fs.readFileSync(new URL("../../../benchmarks/corpus.json", import.meta.url), "utf8"));
+    expect(new Set(repos.map((repo: { id: string }) => repo.id)).size).toBe(1000);
+    expect(new Set(repos.map((repo: { sha: string }) => repo.sha)).size).toBe(1000);
   });
 });
 

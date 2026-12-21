@@ -3,6 +3,11 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "await in an Options API method called setup",
+      filename: "src/Comp.vue",
+      code: `<script>\nexport default { methods: { async setup() { await this.load(); } } };\n</script>\n`,
+    },
+    {
       name: "await inside a lifecycle callback",
       filename: "src/Comp.vue",
       code: `<script setup>\nonMounted(async () => { await load(); });\n</script>\n`,

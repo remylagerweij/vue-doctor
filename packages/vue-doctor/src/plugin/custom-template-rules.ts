@@ -196,16 +196,34 @@ const accessibilityTemplateRule = (rule: DefinedAccessibilityRule): Rule.RuleMod
 /** Formats `<NuxtImg>` passes through untouched, so there is nothing to optimise. */
 const UNOPTIMIZED_IMAGE_SOURCE = /^data:|\.svg(?:[?#]|$)/i;
 
+/** Templates that nuxt-og-image renders to a picture (Satori, Takumi): plain elements only. */
+const OG_IMAGE_TEMPLATE = /\/og-?image\/|\.(?:satori|takumi)\.vue$/i;
+
+/** The end of a `src` that is known statically: the attribute, or the tail of a string or template literal. */
+const getImageSourceText = (tag: EsTreeNode): string => {
+  for (const attribute of tag.startTag.attributes as EsTreeNode[]) {
+    if (!attribute.directive) {
+      if (attribute.key.name === "src") return attribute.value?.value ?? "";
+      continue;
+    }
+    if (attribute.key.name?.name !== "bind" || attribute.key.argument?.name !== "src") continue;
+    const source = attribute.value?.expression;
+    if (source?.type === "Literal") return String(source.value);
+    if (source?.type === "TemplateLiteral") return source.quasis.at(-1)?.value.cooked ?? "";
+  }
+  return "";
+};
+
 /** The template half of `nuxt-no-img-element`: `<img>` tags; the oxlint half sees `h("img")`. */
 const nuxtNoImgElement: Rule.RuleModule = {
   meta: { type: "suggestion", docs: { description: "Prefer <NuxtImg> when @nuxt/image is installed" }, schema: [] },
   create(context) {
     const services = context.sourceCode.parserServices as unknown as Partial<TemplateParserServices>;
     if (!services.defineTemplateBodyVisitor || isTestFile(context.filename, context.cwd)) return {};
+    if (OG_IMAGE_TEMPLATE.test(context.filename.replaceAll("\\", "/"))) return {};
     return services.defineTemplateBodyVisitor({
       "VElement[name='img']"(node: EsTreeNode) {
-        const source = node.startTag.attributes.find((attribute: EsTreeNode) => !attribute.directive && attribute.key.name === "src");
-        if (source?.value && UNOPTIMIZED_IMAGE_SOURCE.test(source.value.value)) return;
+        if (UNOPTIMIZED_IMAGE_SOURCE.test(getImageSourceText(node))) return;
         context.report({
           node: node.startTag as never,
           message: "Using <img> in Nuxt — use <NuxtImg> from @nuxt/image for automatic optimization",

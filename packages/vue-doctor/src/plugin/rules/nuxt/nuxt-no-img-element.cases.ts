@@ -37,6 +37,8 @@ const cases: RuleCases = {
     valid: [
       { name: "NuxtImg component", filename: "src/Comp.vue", code: `<template>\n<NuxtImg src="/a.png" alt="A" />\n</template>\n` },
       { name: "SVG, which is not optimised", filename: "src/Comp.vue", code: `<template>\n<img src="/logo.svg" alt="Logo">\n</template>\n` },
+      { name: "bound SVG source", filename: "src/Comp.vue", code: "<template>\n<img :src=\"`/kit/${name}.svg`\" alt=\"\">\n</template>\n" },
+      { name: "OG image template", filename: "src/components/OgImage/Card.takumi.vue", code: `<template>\n<img src="/a.png" alt="">\n</template>\n` },
       { name: "inline data image", filename: "src/Comp.vue", code: `<template>\n<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">\n</template>\n` },
     ],
     invalid: [
