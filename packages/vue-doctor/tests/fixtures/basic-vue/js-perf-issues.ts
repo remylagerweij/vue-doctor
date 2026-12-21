@@ -23,8 +23,8 @@ for (const i of items) {
 }
 
 // js-min-max-loop
-items.sort()[0]; // Min
-items.sort()[items.length - 1]; // Max
+items.sort((a, b) => a - b)[0]; // Min
+items.sort((a, b) => a - b)[items.length - 1]; // Max
 
 // js-set-map-lookups
 const seen: number[] = [];

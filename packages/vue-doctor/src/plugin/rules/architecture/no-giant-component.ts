@@ -43,7 +43,7 @@ export default defineRule({
         if (isComponentFile) {
           context.report({
             node,
-            message: `Component has ${totalLines}+ lines — consider extracting logic into composables or child components`,
+            message: `${isVueFile ? "Component script" : "Component file"} has ${totalLines} lines — consider extracting logic into composables or child components`,
           });
         }
       }

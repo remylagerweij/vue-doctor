@@ -1,5 +1,5 @@
 import type { Rule } from "eslint";
-import { getStaticKeyName } from "./helpers.js";
+import { getRuleOptions, getStaticKeyName, getStringListOption } from "./helpers.js";
 import clickEventsHaveKeyEvents from "./rules/accessibility/click-events-have-key-events.js";
 import { fromTemplateElement, type DefinedAccessibilityRule } from "./rules/accessibility/helpers.js";
 import noAriaHiddenOnFocusable from "./rules/accessibility/no-aria-hidden-on-focusable.js";
@@ -13,8 +13,8 @@ import requireImgAlt from "./rules/accessibility/require-img-alt.js";
 import requireLinkName from "./rules/accessibility/require-link-name.js";
 import roleHasRequiredAriaProps from "./rules/accessibility/role-has-required-aria-props.js";
 import { isTestFile } from "./test-files.js";
-import { HTML_INJECTION_PROPERTIES, UNSAFE_HTML_MESSAGE, isKnownSafeHtml } from "./rules/security/helpers.js";
-import type { EsTreeNode } from "./types.js";
+import { HTML_INJECTION_PROPERTIES, UNSAFE_HTML_MESSAGE, collectTrustedNames, isKnownSafeHtml } from "./rules/security/helpers.js";
+import type { EsTreeNode, RuleContext } from "./types.js";
 import {
   JAVASCRIPT_PLACEHOLDER_MESSAGE,
   JAVASCRIPT_URL_MESSAGE,
@@ -68,19 +68,29 @@ const noUnsafeHtmlSink: Rule.RuleModule = {
   meta: {
     type: "problem",
     docs: { description: "Disallow binding unsanitised HTML with v-html / :innerHTML" },
-    schema: [],
+    schema: [{ type: "object" }],
   },
   create(context) {
     const services = context.sourceCode.parserServices as unknown as Partial<TemplateParserServices>;
     // Without vue-eslint-parser (a plain script file) there is no template to visit.
     if (!services.defineTemplateBodyVisitor) return {};
+    const sanitizers = new Set(getStringListOption(getRuleOptions(context as unknown as RuleContext), "sanitizers"));
+    const scriptNames = new Set<string>();
+    for (const statement of (context.sourceCode.ast as unknown as EsTreeNode).body as EsTreeNode[]) {
+      if (statement.type === "VariableDeclaration") collectTrustedNames(statement, scriptNames, sanitizers);
+    }
 
     return services.defineTemplateBodyVisitor({
       "VAttribute[directive=true]"(attribute: EsTreeNode) {
         const directive: string = attribute.key.name.name;
-        // Names are not proof of safety: only literals and direct sanitizer calls pass.
+        // Names are not proof of safety: only literals, sanitizer calls and script constants bound to those
+        // pass. A `v-for` or slot variable of the same name shadows the constant.
+        const names = new Set(scriptNames);
+        for (const reference of (attribute.value?.references ?? []) as EsTreeNode[]) {
+          if (reference.variable) names.delete(reference.id.name);
+        }
         const unsafe = (expressions: EsTreeNode[]): boolean =>
-          expressions.some((expression) => !isKnownSafeHtml(expression));
+          expressions.some((expression) => !isKnownSafeHtml(expression, { names, sanitizers }));
 
         if (directive === "html") {
           const expression = attribute.value?.expression;

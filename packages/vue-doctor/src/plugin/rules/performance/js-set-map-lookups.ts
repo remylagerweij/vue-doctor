@@ -1,4 +1,6 @@
-import { createLoopAwareVisitors } from "../../helpers.js";
+import { bindsName } from "../../composition-api.js";
+import { LOOP_TYPES } from "../../constants.js";
+import { WALK_STOP, createLoopAwareVisitors, isFunctionNode, walkAst } from "../../helpers.js";
 import { defineRule } from "../../define-rule.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
 
@@ -49,6 +51,33 @@ const getArrayName = (node: EsTreeNode | null | undefined): string | null => {
   return null;
 };
 
+const enclosingLoop = (node: EsTreeNode): EsTreeNode | null => {
+  for (let current = node.parent; current; current = current.parent) {
+    if (LOOP_TYPES.includes(current.type)) return current;
+  }
+  return null;
+};
+
+/** Whether `loop` declares `name` (its own variable, one in its body, or a callback parameter). */
+const declaresName = (loop: EsTreeNode, name: string): boolean => {
+  let found = false;
+  walkAst(loop, (node) => {
+    if (node.type === "VariableDeclarator") found = bindsName(node.id, name);
+    else if (isFunctionNode(node)) found = (node.params ?? []).some((param: EsTreeNode) => bindsName(param, name));
+    return found ? WALK_STOP : undefined;
+  });
+  return found;
+};
+
+/** Whether the array only exists within one pass of the loop, so no Set can be made before it. */
+const isBuiltInsideLoop = (receiver: EsTreeNode, loop: EsTreeNode): boolean => {
+  const names = new Set<string>();
+  walkAst(receiver, (node) => {
+    if (node.type === "Identifier") names.add(node.name);
+  });
+  return [...names].some((name) => declaresName(loop, name));
+};
+
 export default defineRule({
   meta: {
     id: "js-set-map-lookups",
@@ -61,7 +90,7 @@ export default defineRule({
     since: "1.0.0",
     help: "Convert the array to a `Set` before the loop for O(1) lookups instead of O(n)",
     agentGuidance:
-      "Convert the array used for `includes`/`indexOf` lookups inside the loop into a `Set` created once before the loop. Small constant lists (an array literal of up to 16 elements that is never grown) are not reported: a linear scan over them is as fast as hashing.",
+      "Convert the array used for `includes`/`indexOf` lookups inside the loop into a `Set` created once before the loop. For a list the loop itself fills (`if (!seen.includes(x)) seen.push(x)`), collect into a `Set` instead, or keep one next to the list. An array created inside the loop is not reported: there is nothing to convert before it. Small constant lists (an array literal of up to 16 elements that is never grown) are not reported: a linear scan over them is as fast as hashing.",
   },
   create: (context: RuleContext) => {
     // Without type information the receiver is only treated as an array when its array-ness is
@@ -71,6 +100,7 @@ export default defineRule({
     const arrayRefs = new Set<string>();
     const smallLiteralNames = new Set<string>();
     const grownNames = new Set<string>();
+    const growths: { name: string; node: EsTreeNode }[] = [];
     const candidates: { node: EsTreeNode; methodName: string; receiverName: string | null }[] = [];
 
     const recordDeclaration = (name: string, isArray: boolean): void => {
@@ -134,8 +164,10 @@ export default defineRule({
 
     const recordGrowth = (node: EsTreeNode): void => {
       const target = unwrap(node);
-      if (target?.type === "Identifier") grownNames.add(target.name);
-      else if (target?.type === "MemberExpression" && target.object?.type === "Identifier") grownNames.add(target.object.name);
+      const name = getArrayName(target);
+      if (name === null) return;
+      grownNames.add(name);
+      growths.push({ name, node });
     };
 
     return {
@@ -151,9 +183,14 @@ export default defineRule({
       "Program:exit"() {
         for (const { node, methodName, receiverName } of candidates) {
           if (receiverName !== null && smallLiteralNames.has(receiverName) && !grownNames.has(receiverName)) continue;
+          const loop = enclosingLoop(node);
+          if (loop && isBuiltInsideLoop(node.callee.object, loop)) continue;
+          const isFilledByLoop = growths.some((growth) => growth.name === receiverName && enclosingLoop(growth.node) === loop);
           context.report({
             node,
-            message: `array.${methodName}() in a loop is O(n) per call — convert to a Set for O(1) lookups`,
+            message: `array.${methodName}() in a loop is O(n) per call — ${
+              isFilledByLoop ? "the loop also fills this array, so collect into a Set (or keep one next to it)" : "convert to a Set for O(1) lookups"
+            }`,
           });
         }
       },

@@ -3,6 +3,22 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "meta next to a canonical link, which useSeoMeta cannot set",
+      code: `useHead({ meta: [{ name: "robots", content: "noindex" }], link: [{ rel: "canonical", href: url }] });\n`,
+    },
+    {
+      name: "meta next to a JSON-LD script",
+      code: `useHead({ title: "Home", meta: [{ name: "description", content: "x" }], script: [{ type: "application/ld+json", innerHTML: json }] });\n`,
+    },
+    {
+      name: "meta array built at runtime",
+      code: `useHead({ meta: tags.map((tag) => ({ name: tag.name, content: tag.value })) });\n`,
+    },
+    {
+      name: "meta array with a spread or a dynamic name",
+      code: `useHead({ meta: [...shared, { name: key, content: "x" }] });\n`,
+    },
+    {
       name: "useSeoMeta",
       code: `useSeoMeta({ title: "Home", description: "Welcome" });\n`,
     },
@@ -20,6 +36,10 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "literal tag names with dynamic content",
+      code: `useHead({ meta: [{ name: "description", content: () => description.value }] });\n`,
+    },
     {
       name: "useHead with a meta array",
       code: `useHead({ meta: [{ name: "description", content: "Welcome" }] });\n`,

@@ -13,6 +13,7 @@ export interface RuleContext {
   getFilename?: () => string;
   /** Shared settings from the lint config; Vue Doctor's own live under `"vue-doctor"`. */
   settings?: Record<string, unknown>;
+  sourceCode?: object;
 }
 
 export interface RuleVisitors {

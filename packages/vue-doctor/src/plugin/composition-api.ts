@@ -206,7 +206,7 @@ const nearestFunction = (node: EsTreeNode): EsTreeNode | null => {
   return null;
 };
 
-const bindsName = (pattern: EsTreeNode | null | undefined, name: string): boolean => {
+export const bindsName = (pattern: EsTreeNode | null | undefined, name: string): boolean => {
   if (!pattern) return false;
   switch (pattern.type) {
     case "Identifier":

@@ -7,7 +7,7 @@ eval("console.log('evil')");
 
 // no-v-html
 // WARNING: Do not include an unescaped closing script tag here or it breaks the Vue SFC parser!
-const badContent = '<script>alert(1)';
+const badContent = `<script>alert(${location.search})`;
 
 // no-unsafe-html-sink (script side)
 document.body.innerHTML = decodeURIComponent(location.hash);

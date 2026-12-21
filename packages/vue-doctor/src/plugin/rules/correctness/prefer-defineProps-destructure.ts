@@ -35,6 +35,9 @@ const usesObjectAsValue = (program: EsTreeNode, declarator: EsTreeNode): boolean
   return found;
 };
 
+// Longer inline types (`defineProps<{ … }>()`) would drown the message.
+const MAX_TYPE_LENGTH = 40;
+
 export default defineRule({
   meta: {
     id: "prefer-defineProps-destructure",
@@ -51,6 +54,13 @@ export default defineRule({
       "Only reported on Vue 3.5+ projects with reactive props destructure enabled, and only when the props object is used solely as `props.x`. Replace `const props = defineProps<Props>()` (or `withDefaults(defineProps<Props>(), { ... })`) with `const { a, b = 1 } = defineProps<Props>()` and rename `props.a` to `a`. Watch a destructured prop through a getter (`watch(() => a, ...)`) and pass it to composables as `toRef(() => a)` or `() => a`.",
   },
   create: (context: RuleContext) => {
+    /** The call's type arguments when they are type names (`<Props>`), `<…>` for an inline type, or `""`. */
+    const typeArguments = (call: EsTreeNode): string => {
+      const node = call.typeArguments ?? call.typeParameters;
+      const sourceCode = context.sourceCode as { getText?: (node: EsTreeNode) => string } | undefined;
+      const text = node ? (sourceCode?.getText?.(node) ?? "").replace(/\s+/g, " ") : "";
+      return text === "" || (text.length <= MAX_TYPE_LENGTH && /^[\w.<>, ]+$/.test(text)) ? text : "<…>";
+    };
     const candidates: EsTreeNode[] = [];
     let program: EsTreeNode | null = null;
 
@@ -69,10 +79,12 @@ export default defineRule({
           const name: string = declarator.id.name;
           if (usesObjectAsValue(program, declarator)) continue;
           if (template !== null && templateUsesBindingAsValue(template, name)) continue;
-          const source = isWithDefaultsCall(declarator.init) ? "withDefaults(defineProps())" : "defineProps()";
+          const hasDefaults = isWithDefaultsCall(declarator.init);
+          const types = typeArguments(hasDefaults ? declarator.init.arguments[0] : declarator.init);
+          const source = hasDefaults ? `withDefaults(defineProps${types}(), …)` : `defineProps${types}()`;
           context.report({
             node: declarator,
-            message: `const ${name} = ${source} is only read as \`${name}.x\` — destructure it: const { x, y = default } = defineProps<Props>()`,
+            message: `const ${name} = ${source} is only read as \`${name}.x\` — destructure it: const { x, y = default } = defineProps${types}()`,
           });
         }
       },

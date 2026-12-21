@@ -276,7 +276,23 @@ describe("template cases of own rules", () => {
         });
       }
     }
-    diagnostics = await runEslintVue(projectDirectory, undefined, "vite", undefined, undefined, ALL_OPT_IN_RULES);
+    // Cases with options run on their own: rule options apply to a whole run.
+    const files = { plain: [] as string[], configured: [] as { file: string; ruleOptions: Record<string, Record<string, unknown>> }[] };
+    for (const { id, cases } of templateCaseRules) {
+      for (const kind of ["valid", "invalid"] as const) {
+        cases.template![kind].forEach(({ filename, options }, index) => {
+          const file = fileFor(id, kind, index, filename);
+          if (options) files.configured.push({ file, ruleOptions: { [id]: options } });
+          else files.plain.push(file);
+        });
+      }
+    }
+    const run = (paths: string[], ruleOptions?: Record<string, Record<string, unknown>>) =>
+      runEslintVue(projectDirectory, paths, "vite", undefined, undefined, ALL_OPT_IN_RULES, ruleOptions);
+    diagnostics = [
+      ...(await run(files.plain)),
+      ...(await Promise.all(files.configured.map(({ file, ruleOptions }) => run([file], ruleOptions)))).flat(),
+    ];
   }, 120_000);
 
   afterAll(() => fs.rmSync(projectDirectory, { recursive: true, force: true }));

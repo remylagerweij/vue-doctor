@@ -1,7 +1,7 @@
 import { defineRule } from "../../define-rule.js";
-import { getStaticKeyName } from "../../helpers.js";
+import { getRuleOptions, getStaticKeyName, getStringListOption } from "../../helpers.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
-import { HTML_INJECTION_PROPERTIES, UNSAFE_HTML_MESSAGE, isKnownSafeHtml, isTrustedInitializer } from "./helpers.js";
+import { HTML_INJECTION_PROPERTIES, UNSAFE_HTML_MESSAGE, collectTrustedNames, isKnownSafeHtml } from "./helpers.js";
 
 /** Render-function factories whose props object can carry `innerHTML` (Vue 3 `h`, Vue 2 `createElement`, compiled `_c`). */
 const RENDER_FUNCTIONS: ReadonlySet<string> = new Set([
@@ -68,11 +68,24 @@ export default defineRule({
       "Do not assign unsanitised strings to `innerHTML`/`outerHTML`, `insertAdjacentHTML`, `document.write` or `h(tag, { innerHTML })`. " +
       "Prefer text: `el.textContent = value`, or `{{ value }}` in templates. If HTML is really required, sanitize it right at the sink, " +
       "for example `el.innerHTML = DOMPurify.sanitize(html)`, so the sanitizer call is visible next to the sink. " +
-      "Literal strings and values passed through a sanitizer call are not reported.",
+      "Literal strings and values passed through a sanitizer call are not reported. If the project sanitizes through its own wrapper (`sanitizeRichContent(html)`), list it in the rule's `sanitizers` option.",
+    options: {
+      type: "object",
+      properties: {
+        sanitizers: {
+          type: "array",
+          items: { type: "string" },
+          description: "Names of project functions that return sanitized HTML, e.g. `[\"sanitizeRichContent\"]`. Their result counts as safe, in scripts and in `v-html`.",
+        },
+      },
+      additionalProperties: false,
+    },
   },
   create: (context: RuleContext) => {
     // `const` bindings initialised with a sanitizer call (or `computed(() => sanitize(...))`).
     const trustedNames = new Set<string>();
+    const sanitizers = new Set(getStringListOption(getRuleOptions(context), "sanitizers"));
+    const trust = { names: trustedNames, sanitizers };
 
     const report = (node: EsTreeNode, sink: string): void => {
       context.report({ node, message: `${sink} — ${UNSAFE_HTML_MESSAGE}` });
@@ -84,7 +97,7 @@ export default defineRule({
         const name = getStaticKeyName(property);
         if (!name) continue;
         if (HTML_INJECTION_PROPERTIES.has(name) || name === "domPropsInnerHTML" || name === "domPropsOuterHTML") {
-          if (!isKnownSafeHtml(property.value, trustedNames)) report(property, `\`${name}\` in a render function`);
+          if (!isKnownSafeHtml(property.value, trust)) report(property, `\`${name}\` in a render function`);
         } else if (depth === 0 && NESTED_PROP_OBJECTS.has(name) && property.value?.type === "ObjectExpression") {
           checkRenderProps(property.value.properties, depth + 1);
         }
@@ -93,19 +106,14 @@ export default defineRule({
 
     return {
       VariableDeclaration(node: EsTreeNode) {
-        if (node.kind !== "const") return;
-        for (const declarator of node.declarations as EsTreeNode[]) {
-          if (declarator.id?.type === "Identifier" && isTrustedInitializer(declarator.init, trustedNames)) {
-            trustedNames.add(declarator.id.name);
-          }
-        }
+        collectTrustedNames(node, trustedNames, sanitizers);
       },
 
       AssignmentExpression(node: EsTreeNode) {
         if (node.operator !== "=" && node.operator !== "+=") return;
         const property = memberPropertyName(node.left);
         if (!property || !HTML_INJECTION_PROPERTIES.has(property)) return;
-        if (!isKnownSafeHtml(node.right, trustedNames)) report(node, `\`${property}\` is assigned unsanitised HTML`);
+        if (!isKnownSafeHtml(node.right, trust)) report(node, `\`${property}\` is assigned unsanitised HTML`);
       },
 
       CallExpression(node: EsTreeNode) {
@@ -116,12 +124,12 @@ export default defineRule({
         const argumentIndex = method ? HTML_PARSING_METHODS.get(method) : undefined;
         if (method && argumentIndex !== undefined) {
           const argument = node.arguments?.[argumentIndex];
-          if (argument && !isKnownSafeHtml(argument, trustedNames)) report(node, `\`${method}()\` receives unsanitised HTML`);
+          if (argument && !isKnownSafeHtml(argument, trust)) report(node, `\`${method}()\` receives unsanitised HTML`);
           return;
         }
 
         if ((method === "write" || method === "writeln") && isDocumentObject(callee.object)) {
-          if ((node.arguments as EsTreeNode[]).some((argument) => !isKnownSafeHtml(argument, trustedNames))) {
+          if ((node.arguments as EsTreeNode[]).some((argument) => !isKnownSafeHtml(argument, trust))) {
             report(node, `\`document.${method}()\` writes unsanitised HTML`);
           }
           return;
@@ -146,10 +154,10 @@ export default defineRule({
           const html = (container.properties as EsTreeNode[]).find(
             (property) => property.type === "Property" && getStaticKeyName(property) === "__html",
           );
-          if (html && !isKnownSafeHtml(html.value, trustedNames)) report(node, "`dangerouslySetInnerHTML`");
+          if (html && !isKnownSafeHtml(html.value, trust)) report(node, "`dangerouslySetInnerHTML`");
           return;
         }
-        if (JSX_HTML_ATTRIBUTES.has(name) && !isKnownSafeHtml(container, trustedNames)) {
+        if (JSX_HTML_ATTRIBUTES.has(name) && !isKnownSafeHtml(container, trust)) {
           report(node, `JSX \`${name}\` receives unsanitised HTML`);
         }
       },
