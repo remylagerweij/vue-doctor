@@ -12,7 +12,7 @@ import {
 import type { Diagnostic, ScanOptions } from "./types.js";
 import { buildSafeVerboseCodeFrame, createSourceLineReader } from "./utils/code-frame.js";
 import { colorizeByScore } from "./utils/colorize-by-score.js";
-import { discoverProject, formatFrameworkName } from "./utils/discover-project.js";
+import { discoverProject, formatFrameworkName, isSupportedProject } from "./utils/discover-project.js";
 import { createFramedLine, printFramedBox, type FramedLine } from "./utils/framed-box.js";
 import { groupBy } from "./utils/group-by.js";
 import { highlighter } from "./utils/highlighter.js";
@@ -32,11 +32,10 @@ const printProjectDetection = (
   const title = `${pc.bold(pc.green("Vue Doctor"))} ${pc.dim("v" + (process.env.VERSION ?? "0.0.1"))}`;
   lines.push(createFramedLine(`Vue Doctor v${process.env.VERSION ?? "0.0.1"}`, title));
 
-  const vueVersionDisplay = projectInfo.vueVersion
-    ? `Vue ${projectInfo.vueVersion}`
-    : "Vue";
-  const frameworkDisplay = formatFrameworkName(projectInfo.framework);
-  const projectLine = `${projectInfo.projectName} · ${frameworkDisplay} · ${vueVersionDisplay}`;
+  const facts = [projectInfo.projectName, formatFrameworkName(projectInfo.framework)];
+  if (projectInfo.vueVersion) facts.push(`Vue ${projectInfo.vueVersion}`);
+  else if (projectInfo.framework !== "nitro") facts.push("Vue");
+  const projectLine = facts.join(" · ");
   lines.push(createFramedLine(projectLine, pc.dim(projectLine)));
 
   if (projectInfo.hasTypeScript) {
@@ -311,7 +310,7 @@ export const scan = async (
 
   if (isInteractiveOutput) {
     const projectInfo = discoverProject(directory);
-    if (!projectInfo.vueVersion && !options.force) {
+    if (!isSupportedProject(projectInfo) && !options.force) {
       throw new NoVueDependencyError(directory);
     }
     printProjectDetection(projectInfo, includePaths.length > 0, includePaths, options.changedLines !== undefined);

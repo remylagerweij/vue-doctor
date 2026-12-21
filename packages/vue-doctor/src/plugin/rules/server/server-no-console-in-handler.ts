@@ -1,4 +1,4 @@
-import { getFilename } from "../../helpers.js";
+import { getServerFilename } from "../../server-files.js";
 import { defineRule } from "../../define-rule.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
 
@@ -11,7 +11,7 @@ export default defineRule({
     category: "Server",
     defaultSeverity: "warning",
     confidence: "medium",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     fixable: true,
     skipTestFiles: true,
     since: "1.0.0",
@@ -21,7 +21,7 @@ export default defineRule({
       "If the message reports a degraded path or a failure someone must act on, keep it as `console.warn` or `console.error` with a fixed prefix and no personal data. Do not add a logging library just for this.",
   },
   create: (context: RuleContext) => {
-    const filename = getFilename(context);
+    const filename = getServerFilename(context);
     const isServerFile = /server\/(api|routes|middleware)\//.test(filename);
 
     return {

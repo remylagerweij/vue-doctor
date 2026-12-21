@@ -6,6 +6,7 @@ import { diagnose } from "../core/diagnose.js";
 import { EXIT_CODES } from "../core/gate.js";
 import { handleError } from "../utils/handle-error.js";
 import { logger } from "../utils/logger.js";
+import { shouldSkipPrompts } from "../utils/prompts.js";
 import { createKnipSession } from "../utils/run-knip.js";
 import { selectProjects } from "../utils/select-projects.js";
 
@@ -26,12 +27,13 @@ export const registerBaselineCommand = (program: Command): void => {
     )
     .option("--project <names>", "Workspace project(s) to scan (comma-separated)")
     .option("-y, --yes", "Skip interactive prompts")
-    .action(async (directoryArg: string, options: { output?: string; project?: string; yes?: boolean }) => {
+    .option("--offline", "Guarantee zero network access (also: VUE_DOCTOR_OFFLINE=1)")
+    .action(async (directoryArg: string, options: { output?: string; project?: string; yes?: boolean; offline?: boolean }) => {
       try {
         const projectDirectories = await selectProjects(
           path.resolve(directoryArg),
           options.project,
-          options.yes ?? Boolean(process.env.CI),
+          shouldSkipPrompts(options.yes),
         );
         if (options.output && projectDirectories.length > 1) {
           throw new Error("--output can only be used with a single project; use --project to pick one.");
@@ -43,7 +45,7 @@ export const registerBaselineCommand = (program: Command): void => {
           const config = (await loadConfig(projectDirectory))?.config ?? null;
           logger.log(`Scanning ${displayPath(projectDirectory)} ...`);
           // Never apply an existing baseline while recording a new one.
-          const result = await diagnose(projectDirectory, { config, baseline: null, knipSession });
+          const result = await diagnose(projectDirectory, { config, baseline: null, knipSession, offline: options.offline });
 
           if (result.skipped.length > 0) {
             // An incomplete baseline would later report the missing analyzer's findings as new.

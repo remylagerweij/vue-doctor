@@ -70,8 +70,8 @@ export const getRuleMeta = (plugin: string, rule: string): RuleMeta | undefined 
  */
 export const isEnabled = (meta: RuleMeta, framework: Framework, optedIn?: ReadonlySet<string>): boolean => {
   if (meta.defaultSeverity === "off" && !optedIn?.has(meta.id)) return false;
-  // `vue` rules run everywhere; Nuxt-only rules run only on Nuxt projects.
-  return meta.frameworks.includes("vue") || (framework === "nuxt" && meta.frameworks.includes("nuxt"));
+  // `vue` rules run everywhere; `nuxt` and `nitro` rules only on projects of that framework.
+  return meta.frameworks.some((ruleFramework) => ruleFramework === "vue" || ruleFramework === framework);
 };
 
 const toOxlintSeverity = (severity: RuleMeta["defaultSeverity"]): "error" | "warn" =>
@@ -239,12 +239,16 @@ export const createTemplateRuleConfig = (
 export const createCustomTemplateRuleConfig = (
   framework: Framework = "vite",
   optedInRules?: ReadonlySet<string>,
-): Record<string, "error" | "warn"> => {
-  const rules: Record<string, "error" | "warn"> = {};
+  ruleOptions?: RuleOptionsById,
+): Record<string, "error" | "warn" | ["error" | "warn", Readonly<Record<string, unknown>>]> => {
+  const rules: ReturnType<typeof createCustomTemplateRuleConfig> = {};
   for (const name of Object.keys(CUSTOM_TEMPLATE_RULES)) {
     const meta = oxlintMetaById.get(name);
     if (!meta || !isEnabled(meta, framework, optedInRules)) continue;
-    rules[`${CUSTOM_TEMPLATE_PLUGIN_NAME}/${name}`] = hostSeverityOf(meta);
+    const severity = hostSeverityOf(meta);
+    // Only own template rules that document options accept them (`no-unsafe-html-sink`).
+    const options = name === "no-unsafe-html-sink" ? ruleOptions?.[name] : undefined;
+    rules[`${CUSTOM_TEMPLATE_PLUGIN_NAME}/${name}`] = options ? [severity, options] : severity;
   }
   return rules;
 };

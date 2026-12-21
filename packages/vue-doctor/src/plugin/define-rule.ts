@@ -24,7 +24,7 @@ export type RuleSeverity = "error" | "warning" | "off";
 
 export type RuleConfidence = "high" | "medium" | "low";
 
-export type RuleFramework = "vue" | "nuxt";
+export type RuleFramework = "vue" | "nuxt" | "nitro";
 
 /** Toolchain features a rule may depend on; detected per project by utils/project-capabilities.ts. */
 export type ProjectCapability = "props-destructure" | "typescript" | "ssr" | "nuxt-image";
@@ -43,8 +43,8 @@ export interface RuleMeta {
   defaultSeverity: RuleSeverity;
   confidence: RuleConfidence;
   /**
-   * Where the rule runs: `vue` rules run on every project, `nuxt` rules also run on Nuxt projects.
-   * Nuxt-only rules list just `["nuxt"]`.
+   * Where the rule runs: `vue` rules run on every project, `nuxt` rules on Nuxt projects and `nitro`
+   * rules on standalone Nitro servers. h3 server rules list `["nuxt", "nitro"]`.
    */
   frameworks: RuleFramework[];
   /** Project capabilities the rule needs; it is not run on projects that lack one. */

@@ -1,5 +1,5 @@
+import { getServerFilename } from "../../server-files.js";
 import { defineRule } from "../../define-rule.js";
-import { getFilename } from "../../helpers.js";
 import { isServerFile } from "../../server-input.js";
 import { peel } from "../../url-sinks.js";
 import type { EsTreeNode, RuleContext, RuleVisitors } from "../../types.js";
@@ -55,7 +55,7 @@ export default defineRule({
     category: "Server",
     defaultSeverity: "warning",
     confidence: "medium",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-614", "CWE-1004"],
     owasp: "A05:2021",
     fixable: true,
@@ -67,7 +67,7 @@ export default defineRule({
       "this rule will not trigger if the name does not match auth/session keywords.",
   },
   create: (context: RuleContext): RuleVisitors => {
-    if (!isServerFile(getFilename(context))) return {};
+    if (!isServerFile(getServerFilename(context))) return {};
 
     return {
       CallExpression(node: EsTreeNode) {

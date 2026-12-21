@@ -1,3 +1,4 @@
+import { getHeadlineProject } from "./score-cache.js";
 import type { Report, ReportFinding } from "../report/model.js";
 import {
   renderMarkdownSummary,
@@ -500,7 +501,7 @@ export const postCommitStatus = async (
   report: Report,
   passedGate: boolean,
 ): Promise<void> => {
-  const score = report.projects[0]?.score.value ?? 100;
+  const score = getHeadlineProject(report)?.score.value ?? 100;
   const errors = report.summary.errors;
   const warnings = report.summary.warnings;
 

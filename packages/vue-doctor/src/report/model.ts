@@ -94,7 +94,7 @@ const projectSchema = z
   .object({
     name: z.string(),
     root: z.string().describe("Project directory relative to the scanned directory (the directory argument), with forward slashes; `.` for the project at that directory."),
-    framework: z.string().describe('"nuxt", "vite", "quasar", "vuecli" or "unknown".'),
+    framework: z.string().describe('"nuxt", "vite", "quasar", "vuecli", "nitro" or "unknown".'),
     vueVersion: z.string().nullable(),
     typescript: z.boolean(),
     sourceFiles: z.number().int().min(0),

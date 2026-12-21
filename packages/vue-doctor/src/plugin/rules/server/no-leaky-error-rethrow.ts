@@ -1,5 +1,6 @@
+import { getServerFilename } from "../../server-files.js";
 import { defineRule } from "../../define-rule.js";
-import { getFilename, walkAst, WALK_SKIP } from "../../helpers.js";
+import { walkAst, WALK_SKIP } from "../../helpers.js";
 import { AUTH_HELPER_NAME } from "../../server-auth.js";
 import { isServerFile } from "../../server-input.js";
 import { memberPath, peel } from "../../url-sinks.js";
@@ -61,7 +62,7 @@ export default defineRule({
     category: "Server",
     defaultSeverity: "warning",
     confidence: "medium",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-209"],
     owasp: "A04:2021",
     fixable: false,
@@ -74,7 +75,7 @@ export default defineRule({
       "(2) Rethrow HTTP errors before wrapping: `throw isError(error) ? error : createError({ statusCode: 500, statusMessage: \"...\" })` (h3 `isError`), so a 400/401/403/404 thrown in the try block keeps its status.",
   },
   create: (context: RuleContext): RuleVisitors => {
-    if (!isServerFile(getFilename(context))) return {};
+    if (!isServerFile(getServerFilename(context))) return {};
 
     /** Caught errors in scope, innermost last. */
     const catchParameters: string[][] = [];

@@ -369,7 +369,7 @@ export const REPORT_SCRIPT = String.raw`
     var heading = make("h3", "", project.name);
     heading.id = "vd-project-" + index;
     title.appendChild(heading);
-    var facts = [project.framework, project.vueVersion ? "Vue " + project.vueVersion : "Vue", project.typescript ? "TypeScript" : "JavaScript", plural(project.sourceFiles, "source file")];
+    var facts = [project.framework, project.vueVersion ? "Vue " + project.vueVersion : project.framework === "nitro" ? null : "Vue", project.typescript ? "TypeScript" : "JavaScript", plural(project.sourceFiles, "source file")].filter(Boolean);
     if (project.scope.mode === "changed") facts.push(project.scope.changedLinesOnly
       ? "changed lines only (" + plural(project.scope.files || 0, "file") + ")"
       : "changed files only (" + (project.scope.files || 0) + ")");

@@ -199,6 +199,64 @@ describe("vue-doctor CLI on a monorepo", () => {
     }
   });
 
+  it("names the workspaces it leaves out, and scans a Nitro server without calling it Nuxt", () => {
+    const root = monorepo({ toolsWorkspace: true });
+    const api = path.join(root, "packages", "api");
+    fs.mkdirSync(path.join(api, "routes"), { recursive: true });
+    fs.writeFileSync(path.join(api, "package.json"), JSON.stringify({ name: "@mono/api", dependencies: { nitropack: "2", h3: "1" } }));
+    fs.writeFileSync(
+      path.join(api, "routes", "users.post.ts"),
+      "export default defineEventHandler(async (event) => {\n  console.log('hit');\n  return save(await readBody(event));\n});\n",
+    );
+    fs.writeFileSync(path.join(root, "packages", "app-a", "vue-doctor.config.json"), JSON.stringify({ ignore: { files: ["**"] } }));
+
+    const run = spawnSync(process.execPath, [CLI_PATH, root, "--yes", "--format", "json", "--no-dead-code", "--no-cache"], {
+      cwd: isolatedTempDirectory,
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1" },
+    });
+
+    const { projects } = JSON.parse(run.stdout) as {
+      projects: Array<{ name: string; framework: string; findings: Array<{ file: string; ruleId: string }> }>;
+    };
+    expect(projects.map((project) => project.name)).toEqual(["@mono/api", "@mono/app-a", "@mono/app-b"]);
+    expect(run.stderr).toMatch(/Skipped 1 workspace without Vue, Nuxt or Nitro: .*tools/);
+    expect(projects[0].framework).toBe("nitro");
+    const serverFindings = projects[0].findings.filter((finding) => finding.file === "routes/users.post.ts").map((finding) => finding.ruleId);
+    expect(serverFindings).toContain("vue-doctor/server/server-no-console-in-handler");
+    expect(serverFindings).toContain("vue-doctor/server/require-input-validation");
+    expect(projects[0].findings.filter((finding) => /\/(?:nuxt|accessibility)\//.test(finding.ruleId))).toEqual([]);
+    // Each workspace reads its own config.
+    expect(projects[1].findings).toEqual([]);
+    expect(projects[2].findings.length).toBeGreaterThan(0);
+  });
+
+  it("scans every workspace instead of prompting when there is no terminal", () => {
+    const { CI: _ci, ...env } = process.env;
+    const run = spawnSync(process.execPath, [CLI_PATH, monorepo(), "--score", "--no-dead-code", "--no-cache"], {
+      input: "",
+      encoding: "utf-8",
+      env: { ...env, NO_COLOR: "1" },
+    });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stderr).not.toContain("Select Vue projects");
+    expect(run.stdout.trim().split("\n")).toHaveLength(2);
+  });
+
+  it("ci run scans every workspace of the root, or the ones --project names", () => {
+    const root = monorepo();
+    const ci = (...args: string[]) => {
+      const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1" };
+      for (const key of Object.keys(env)) if (key.startsWith("GITHUB_")) delete env[key];
+      const run = spawnSync(process.execPath, [CLI_PATH, "ci", "run", root, "--feedback", "none", ...args], { encoding: "utf-8", env });
+      expect(run.status, run.stderr).toBe(0);
+      const report = JSON.parse(fs.readFileSync(path.join(root, "vue-doctor.json"), "utf8")) as { projects: Array<{ root: string }> };
+      return report.projects.map((project) => project.root);
+    };
+    expect(ci()).toEqual(["packages/app-a", "packages/app-b"]);
+    expect(ci("--project", "app-b")).toEqual(["packages/app-b"]);
+  });
+
   it("prints each project's output in a fixed order, not interleaved", () => {
     const root = monorepo({ rootApp: true });
     const run = spawnSync(process.execPath, [CLI_PATH, root, "--yes", "--no-cache"], {

@@ -1,4 +1,4 @@
-import { getFilename } from "../../helpers.js";
+import { getServerFilename } from "../../server-files.js";
 import { defineRule } from "../../define-rule.js";
 import { createInputTracker, isServerFile, withInputTracker } from "../../server-input.js";
 import { peel } from "../../url-sinks.js";
@@ -54,7 +54,7 @@ export default defineRule({
     // but the analysis stays inside one function and cannot see a validation done in a helper or middleware.
     defaultSeverity: "warning",
     confidence: "medium",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-918"],
     owasp: "A10:2021",
     fixable: false,
@@ -67,7 +67,7 @@ export default defineRule({
       "A validator call (`assertAllowedUrl(x)`, `schema.parse(x)`) or an allowlist/comparison check on the value before the call silences the finding.",
   },
   create: (context: RuleContext) => {
-    if (!isServerFile(getFilename(context))) return {};
+    if (!isServerFile(getServerFilename(context))) return {};
     const tracker = createInputTracker({ parsedUrlIsCheck: false });
     return withInputTracker(tracker, {
       CallExpression(node: EsTreeNode) {

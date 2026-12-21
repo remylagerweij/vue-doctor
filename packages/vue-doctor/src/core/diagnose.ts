@@ -16,7 +16,7 @@ import { logger } from "../utils/logger.js";
 import { calculateScore } from "../utils/calculate-score.js";
 import { OXLINT_NODE_REQUIREMENT } from "../constants.js";
 import { combineDiagnostics, computeVueIncludePaths } from "../utils/combine-diagnostics.js";
-import { discoverProject, listNestedWorkspaceDirectories } from "../utils/discover-project.js";
+import { discoverProject, isSupportedProject, listNestedWorkspaceDirectories } from "../utils/discover-project.js";
 import { resolveNodeForOxlint } from "../utils/resolve-compatible-node.js";
 import { runEslintVue } from "../utils/run-eslint-vue.js";
 import { runAudit } from "../utils/run-audit.js";
@@ -27,7 +27,7 @@ import { isInsideAnyDirectory, listProjectSourceFiles, normalizeRelativePath } f
 import { runOxlint } from "../utils/run-oxlint.js";
 import { applySuppressions, type SuppressedSummary } from "../utils/suppressions.js";
 import { readProjectLinterConfig, resolveEffectiveLinterConfig } from "../utils/project-linter-config.js";
-import { inferServerRuleOptions } from "../utils/server-project-facts.js";
+import { findNitroServerDirectory, inferServerRuleOptions } from "../utils/server-project-facts.js";
 import { mergeRuleOptions, resolveConfiguredRuleOptions, resolveOptedInRules } from "../config/rule-options.js";
 
 export type AnalyzerName = "lint" | "template" | "dead-code" | "project" | "audit";
@@ -66,7 +66,7 @@ export interface DiagnoseOptions {
    * (filesystem rules, audit, anything without a line) are kept when their file is a key. Default: report all.
    */
   changedLines?: ChangedLines;
-  /** Scan even when no `vue` dependency is found. */
+  /** Scan even when the project uses neither Vue, Nuxt nor standalone Nitro. */
   force?: boolean;
   /**
    * Guarantee zero network access. Vue Doctor never uses the network by default; features that
@@ -153,7 +153,7 @@ export interface DiagnoseResult {
 
 export class NoVueDependencyError extends Error {
   constructor(directory: string) {
-    super(`No Vue dependency found in ${directory}/package.json. Use --force to bypass this check.`);
+    super(`No Vue, Nuxt or Nitro dependency found in ${directory}/package.json. Use --force to bypass this check.`);
     this.name = "NoVueDependencyError";
   }
 }
@@ -186,7 +186,7 @@ export const diagnose = async (
   const directory = path.resolve(directoryInput);
   const project = discoverProject(directory);
 
-  if (!project.vueVersion && !options.force) {
+  if (!isSupportedProject(project) && !options.force) {
     throw new NoVueDependencyError(directory);
   }
 
@@ -274,7 +274,9 @@ export const diagnose = async (
   // about the rest of the project (auth helpers in server/utils, the session cookie's SameSite).
   const ruleOptions = shouldLint
     ? mergeRuleOptions(
-        project.framework === "nuxt" ? inferServerRuleOptions(directory) : {},
+        project.framework === "nuxt" || project.framework === "nitro"
+          ? inferServerRuleOptions(directory, project.framework === "nitro" ? findNitroServerDirectory(directory) : undefined)
+          : {},
         resolveConfiguredRuleOptions(config, logger.warn),
       )
     : {};
@@ -354,7 +356,7 @@ export const diagnose = async (
   const templatePromise = shouldTemplateLint
     ? runAnalyzer("template", () => {
         const lintTemplates = (paths: string[] | undefined) =>
-          runEslintVue(directory, paths, project.framework, linterConfig.templateRules, undefined, optedInRules);
+          runEslintVue(directory, paths, project.framework, linterConfig.templateRules, undefined, optedInRules, ruleOptions);
         if (!cache && !hasNestedWorkspaces) return lintTemplates(isDiffMode ? vueIncludePaths : undefined);
         const vueFiles = getCacheTargets().filter((filePath) => filePath.endsWith(".vue"));
         if (!cache) return lintTemplates(vueFiles);
