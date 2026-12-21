@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Extract logical sections into focused components or composables

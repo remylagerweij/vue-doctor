@@ -12,7 +12,6 @@
 | **Since** | v1.1.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 An async beforeEach/beforeResolve guard that declares `next` must call it, otherwise navigation never resolves. Prefer returning a value and dropping `next`.

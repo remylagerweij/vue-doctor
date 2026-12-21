@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Replace the watcher with a computed property: `const value = computed(() => transform(source))`

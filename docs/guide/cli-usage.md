@@ -12,8 +12,11 @@ vue-doctor [directory] [options]
 # Scan the current directory
 vue-doctor
 
-# Scan a specific project (or workspace projects, comma-separated)
-vue-doctor --project ./my-vue-app
+# Scan another directory
+vue-doctor ./my-vue-app
+
+# At a monorepo root: scan some workspaces (default: every Vue, Nuxt or Nitro one)
+vue-doctor --project web,api
 
 # Print only the score number
 vue-doctor --score
@@ -52,7 +55,7 @@ vue-doctor --fix
 vue-doctor --fix --unsafe
 ```
 
-`--fix` first analyses the project with the lint and template passes, using the project config, suppression comments and `--diff` like a normal scan (dead code, project checks, the audit and the baseline are not involved). It then rewrites only the code at the reported locations of the rules marked fixable (`vue-doctor rules` shows `[fixable]`). By default only `"safe"` codemods run; pass `--unsafe` to include `"unsafe"` codemods as well:
+`--fix` first analyses the project with the lint and template passes, using the project config, suppression comments and `--diff` like a normal scan (dead code, project checks, the audit and the baseline are not involved). It then rewrites only the code at the reported locations of the rules marked fixable (`vue-doctor rules` shows `[fixable]`). By default only `"safe"` codemods run; pass `--unsafe` to include `"unsafe"` codemods as well (`vue-doctor rules` shows `[fixable with --unsafe]`, and a plain `--fix` names the findings it left for them):
 
 | Rule | Safety | Fix |
 |------|--------|-----|
@@ -69,7 +72,7 @@ vue-doctor --fix --unsafe
 | `vue-doctor/performance/js-hoist-regexp` | safe | Hoists literal stateless `new RegExp(...)` calls out of loops to a `const` above the loop. |
 | `vue-doctor/performance/js-tosorted-immutable` | unsafe | Rewrites `[...arr].sort(...)` to `arr.toSorted(...)` (requires an ES2023 runtime/build target and an array receiver). |
 | `vue-doctor/performance/no-transition-all` | unsafe | Rewrites `transition: all` to `transition: opacity, transform` while preserving any duration/easing suffix. |
-| `vue-doctor/server/server-no-console-in-handler` | unsafe | Removes standalone `console.log`/`debug`/`trace` statement lines in Nuxt server handlers. |
+| `vue-doctor/server/server-no-console-in-handler` | unsafe | Removes standalone `console.log`/`debug`/`trace` statement lines in Nuxt and Nitro server handlers, also directly after a `case x:` or `default:` label. A variable that only the removed line used is left for you: its initializer may have side effects. |
 
 Code that is suppressed, belongs to a disabled rule, lies outside the `--diff` files or was not reported is never changed, and running `--fix` again changes nothing. Every project is analysed before any file is written, each file is replaced atomically, and files that resolve outside the project directory are skipped. Missing `v-for` keys (`vue/require-v-for-key`) are never fixed automatically because a correct key must come from your data's identity. `--fix` cannot be combined with `--no-lint`.
 

@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use `<NuxtImg>` from `@nuxt/image` — provides automatic optimization, lazy loading, and responsive images

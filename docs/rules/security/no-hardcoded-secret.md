@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-798 |
 | **OWASP** | A07:2021 |
-
 ## Why it matters
 
 Revoke the key and load it from a server-side environment variable (`process.env.X` in `server/`). Only public keys (`VITE_*` / `NUXT_PUBLIC_*`) belong in client code

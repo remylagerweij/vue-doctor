@@ -10,10 +10,9 @@
 | **Fixable** | No |
 | **Engine** | `oxlint` |
 | **Since** | v2.0.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **CWE** | CWE-918 |
 | **OWASP** | A10:2021 |
-
 ## Why it matters
 
 Never fetch a URL taken from the request as is: parse it with `new URL()` and compare the host with an allowlist, or build the URL from a fixed base and a validated path

@@ -10,10 +10,9 @@
 | **Fixable** | No |
 | **Engine** | `oxlint` |
 | **Since** | v2.0.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **CWE** | CWE-352 |
 | **OWASP** | A01:2021 |
-
 ## Why it matters
 
 Protect state-changing (mutating) API endpoints that authenticate with a session cookie against Cross-Site Request Forgery (CSRF)

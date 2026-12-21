@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-95 |
 | **OWASP** | A03:2021 |
-
 ## Why it matters
 
 Replace `eval()` with a safe alternative: `JSON.parse()` for data, or a lookup table of functions for dynamic behaviour

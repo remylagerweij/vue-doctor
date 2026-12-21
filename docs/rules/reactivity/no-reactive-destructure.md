@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Use `toRefs(state)` before destructuring to keep reactivity, or access properties directly: `state.count`

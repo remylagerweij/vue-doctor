@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Guard browser globals with `if (import.meta.client)` or access them inside `onMounted()`

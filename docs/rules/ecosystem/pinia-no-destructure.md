@@ -12,7 +12,6 @@
 | **Since** | v1.1.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Directly destructuring a Pinia store breaks reactivity. Use `storeToRefs` instead.

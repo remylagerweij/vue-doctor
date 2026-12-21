@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use `const [a, b] = await Promise.all([fetchA(), fetchB()])` to run independent operations concurrently

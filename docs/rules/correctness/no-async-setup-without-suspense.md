@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Wrap the async component in `<Suspense>` with a fallback, or move the awaited work into `onMounted()` or a composable
