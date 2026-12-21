@@ -276,7 +276,9 @@ describe("template cases of own rules", () => {
         });
       }
     }
-    diagnostics = await runEslintVue(projectDirectory, undefined, "vite", undefined, undefined, ALL_OPT_IN_RULES);
+    // A Nuxt project with @nuxt/image, so framework- and capability-gated rules run too.
+    fs.writeFileSync(path.join(projectDirectory, "package.json"), JSON.stringify({ dependencies: { nuxt: "^4.0.0", "@nuxt/image": "^2.0.0" } }));
+    diagnostics = await runEslintVue(projectDirectory, undefined, "nuxt", undefined, undefined, ALL_OPT_IN_RULES);
   }, 120_000);
 
   afterAll(() => fs.rmSync(projectDirectory, { recursive: true, force: true }));

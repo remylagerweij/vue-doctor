@@ -94,7 +94,9 @@ export const calculateScoreDelta = (
 
   const baseScore = baseReport.projects[0]?.score.value ?? 100;
   const currentScore = currentReport.projects[0]?.score.value ?? 100;
-  const scoreDelta = currentScore - baseScore;
+  // Scores of different formula versions are not comparable (a base report cached before an upgrade).
+  const isComparable = currentReport.scoreVersion === baseReport.scoreVersion;
+  const scoreDelta = isComparable ? currentScore - baseScore : null;
 
   const baseFingerprints = new Set(
     baseReport.projects.flatMap((p) => p.findings.map((f) => f.fingerprint || `${f.file}:${f.ruleId}`)),
@@ -114,7 +116,7 @@ export const calculateScoreDelta = (
   }
 
   return {
-    baseScore,
+    baseScore: isComparable ? baseScore : null,
     scoreDelta,
     newIssuesCount: newCount,
     fixedIssuesCount: fixedCount,

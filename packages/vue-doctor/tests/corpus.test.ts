@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs helpers without type declarations
-import { parseShard, selectShard, summarizeReport } from "../scripts/benchmark/lib.mjs";
+import { addWithheld, countVisibleSeverities, parseShard, selectShard, splitSecretRules, summarizeReport } from "../scripts/benchmark/lib.mjs";
 // @ts-expect-error plain .mjs script without type declarations
-import { aggregate, checkManifest, isVueProject } from "../scripts/corpus/aggregate.mjs";
+import { aggregate, checkManifest, isVueProject, renderMarkdown } from "../scripts/corpus/aggregate.mjs";
 // @ts-expect-error plain .mjs script without type declarations
 import { chooseDirectory, countVueFiles, judge, pickPackageJsons, selectBest, toCandidates, vueDependenciesOf } from "../scripts/corpus/discover.mjs";
 
@@ -46,8 +46,8 @@ describe("corpus verification", () => {
   });
 
   it("reads Vue-ish dependencies from every dependency field", () => {
-    const manifest = { dependencies: { vue: "^3", lodash: "1" }, devDependencies: { "@nuxt/kit": "1" }, peerDependencies: { quasar: "2" } };
-    expect(vueDependenciesOf(manifest)).toEqual(["@nuxt/kit", "quasar", "vue"]);
+    const manifest = { dependencies: { vue: "^3", lodash: "1" }, devDependencies: { vitepress: "1", "@vitejs/plugin-vue": "5", "@vue/cli-service": "5" }, peerDependencies: { quasar: "2" } };
+    expect(vueDependenciesOf(manifest)).toEqual(["quasar", "vitepress", "vue"]);
     expect(vueDependenciesOf({ dependencies: { react: "18" } })).toEqual([]);
     expect(vueDependenciesOf(undefined)).toEqual([]);
   });
@@ -119,6 +119,32 @@ describe("corpus aggregation", () => {
     const r1 = summary.rules.find((rule: { ruleId: string }) => rule.ruleId === "r1");
     expect(r1).toMatchObject({ repos: 2, hitRate: 1, findings: 10, topRepo: "a", topShare: 0.8 });
     expect(summary.score.median).toBe(90);
+  });
+
+  it("publishes secret rules as totals only, never per repository", () => {
+    const secret = "vue-doctor/security/no-hardcoded-secret";
+    expect(splitSecretRules({ [secret]: 2, "vue-doctor/nuxt/no-secret-in-public-runtime-config": 1, "vue-doctor/security/no-eval": 3 })).toEqual({
+      visible: { "vue-doctor/security/no-eval": 3 },
+      withheld: { [secret]: 2, "vue-doctor/nuxt/no-secret-in-public-runtime-config": 1 },
+    });
+    const totals = addWithheld(addWithheld({}, { [secret]: 2 }), { [secret]: 1 });
+    expect(totals).toEqual({ [secret]: { repos: 2, findings: 3 } });
+    const report = { projects: [{ findings: [{ ruleId: secret, severity: "error" }, { ruleId: "vue/x", severity: "error" }, { ruleId: "vue/y", severity: "warning" }] }] };
+    expect(countVisibleSeverities(report)).toEqual({ errors: 1, warnings: 1 });
+
+    const summary = aggregate([{ ...document, withheldRules: totals, scoreCaps: { 30: 2 } }, { ...document, repos: {}, failures: [], scoreCaps: { 30: 1 } }]);
+    const row = summary.rules.find((rule: { ruleId: string }) => rule.ruleId === secret);
+    expect(row).toEqual({ ruleId: secret, repos: 2, findings: 3, hitRate: 1 });
+    expect(summary.scoreCaps).toEqual({ 30: 3 });
+    expect(renderMarkdown(summary)).toContain("withheld");
+    // Even a shard written without withholding does not get its secret rows attributed.
+    const old = aggregate([{ ...document, repos: { a: repo(30, { [secret]: 1 }) } }]);
+    expect(old.rules[0]).not.toHaveProperty("topRepo");
+  });
+
+  it("reports the score before caps", () => {
+    const meta = summarizeReport({ projects: [{ sourceFiles: 3, framework: "vite", score: { value: 30, rawScore: 88 } }] });
+    expect(meta.score).toBe(88);
   });
 
   it("summarizes a report by its largest project", () => {

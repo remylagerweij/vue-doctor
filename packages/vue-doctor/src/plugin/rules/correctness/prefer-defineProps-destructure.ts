@@ -43,6 +43,7 @@ export default defineRule({
     confidence: "low",
     frameworks: ["vue", "nuxt"],
     requires: ["props-destructure"],
+    stylistic: true,
     fixable: false,
     skipTestFiles: true,
     since: "1.0.0",

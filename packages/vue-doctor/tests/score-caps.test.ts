@@ -23,7 +23,7 @@ const secretWarning = createDiagnostic({ rule: "no-hardcoded-secret", severity: 
 
 describe("calculateScore: versioning", () => {
   it("reports the formula version", () => {
-    expect(calculateScore([]).version).toBe(2);
+    expect(calculateScore([]).version).toBe(3);
   });
 });
 
@@ -36,8 +36,8 @@ describe("calculateScore: category sub-scores", () => {
       createDiagnostic({ rule: "c", category: "Reactivity", severity: "warning" }),
     ]);
     expect(categories).toEqual([
-      { category: "Reactivity", score: 98, label: "Great", errors: 1, warnings: 1 },
-      { category: "Performance", score: 99, label: "Great", errors: 0, warnings: 2 },
+      { category: "Reactivity", score: 94, label: "Great", errors: 1, warnings: 1 },
+      { category: "Performance", score: 98, label: "Great", errors: 0, warnings: 2 },
     ]);
   });
 
@@ -50,14 +50,14 @@ describe("calculateScore: category sub-scores", () => {
   });
 
   it("never caps a category score", () => {
-    expect(calculateScore([evalError]).categories[0]).toMatchObject({ category: "Security", score: 99 });
+    expect(calculateScore([evalError]).categories[0]).toMatchObject({ category: "Security", score: 96 });
   });
 });
 
 describe("calculateScore: security caps", () => {
   it("caps at 50 for a high-confidence security error", () => {
     const result = calculateScore([evalError]);
-    expect(result.rawScore).toBe(99);
+    expect(result.rawScore).toBe(96);
     expect(result.score).toBe(50);
     expect(result.label).toBe("Needs work");
     expect(result.cap).toEqual({ value: 50, reason: "security-error", ruleId: "vue-doctor/security/no-eval" });
@@ -88,7 +88,7 @@ describe("calculateScore: security caps", () => {
   it("does not cap errors of non-security rules", () => {
     const result = calculateScore([createDiagnostic({ rule: "x", severity: "error", category: "Correctness" })]);
     expect(result.cap).toBeNull();
-    expect(result.score).toBe(99);
+    expect(result.score).toBe(96);
   });
 
   it("reports a cap only when it lowers the score", () => {
@@ -108,20 +108,20 @@ describe("calculateScore: impact hints", () => {
       createDiagnostic({ rule: "err-b", severity: "error", category: "Correctness" }),
       createDiagnostic({ rule: "err-c", severity: "error", category: "Correctness" }),
     ]);
-    // 100 - 1.5 - 1.5 - 0.75 = 96.25 -> 96. Without err-b: 97.75 -> 98 (+2); without warn-a: 97 (+1).
-    expect(score).toBe(96);
+    // 100 - 4 - 4 - 2 = 90. Without err-b: 94 (+4); without warn-a: 92 (+2).
+    expect(score).toBe(90);
     expect(impact).toEqual([
-      { ruleId: "vue-doctor/err-b", gain: 2 },
-      { ruleId: "vue-doctor/err-c", gain: 2 },
-      { ruleId: "vue-doctor/warn-a", gain: 1 },
+      { ruleId: "vue-doctor/err-b", gain: 4 },
+      { ruleId: "vue-doctor/err-c", gain: 4 },
+      { ruleId: "vue-doctor/warn-a", gain: 2 },
     ]);
   });
 
   it("accounts for the cap: removing the capping rule lifts the cap", () => {
     const result = calculateScore([evalError, createDiagnostic({ rule: "warn-a" })]);
     expect(result.score).toBe(50);
-    // Without no-eval: 99.25 -> 99 (+49). Removing the warning gains nothing under the cap, so it is omitted.
-    expect(result.impact).toEqual([{ ruleId: "vue-doctor/security/no-eval", gain: 49 }]);
+    // Without no-eval: 98 (+48). Removing the warning gains nothing under the cap, so it is omitted.
+    expect(result.impact).toEqual([{ ruleId: "vue-doctor/security/no-eval", gain: 48 }]);
   });
 
   it("lifts only to the next cap when a second capping rule remains", () => {
@@ -133,5 +133,45 @@ describe("calculateScore: impact hints", () => {
 
   it("is empty for a clean project", () => {
     expect(calculateScore([]).impact).toEqual([]);
+  });
+});
+
+describe("calculateScore: prevalence", () => {
+  const findings = (count: number, overrides: Partial<Diagnostic> = {}) =>
+    Array.from({ length: count }, (_, index) => createDiagnostic({ rule: "warn-a", line: index + 1, ...overrides }));
+  const penalties = (count: number, sourceFiles: number, overrides: Partial<Diagnostic> = {}) =>
+    // Ten rules, so the penalty of one is visible through the rounding: 100 - 10 * penalty.
+    100 -
+    calculateScore(
+      Array.from({ length: 10 }, (_, rule) => findings(count, { rule: `rule-${rule}`, ...overrides })).flat(),
+      { sourceFiles },
+    ).score;
+
+  it("costs more the more of the project a rule affects, up to one finding per twenty files", () => {
+    expect(penalties(1, 1000)).toBe(2); // 2 * (0.1 + 0.9 * 0.02) = 0.236 per rule
+    expect(penalties(25, 1000)).toBe(11); // 2 * (0.1 + 0.9 * 0.5) = 1.1
+    expect(penalties(50, 1000)).toBe(20);
+    expect(penalties(5000, 1000)).toBe(20);
+  });
+
+  it("counts half of an error's penalty however rare it is", () => {
+    expect(penalties(1, 100_000, { severity: "error" })).toBe(20);
+    expect(penalties(5000, 1000, { severity: "error" })).toBe(40);
+  });
+
+  it("does not treat one finding in a tiny project as widespread", () => {
+    expect(penalties(1, 3)).toBe(penalties(1, 50));
+    expect(penalties(1, 3)).toBeLessThan(20);
+  });
+
+  it("weighs style preferences a quarter", () => {
+    const casing = { plugin: "eslint-plugin-vue", rule: "vue/component-name-in-template-casing" };
+    const { score } = calculateScore([...findings(100, casing), ...findings(100, { rule: "correctness/prefer-defineProps-destructure" })]);
+    expect(score).toBe(99); // 100 - 2 * 0.5
+  });
+
+  it("labels 90 and up Great, 75 and up Good", () => {
+    const labelWith = (rules: number) => calculateScore(Array.from({ length: rules }, (_, index) => createDiagnostic({ rule: `r${index}` }))).label;
+    expect([1, 5, 6, 12, 13, 25, 26].map(labelWith)).toEqual(["Great", "Great", "Good", "Good", "Needs work", "Needs work", "Critical"]);
   });
 });

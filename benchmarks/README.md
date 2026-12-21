@@ -135,7 +135,9 @@ The manifest is refreshed by copying the `corpus-manifest` artifact of the refre
 
 **Scanning** (`benchmark.mjs --repos-file benchmarks/corpus.json --shard i/n --cleanup`): up to 20 shards. A crash or timeout is recorded under `failures` and never fails the shard.
 
-**Checking and aggregating** (`scripts/corpus/aggregate.mjs --manifest benchmarks/corpus.json`): the scan is checked against the manifest. It reports repositories that are missing from the results (and not failed), scanned at another commit, or not in the manifest, and repositories that Vue Doctor itself did not detect as a Vue project (those are excluded from every statistic). Any mismatch makes the aggregate job fail, after the summary is uploaded. The report has hit rate and findings per rule, the share held by the single largest repo (a high share points at one project or one pattern), score percentiles, scan times and failures.
+**Checking and aggregating** (`scripts/corpus/aggregate.mjs --manifest benchmarks/corpus.json`): the scan is checked against the manifest. It reports repositories that are missing from the results (and not failed), scanned at another commit, or not in the manifest, and repositories that Vue Doctor itself did not detect as a Vue project (those are excluded from every statistic). Any mismatch makes the aggregate job fail, after the summary is uploaded. The report has hit rate and findings per rule, the share held by the single largest repo (a high share points at one project or one pattern), score percentiles (before caps), scan times and failures.
+
+The artifacts are public, so they never say which repository leaks a credential: findings of the secret rules and triggered score caps are published as totals per shard, not per repository.
 
 Results are artifacts (90 days) and the job summary; nothing is committed. Dead-code analysis is off because it installs the dependencies of untrusted repositories. Only aggregates and links are published, never code. Opt-in preview rules are off in the scan (a scan cannot pass a config), so their prevalence is not measured here.
 

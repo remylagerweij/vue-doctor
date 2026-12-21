@@ -54,6 +54,7 @@ export const TEMPLATE_RULES: readonly RuleMeta[] = [
     category: "Correctness",
     defaultSeverity: "warning",
     confidence: "high",
+    requires: ["vue3"],
     help: "Define emits with `defineEmits()` for better documentation and type checking",
     agentGuidance: "Declare every emitted event in `defineEmits()` (or the `emits` option) and use those names when emitting.",
   }),
@@ -62,6 +63,7 @@ export const TEMPLATE_RULES: readonly RuleMeta[] = [
     category: "Architecture",
     defaultSeverity: "warning",
     confidence: "high",
+    stylistic: true,
     help: "Use PascalCase for component names in templates: `<MyComponent>`",
     agentGuidance: "Write component tags in PascalCase, for example `<MyComponent />`, instead of kebab-case or lowercase.",
   }),
@@ -173,6 +175,20 @@ export const TEMPLATE_RULES: readonly RuleMeta[] = [
     agentGuidance: "Add `rel=\"noopener noreferrer\"` to every link with `target=\"_blank\"`.",
   }),
 ];
+
+/**
+ * Rules whose finding is an error in the Options API but legal, deterministic code in `<script setup>`,
+ * where it is reported as a warning. A `<script setup>` variable that repeats a prop name shadows the
+ * prop in the template (often on purpose, to wrap it); in the Options API the keys really clash.
+ */
+export const SCRIPT_SETUP_WARNING_RULES: ReadonlySet<string> = new Set(["vue/no-dupe-keys"]);
+
+/** Options Vue Doctor passes to a rule unless the project's own linter config sets options for it. */
+export const DEFAULT_TEMPLATE_RULE_OPTIONS: Readonly<Record<string, readonly unknown[]>> = {
+  "vue/no-unused-vars": [{ ignorePattern: "^_" }],
+  // `#item.name` addresses a slot whose name contains a dot (Vuetify data tables), not a modifier.
+  "vue/valid-v-slot": [{ allowModifiers: true }],
+};
 
 /** Rules that also read `<script>`; off for a file whose script cannot be parsed, where they would see none. */
 export const SCRIPT_DEPENDENT_TEMPLATE_RULES: ReadonlySet<string> = new Set([

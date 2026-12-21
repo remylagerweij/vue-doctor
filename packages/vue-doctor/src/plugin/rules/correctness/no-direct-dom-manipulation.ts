@@ -10,7 +10,7 @@ const DOM_METHODS = new Set([
   "createElement",
 ]);
 
-/** Elements commonly constructed imperatively in JS (downloads, off-screen canvas, script/style injection, clipboard). */
+/** Elements commonly constructed imperatively in JS (downloads, off-screen canvas, script/style/meta injection, clipboard). */
 const PROGRAMMATIC_ELEMENTS = new Set([
   "a",
   "canvas",
@@ -18,6 +18,7 @@ const PROGRAMMATIC_ELEMENTS = new Set([
   "script",
   "style",
   "link",
+  "meta",
   "img",
   "iframe",
   "audio",

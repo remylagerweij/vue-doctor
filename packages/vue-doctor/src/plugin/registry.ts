@@ -4,7 +4,7 @@ import { isFsRule, type DefinedFsRule } from "./define-fs-rule.js";
 import type { DefinedRule, ProjectCapability, RuleCategory, RuleEngine, RuleMeta } from "./define-rule.js";
 import { ruleModules } from "./rules/index.js";
 import { CUSTOM_TEMPLATE_RULES, CUSTOM_TEMPLATE_PLUGIN_NAME } from "./custom-template-rules.js";
-import { TEMPLATE_RULES } from "./template-rules.js";
+import { DEFAULT_TEMPLATE_RULE_OPTIONS, TEMPLATE_RULES } from "./template-rules.js";
 import { SETTINGS_KEY, type VueDoctorSettings } from "./nuxt-files.js";
 
 /**
@@ -165,6 +165,11 @@ export const createOxlintConfig = ({
   };
 };
 
+/** Capabilities a standalone host may take for granted; it cannot detect the others. */
+const PRESET_CAPABILITIES: ReadonlySet<ProjectCapability> = new Set(["vue3"]);
+
+const needsDetection = (meta: RuleMeta): boolean => !hasRequiredCapabilities(meta, PRESET_CAPABILITIES);
+
 /** Rules a preset enables, with the oxlint/ESLint severity string. */
 export type PresetRules = Record<string, "error" | "warn">;
 
@@ -179,19 +184,19 @@ const presetRules = (include: (meta: RuleMeta) => boolean): PresetRules => {
 
 /**
  * Rules for `configs.recommended`: on by default, run on every Vue project, and independent of the
- * project's toolchain. Rules that need a capability (`requires`) are left out because a standalone
+ * project's toolchain. Rules that need a capability (`requires`, other than Vue 3) are left out because a standalone
  * host cannot detect it; the CLI turns them on per project.
  */
 export const createRecommendedRules = (): PresetRules =>
-  presetRules((meta) => meta.frameworks.includes("vue") && !meta.requires?.length);
+  presetRules((meta) => meta.frameworks.includes("vue") && !needsDetection(meta));
 
 /** Rules for `configs.nuxt`: the recommended rules plus the Nuxt-only ones (no capability needed). */
-export const createNuxtRules = (): PresetRules => presetRules((meta) => !meta.requires?.length);
+export const createNuxtRules = (): PresetRules => presetRules((meta) => !needsDetection(meta));
 
 /** Rules that are on by default but only make sense when the project has a capability. */
 export const getCapabilityGatedRules = (): { id: string; severity: "error" | "warn"; requires: ProjectCapability[] }[] =>
   OXLINT_RULES.flatMap(({ ruleMeta: meta }) =>
-    meta.defaultSeverity !== "off" && meta.requires?.length
+    meta.defaultSeverity !== "off" && meta.requires && needsDetection(meta)
       ? [{ id: `${PLUGIN_NAME}/${meta.id}`, severity: toOxlintSeverity(meta.defaultSeverity), requires: meta.requires }]
       : [],
   );
@@ -208,10 +213,12 @@ export const getEnabledFsRules = (framework: Framework, optedInRules?: ReadonlyS
 export const createTemplateRuleConfig = (
   overrides?: TemplateRuleOverrides,
   framework?: Framework,
+  /** The project's capabilities; when omitted, rules that require one are kept. */
+  capabilities?: ReadonlySet<ProjectCapability>,
 ): Record<string, TemplateRuleConfigEntry> => {
   const rules: Record<string, TemplateRuleConfigEntry> = {};
   for (const meta of TEMPLATE_RULES) {
-    if (meta.defaultSeverity === "off") continue;
+    if (meta.defaultSeverity === "off" || !hasRequiredCapabilities(meta, capabilities)) continue;
     const override = PROTECTED_RULE_CATEGORIES.has(meta.category) ? undefined : overrides?.[meta.id];
     if (override === "off") continue;
     const severity = toOxlintSeverity(meta.defaultSeverity);
@@ -221,12 +228,8 @@ export const createTemplateRuleConfig = (
         continue;
       }
     }
-    if (meta.id === "vue/no-unused-vars" && (!override || override.options.length === 0)) {
-      rules[meta.id] = [severity, { ignorePattern: "^_" }];
-      continue;
-    }
-    rules[meta.id] =
-      override && override.options.length > 0 ? [severity, ...override.options] : severity;
+    const options = override && override.options.length > 0 ? override.options : DEFAULT_TEMPLATE_RULE_OPTIONS[meta.id];
+    rules[meta.id] = options ? [severity, ...options] : severity;
   }
   return rules;
 };
@@ -239,11 +242,13 @@ export const createTemplateRuleConfig = (
 export const createCustomTemplateRuleConfig = (
   framework: Framework = "vite",
   optedInRules?: ReadonlySet<string>,
+  /** The project's capabilities; when omitted, rules that require one are kept. */
+  capabilities?: ReadonlySet<ProjectCapability>,
 ): Record<string, "error" | "warn"> => {
   const rules: Record<string, "error" | "warn"> = {};
   for (const name of Object.keys(CUSTOM_TEMPLATE_RULES)) {
     const meta = oxlintMetaById.get(name);
-    if (!meta || !isEnabled(meta, framework, optedInRules)) continue;
+    if (!meta || !isEnabled(meta, framework, optedInRules) || !hasRequiredCapabilities(meta, capabilities)) continue;
     rules[`${CUSTOM_TEMPLATE_PLUGIN_NAME}/${name}`] = hostSeverityOf(meta);
   }
   return rules;

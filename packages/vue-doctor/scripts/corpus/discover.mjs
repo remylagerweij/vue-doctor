@@ -33,8 +33,21 @@ export const SEARCH_QUERIES = [
   "topic:vitepress",
 ];
 
-/** Dependencies that make a package.json a Vue project. */
-export const VUE_DEPENDENCIES = [/^vue$/, /^nuxt$/, /^nuxt-edge$/, /^@nuxt\//, /^@vue\//, /^quasar$/, /^@quasar\//, /^vitepress$/, /^vue-demi$/, /^@vitejs\/plugin-vue$/, /^vue-cli-service$/, /^@vue\/cli-service$/];
+/**
+ * Dependencies that make a package.json a Vue project. Keep in step with what Vue Doctor derives a Vue version from
+ * (`src/utils/discover-project.ts`): tooling alone (`@vitejs/plugin-vue`, `@vue/cli-service`, `vue-demi`) is not enough,
+ * the scan would refuse the project.
+ */
+export const VUE_DEPENDENCIES = [
+  /^vue$/,
+  /^nuxt$/,
+  /^quasar$/,
+  /^@quasar\/app(-vite|-webpack)?$/,
+  /^vitepress$/,
+  /^@slidev\/cli$/,
+  /^@vue\/(compat|runtime-dom|runtime-core)$/,
+  /^vue-(template-compiler|server-renderer)$/,
+];
 
 /**
  * Paths whose `.vue` files do not count towards "is this a Vue project": dependencies, build output, tests and fixtures,
@@ -94,7 +107,7 @@ export const chooseDirectory = (paths, dependencyDirectories) => {
 
 /** Decides from the tree facts whether a candidate is a Vue project; returns the reason when it is not. */
 export const judge = ({ vueFiles, dependencies }, { minVueFiles }) => {
-  if (dependencies.length === 0) return { ok: false, reason: "no vue, nuxt or quasar dependency in any package.json" };
+  if (dependencies.length === 0) return { ok: false, reason: "no Vue dependency (vue, nuxt, quasar, vitepress, slidev) in any package.json" };
   if (vueFiles < minVueFiles) return { ok: false, reason: `only ${vueFiles} .vue files (minimum ${minVueFiles})` };
   return { ok: true };
 };
@@ -177,7 +190,7 @@ const readRaw = async (fullName, sha, file) => {
 };
 
 /** Verifies one candidate without cloning it; returns the facts and the pinned SHA, or `{ error }`. */
-const inspect = async (candidate, token) => {
+export const inspect = async (candidate, token) => {
   const sha = await resolveHead(candidate.url);
   if (!sha) return { error: "HEAD not resolvable" };
   let tree;
@@ -279,7 +292,7 @@ export const main = async (argv = process.argv.slice(2)) => {
       licenses: [...ALLOWED_LICENSES],
       minVueFiles: numbers["min-vue-files"],
       maxPerOwner: numbers["max-per-owner"],
-      requires: "a package.json dependency on vue, nuxt or quasar, and enough .vue files below that package.json outside tests, fixtures, examples, docs, build output and dependencies; `directory` is the scanned sub-directory when the root is not the Vue project",
+      requires: "a package.json dependency Vue Doctor derives a Vue version from (vue, nuxt, quasar, vitepress, slidev), and enough .vue files below that package.json outside tests, fixtures, examples, docs, build output and dependencies; `directory` is the scanned sub-directory when the root is not the Vue project",
     },
     repos,
     rejected: rejected.sort((left, right) => (right.stars ?? 0) - (left.stars ?? 0)),

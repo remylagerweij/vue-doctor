@@ -45,6 +45,7 @@ const FRAMEWORK_PACKAGES: Record<string, Framework> = {
   quasar: "quasar",
   "@quasar/app-vite": "quasar",
   "@quasar/app-webpack": "quasar",
+  "@quasar/app": "quasar",
   "@vue/cli-service": "vuecli",
 };
 
@@ -120,6 +121,34 @@ export const inferVueVersionFromNuxt = (nuxtVersion?: string | null): string => 
   if (cleaned.startsWith("2")) return "^2.7.0";
   if (cleaned.startsWith("4")) return "^3.5.0";
   return "^3.0.0";
+};
+
+/**
+ * Packages released in lockstep with Vue: their version is the Vue version. `@vue/compiler-sfc` is left
+ * out because formatters and bundler setups of other frameworks install it.
+ */
+const VUE_VERSIONED_PACKAGES = ["@vue/compat", "@vue/runtime-dom", "@vue/runtime-core", "vue-template-compiler", "vue-server-renderer"];
+
+/** The major version a range starts at, e.g. `^2.15.0` -> 2; `null` for `latest` and other tags. */
+const majorOf = (range: string): number | null => {
+  const match = /(\d+)/.exec(range);
+  return match ? Number(match[1]) : null;
+};
+
+/**
+ * Vue version of a project that does not list `vue` itself, from packages that bring it along:
+ * Nuxt, Quasar, VitePress, Slidev and the packages versioned with Vue. `null` when there are none.
+ */
+export const inferVueVersion = (dependencies: Record<string, string>): string | null => {
+  for (const name of VUE_VERSIONED_PACKAGES) {
+    if (dependencies[name]) return dependencies[name];
+  }
+  if (dependencies.nuxt) return inferVueVersionFromNuxt(dependencies.nuxt);
+  // Quasar 1 and `@quasar/app` 1-2 are the Vue 2 line; everything after is Vue 3.
+  if (dependencies.quasar) return majorOf(dependencies.quasar) === 1 ? "^2.6.0" : "^3.0.0";
+  if (dependencies["@quasar/app"]) return (majorOf(dependencies["@quasar/app"]) ?? 3) < 3 ? "^2.6.0" : "^3.0.0";
+  const vue3Only = ["@quasar/app-vite", "@quasar/app-webpack", "vitepress", "@slidev/cli"];
+  return vue3Only.some((name) => dependencies[name]) ? "^3.0.0" : null;
 };
 
 const extractDependencyInfo = (packageJson: PackageJson, directory?: string): DependencyInfo => {
@@ -212,8 +241,9 @@ const resolveWorkspaceDirectories = (rootDirectory: string, pattern: string): st
 
 export const hasVueDependency = (packageJson: PackageJson): boolean => {
   const allDependencies = collectAllDependencies(packageJson);
-  return Object.keys(allDependencies).some(
-    (packageName) => packageName === "vue" || packageName === "nuxt" || packageName.includes("vue"),
+  return (
+    Object.keys(allDependencies).some((packageName) => packageName === "nuxt" || packageName.includes("vue")) ||
+    inferVueVersion(allDependencies) !== null
   );
 };
 
@@ -420,6 +450,9 @@ export const discoverProject = (directory: string): ProjectInfo => {
       }
     }
   }
+
+  // Last resort, so a VitePress docs site at a monorepo root does not hide its packages' Vue version.
+  vueVersion ??= inferVueVersion(collectAllDependencies(packageJson));
 
   const projectName = packageJson.name ?? path.basename(directory);
   const hasTypeScript = resolveTsconfigPath(directory) !== null;

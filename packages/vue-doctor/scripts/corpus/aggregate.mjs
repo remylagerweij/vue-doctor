@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { isSecretRule } from "../benchmark/lib.mjs";
 
 const percentile = (sorted, fraction) => (sorted.length === 0 ? undefined : sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]);
 
@@ -62,11 +63,19 @@ export const aggregate = (documents, manifest) => {
   const allRepos = {};
   const failures = [];
   const versions = new Set();
+  const scoreCaps = {};
+  const withheld = {};
   for (const document of documents) {
     if (document.format !== "vue-doctor/benchmark@1") continue;
     versions.add(document.vueDoctorVersion);
     Object.assign(allRepos, document.repos);
     failures.push(...(document.failures ?? []));
+    for (const [cap, count] of Object.entries(document.scoreCaps ?? {})) scoreCaps[cap] = (scoreCaps[cap] ?? 0) + count;
+    for (const [ruleId, total] of Object.entries(document.withheldRules ?? {})) {
+      const sum = (withheld[ruleId] ??= { repos: 0, findings: 0 });
+      sum.repos += total.repos;
+      sum.findings += total.findings;
+    }
   }
   // Projects that were not detected as Vue stay out of every statistic; they are reported on their own.
   const notVue = Object.keys(allRepos).filter((id) => !isVueProject(allRepos[id]));
@@ -98,10 +107,13 @@ export const aggregate = (documents, manifest) => {
         findings: rule.findings,
         medianPerFile: percentile(perFile, 0.5) ?? 0,
         // Share of all findings of the rule that come from one repo: high means one project, or one pattern, dominates.
-        topRepo: rule.top.repo,
-        topShare: rule.findings === 0 ? 0 : rule.top.count / rule.findings,
+        // Never named for secret rules: the summary is public.
+        ...(isSecretRule(ruleId) ? {} : { topRepo: rule.top.repo, topShare: rule.findings === 0 ? 0 : rule.top.count / rule.findings }),
       };
     })
+    .concat(
+      Object.entries(withheld).map(([ruleId, total]) => ({ ruleId, ...total, hitRate: scanned === 0 ? 0 : total.repos / scanned })),
+    )
     .sort((left, right) => right.findings - left.findings || left.ruleId.localeCompare(right.ruleId));
 
   const frameworks = {};
@@ -119,6 +131,8 @@ export const aggregate = (documents, manifest) => {
     expected: manifest?.repos.length,
     frameworks,
     score: { p10: percentile(scores, 0.1), p25: percentile(scores, 0.25), median: percentile(scores, 0.5), p75: percentile(scores, 0.75), p90: percentile(scores, 0.9) },
+    // Score caps are counted, not attributed; `score` above is the score before caps.
+    scoreCaps,
     durationMs: { median: percentile(durations, 0.5), p95: percentile(durations, 0.95), max: durations.at(-1) },
     rules: ruleRows,
     failures,
@@ -132,14 +146,15 @@ export const renderMarkdown = (summary) => {
     "",
     `Scanned **${summary.scanned}** Vue repositories${summary.expected === undefined ? "" : ` of **${summary.expected}** in the manifest`}, **${summary.failed}** failed (crash, timeout or fetch error), **${summary.notVue.length}** not detected as Vue and left out.`,
     `Frameworks: ${Object.entries(summary.frameworks).map(([name, count]) => `${name} ${count}`).join(", ") || "none"}.`,
-    `Score p10 / median / p90: ${summary.score.p10 ?? "-"} / ${summary.score.median ?? "-"} / ${summary.score.p90 ?? "-"}. Scan time median / p95 / max: ${((summary.durationMs.median ?? 0) / 1000).toFixed(1)}s / ${((summary.durationMs.p95 ?? 0) / 1000).toFixed(1)}s / ${((summary.durationMs.max ?? 0) / 1000).toFixed(1)}s.`,
+    `Score caps triggered: ${Object.entries(summary.scoreCaps).map(([cap, count]) => `${cap} in ${count} repos`).join(", ") || "none"}.`,
+    `Score before caps p10 / median / p90: ${summary.score.p10 ?? "-"} / ${summary.score.median ?? "-"} / ${summary.score.p90 ?? "-"}. Scan time median / p95 / max: ${((summary.durationMs.median ?? 0) / 1000).toFixed(1)}s / ${((summary.durationMs.p95 ?? 0) / 1000).toFixed(1)}s / ${((summary.durationMs.max ?? 0) / 1000).toFixed(1)}s.`,
     "",
     "#### Rules (most findings first)",
     "",
     "| Rule | Repos hit | Hit rate | Findings | Median / file | Top repo share |",
     "| --- | ---: | ---: | ---: | ---: | --- |",
     ...summary.rules.slice(0, 60).map(
-      (rule) => `| \`${rule.ruleId}\` | ${rule.repos} | ${pct(rule.hitRate)} | ${rule.findings} | ${rule.medianPerFile.toFixed(3)} | ${pct(rule.topShare)} (${rule.topRepo}) |`,
+      (rule) => `| \`${rule.ruleId}\` | ${rule.repos} | ${pct(rule.hitRate)} | ${rule.findings} | ${rule.medianPerFile?.toFixed(3) ?? "-"} | ${rule.topRepo ? `${pct(rule.topShare)} (${rule.topRepo})` : "withheld"} |`,
     ),
   ];
   const noisy = summary.rules.filter((rule) => rule.findings >= 50 && rule.topShare >= 0.5);

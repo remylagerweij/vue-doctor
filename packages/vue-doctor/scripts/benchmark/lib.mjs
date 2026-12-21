@@ -249,7 +249,45 @@ export const summarizeReport = (report) => {
     framework: primary.framework,
     vueVersion: primary.vueVersion,
     typescript: primary.typescript,
-    score: primary.score.value,
+    // Before caps: a score of exactly 30 would say "this repository leaks a secret".
+    score: primary.score.rawScore ?? primary.score.value,
     skipped: projects.reduce((total, project) => total + (project.skipped?.length ?? 0), 0),
   };
+};
+
+/** Rules whose findings point at an exposed credential or private file, in any category. */
+const SECRET_RULE = /\/(?:no-hardcoded-secret|no-secret-[\w-]+|no-committed-env|no-sensitive-public-file)$/;
+
+export const isSecretRule = (ruleId) => SECRET_RULE.test(ruleId);
+
+/**
+ * Corpus results are public artifacts, so they must not say which repository leaks a credential.
+ * Splits the per-rule counts of one repository into the publishable ones and the secret rules, which
+ * are only published as totals over a whole shard.
+ */
+export const splitSecretRules = (rules) => {
+  const entries = Object.entries(rules);
+  return {
+    visible: Object.fromEntries(entries.filter(([ruleId]) => !isSecretRule(ruleId))),
+    withheld: Object.fromEntries(entries.filter(([ruleId]) => isSecretRule(ruleId))),
+  };
+};
+
+/** Adds one repository's withheld counts to the shard totals (`{ [ruleId]: { repos, findings } }`). */
+export const addWithheld = (totals, withheld) => {
+  for (const [ruleId, findings] of Object.entries(withheld)) {
+    const total = (totals[ruleId] ??= { repos: 0, findings: 0 });
+    total.repos += 1;
+    total.findings += findings;
+  }
+  return totals;
+};
+
+/** Number of findings per severity, leaving out the secret rules. */
+export const countVisibleSeverities = (report) => {
+  const counts = { errors: 0, warnings: 0 };
+  for (const finding of (report.projects ?? []).flatMap((project) => project.findings)) {
+    if (!isSecretRule(finding.ruleId)) counts[finding.severity === "error" ? "errors" : "warnings"] += 1;
+  }
+  return counts;
 };

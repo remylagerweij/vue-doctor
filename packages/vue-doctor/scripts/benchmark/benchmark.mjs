@@ -23,6 +23,9 @@ import {
   resolveScanDirectory,
   selectShard,
   sumCounts,
+  addWithheld,
+  countVisibleSeverities,
+  splitSecretRules,
   summarizeReport,
   validateRepos,
   withRetries,
@@ -227,15 +230,21 @@ export const main = async (argv = process.argv.slice(2), deps = {}) => {
       log(`[${repo.id}] analyzing${repo.directory ? ` (${repo.directory})` : ""}`);
       // The report is written next to (not inside) the checkout: Vue Doctor never writes into the scanned project.
       const { report, durationMs } = await doAnalyze(repo, scanDirectory, `${directory}.report.json`, { deadCode: values["dead-code"] });
-      const rules = countFindingsByRule(report);
+      const allRules = countFindingsByRule(report);
+      const { visible, withheld } = splitSecretRules(allRules);
+      const rules = corpusMode ? visible : allRules;
+      if (corpusMode) {
+        addWithheld((results.withheldRules ??= {}), withheld);
+        const cap = report.projects.map((project) => project.score.cap?.value).filter(Boolean).sort((left, right) => left - right)[0];
+        if (cap) (results.scoreCaps ??= {})[cap] = (results.scoreCaps[cap] ?? 0) + 1;
+      }
       results.repos[repo.id] = {
         url: repo.url,
         sha: repo.sha,
         ...(repo.directory ? { directory: repo.directory } : {}),
         durationMs,
         totalFindings: sumCounts(rules),
-        errors: report.summary.errors,
-        warnings: report.summary.warnings,
+        ...(corpusMode ? countVisibleSeverities(report) : { errors: report.summary.errors, warnings: report.summary.warnings }),
         rules,
         ...(corpusMode ? { meta: summarizeReport(report) } : {}),
       };

@@ -10,9 +10,11 @@ import {
   type TemplateRuleConfigEntry,
   type TemplateRuleOverrides,
 } from "../plugin/registry.js";
-import { SCRIPT_DEPENDENT_TEMPLATE_RULES } from "../plugin/template-rules.js";
+import type { ProjectCapability } from "../plugin/define-rule.js";
+import { SCRIPT_DEPENDENT_TEMPLATE_RULES, SCRIPT_SETUP_WARNING_RULES } from "../plugin/template-rules.js";
 import type { Diagnostic, Framework } from "../types.js";
 import { loadTypescriptParser } from "./load-typescript-parser.js";
+import { detectProjectCapabilities } from "./project-capabilities.js";
 import { stripTemplateRuleOptions } from "./project-linter-config.js";
 
 // Directory-form patterns so ESLint prunes these trees instead of walking them.
@@ -91,13 +93,14 @@ export const buildEslintOverrideConfig = (
   activeTemplateRules: Record<string, TemplateRuleConfigEntry>,
   skipScriptParsing: boolean,
   optedInRules?: ReadonlySet<string>,
+  capabilities?: ReadonlySet<ProjectCapability>,
 ): Linter.Config[] => {
   const rulesForPass = skipScriptParsing
     ? Object.fromEntries(
         Object.entries(activeTemplateRules).filter(([ruleId]) => !SCRIPT_DEPENDENT_TEMPLATE_RULES.has(ruleId)),
       )
     : activeTemplateRules;
-  const customTemplateRules = createCustomTemplateRuleConfig(framework, optedInRules);
+  const customTemplateRules = createCustomTemplateRuleConfig(framework, optedInRules, capabilities);
 
   return [
     { ignores: ALWAYS_IGNORED_PATTERNS },
@@ -134,6 +137,18 @@ export const buildEslintOverrideConfig = (
   ];
 };
 
+const SCRIPT_BLOCK_TAG = /<script\b[^>]*>/gi;
+
+/** Whether a 1-based line of an SFC lies in its `<script setup>` block. */
+export const isInScriptSetup = (source: string, line: number): boolean => {
+  let isSetup = false;
+  for (const tag of source.matchAll(SCRIPT_BLOCK_TAG)) {
+    if (source.slice(0, tag.index).split("\n").length > line) break;
+    isSetup = /\ssetup(?=[\s>=])/i.test(tag[0]);
+  }
+  return isSetup;
+};
+
 /**
  * Lints a batch of `.vue` files in-process using the shared flat-config builder. Used by both
  * the main-thread fallback in `run-eslint-vue.ts` and the worker-thread entrypoint `eslint-worker.ts`.
@@ -150,6 +165,7 @@ export const lintVueBatch = async (
   }
 
   const runtime = await loadEslintRuntime();
+  const capabilities = detectProjectCapabilities(rootDirectory);
   const hasCustomOptions = Object.values(resolvedOverrides).some(
     (entry) => entry !== "off" && entry.options.length > 0,
   );
@@ -164,7 +180,7 @@ export const lintVueBatch = async (
       overrideConfigFile: true,
       // eslint-disable comments must not hide Vue Doctor findings (use vue-doctor-disable).
       allowInlineConfig: false,
-      overrideConfig: buildEslintOverrideConfig(runtime, framework, activeTemplateRules, skipScriptParsing, optedInRules),
+      overrideConfig: buildEslintOverrideConfig(runtime, framework, activeTemplateRules, skipScriptParsing, optedInRules, capabilities),
       errorOnUnmatchedPattern: false,
       warnIgnored: false,
       cache: false,
@@ -186,12 +202,12 @@ export const lintVueBatch = async (
 
   let results: ESLint.LintResult[];
   try {
-    results = await lintWithRules(createTemplateRuleConfig(resolvedOverrides, framework));
+    results = await lintWithRules(createTemplateRuleConfig(resolvedOverrides, framework, capabilities));
   } catch (error) {
     if (hasCustomOptions) {
       // A malformed rule option in the project's ESLint config must not break the template pass.
       try {
-        results = await lintWithRules(createTemplateRuleConfig(stripTemplateRuleOptions(resolvedOverrides), framework));
+        results = await lintWithRules(createTemplateRuleConfig(stripTemplateRuleOptions(resolvedOverrides), framework, capabilities));
       } catch (fallbackError) {
         const reason = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
         throw new Error(`eslint-plugin-vue failed: ${reason}`);
@@ -224,7 +240,11 @@ export const lintVueBatch = async (
         filePath: relativePath,
         plugin: ownRuleName ? PLUGIN_NAME : "eslint-plugin-vue",
         rule: ownRuleName ? toDiagnosticRule(meta) : message.ruleId,
-        severity: message.severity === 2 ? "error" : "warning",
+        severity:
+          message.severity === 2 &&
+          !(SCRIPT_SETUP_WARNING_RULES.has(message.ruleId) && isInScriptSetup(result.source ?? "", message.line))
+            ? "error"
+            : "warning",
         message: message.message,
         help: meta.help,
         line: message.line,

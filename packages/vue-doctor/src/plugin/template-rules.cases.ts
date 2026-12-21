@@ -29,7 +29,10 @@ const cases: Record<string, RuleCases> = {
     invalid: [{ name: "iteration variable shadows a script binding", filename: FILENAME, code: vue("const user = {}\nconst users = []", `<ul><li v-for="user in users" :key="user.id">{{ user.name }}</li></ul>`) }],
   },
   "vue/valid-v-slot": {
-    valid: [{ name: "v-slot on a component", filename: FILENAME, code: vue("", `<MyList v-slot="props">{{ props.item }}</MyList>`) }],
+    valid: [
+      { name: "v-slot on a component", filename: FILENAME, code: vue("", `<MyList v-slot="props">{{ props.item }}</MyList>`) },
+      { name: "slot name with a dot (Vuetify data table)", filename: FILENAME, code: vue("", `<VDataTable><template v-slot:item.name="{ item }">{{ item.name }}</template></VDataTable>`) },
+    ],
     invalid: [{ name: "v-slot on a plain element", filename: FILENAME, code: vue("", `<div v-slot="props">{{ props }}</div>`) }],
   },
   "vue/require-explicit-emits": {

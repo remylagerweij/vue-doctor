@@ -1,6 +1,6 @@
 {
   "format": "vue-doctor/corpus-manifest@1",
-  "generatedAt": "2026-12-20T23:38:37.960Z",
+  "generatedAt": "2026-12-21T06:07:02.998Z",
   "criteria": {
     "queries": [
       "language:Vue",
@@ -28,7 +28,7 @@
     ],
     "minVueFiles": 10,
     "maxPerOwner": 5,
-    "requires": "a package.json dependency on vue, nuxt or quasar, and enough .vue files below that package.json outside tests, fixtures, examples, docs, build output and dependencies; `directory` is the scanned sub-directory when the root is not the Vue project"
+    "requires": "a package.json dependency Vue Doctor derives a Vue version from (vue, nuxt, quasar, vitepress, slidev), and enough .vue files below that package.json outside tests, fixtures, examples, docs, build output and dependencies; `directory` is the scanned sub-directory when the root is not the Vue project"
   },
   "repos": [
     {
@@ -1102,17 +1102,6 @@
         "@vue/compiler-dom",
         "@vue/test-utils",
         "vue"
-      ]
-    },
-    {
-      "id": "surveyjs__survey-library",
-      "url": "https://github.com/surveyjs/survey-library.git",
-      "license": "MIT",
-      "stars": 4951,
-      "sha": "f32560389f063b99988102da0a31cfbeac1fb1d1",
-      "vueFiles": 140,
-      "dependencies": [
-        "@vue/eslint-config-typescript"
       ]
     },
     {
@@ -2795,17 +2784,6 @@
       ]
     },
     {
-      "id": "Tencent__tdesign-miniprogram",
-      "url": "https://github.com/Tencent/tdesign-miniprogram.git",
-      "license": "MIT",
-      "stars": 1820,
-      "sha": "5bd8700489f4815d19543cc469100fdb83bff594",
-      "vueFiles": 618,
-      "dependencies": [
-        "@vue/compiler-sfc"
-      ]
-    },
-    {
       "id": "greyby__vue-spinner",
       "url": "https://github.com/greyby/vue-spinner.git",
       "license": "MIT",
@@ -3416,17 +3394,6 @@
       "dependencies": [
         "@vitejs/plugin-vue",
         "vue"
-      ]
-    },
-    {
-      "id": "uasoft-indonesia__badaso",
-      "url": "https://github.com/uasoft-indonesia/badaso.git",
-      "license": "MIT",
-      "stars": 1254,
-      "sha": "b47266534aea33611d480d88f0f5819e07a708cb",
-      "vueFiles": 111,
-      "dependencies": [
-        "@vue/cli-plugin-eslint"
       ]
     },
     {
@@ -10510,17 +10477,6 @@
       ]
     },
     {
-      "id": "andreabuttarelli__feega",
-      "url": "https://github.com/andreabuttarelli/feega.git",
-      "license": "Apache-2.0",
-      "stars": 184,
-      "sha": "85fcdf80023704701894cb849528fca057db1026",
-      "vueFiles": 69,
-      "dependencies": [
-        "@vue/compiler-sfc"
-      ]
-    },
-    {
       "id": "jsbenchmark__jsbenchmark",
       "url": "https://github.com/jsbenchmark/jsbenchmark.git",
       "license": "MIT",
@@ -14131,6 +14087,56 @@
         "@vue/test-utils",
         "vue"
       ]
+    },
+    {
+      "id": "BayBreezy__analytics-ui",
+      "url": "https://github.com/BayBreezy/analytics-ui.git",
+      "license": "MIT",
+      "stars": 100,
+      "sha": "8461de5de6a2db8a81ba31f9f3c32074e8da1ca2",
+      "vueFiles": 278,
+      "dependencies": [
+        "nuxt",
+        "vue"
+      ]
+    },
+    {
+      "id": "dustlight-cn__auth",
+      "url": "https://github.com/dustlight-cn/auth.git",
+      "license": "Apache-2.0",
+      "stars": 100,
+      "sha": "53268b8e1af670b3a2ae1d2b23dd735ab1f49c62",
+      "directory": "v2/web",
+      "vueFiles": 25,
+      "dependencies": [
+        "quasar",
+        "vue"
+      ]
+    },
+    {
+      "id": "gisquick__gisquick",
+      "url": "https://github.com/gisquick/gisquick.git",
+      "license": "MIT",
+      "stars": 100,
+      "sha": "b38991fd2686a7a014c8bf1b3d94d45a08bdf76c",
+      "directory": "clients/gisquick-web",
+      "vueFiles": 108,
+      "dependencies": [
+        "vue",
+        "vue-template-compiler"
+      ]
+    },
+    {
+      "id": "ronliruonan__aya-draglayout",
+      "url": "https://github.com/ronliruonan/aya-draglayout.git",
+      "license": "MIT",
+      "stars": 100,
+      "sha": "500d697500fc57a24a752c223c5612df3341a73a",
+      "vueFiles": 11,
+      "dependencies": [
+        "vue",
+        "vue-template-compiler"
+      ]
     }
   ],
   "rejected": [
@@ -14513,6 +14519,11 @@
       "id": "unplugin__unplugin-icons",
       "stars": 4960,
       "reason": "only 0 .vue files (minimum 10)"
+    },
+    {
+      "id": "surveyjs__survey-library",
+      "stars": 4951,
+      "reason": "no Vue dependency (vue, nuxt, quasar, vitepress, slidev) in any package.json"
     },
     {
       "id": "appbaseio__reactivesearch",
@@ -14995,6 +15006,11 @@
       "reason": "only 0 .vue files (minimum 10)"
     },
     {
+      "id": "Tencent__tdesign-miniprogram",
+      "stars": 1820,
+      "reason": "no Vue dependency (vue, nuxt, quasar, vitepress, slidev) in any package.json"
+    },
+    {
       "id": "yangzongzhuan__RuoYi-Cloud",
       "stars": 1810,
       "reason": "no vue, nuxt or quasar dependency in any package.json"
@@ -15173,6 +15189,11 @@
       "id": "fi3ework__vite-plugin-checker",
       "stars": 1257,
       "reason": "only 7 .vue files (minimum 10)"
+    },
+    {
+      "id": "uasoft-indonesia__badaso",
+      "stars": 1254,
+      "reason": "no Vue dependency (vue, nuxt, quasar, vitepress, slidev) in any package.json"
     },
     {
       "id": "antfu-collective__vitesse-lite",
@@ -17263,6 +17284,11 @@
       "id": "maml-dev__maml.dev",
       "stars": 184,
       "reason": "only 2 .vue files (minimum 10)"
+    },
+    {
+      "id": "andreabuttarelli__feega",
+      "stars": 184,
+      "reason": "no Vue dependency (vue, nuxt, quasar, vitepress, slidev) in any package.json"
     },
     {
       "id": "riderx__vue-timer-hook",

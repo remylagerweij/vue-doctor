@@ -475,7 +475,10 @@ export const diagnose = async (
     cap: scoreCap,
     categories: categoryScores,
     impact,
-  } = calculateScore(diagnostics);
+  } = calculateScore(diagnostics, {
+    // Diff mode only sees findings of the changed files. Outside git the count is not known up front.
+    sourceFiles: isDiffMode ? vueIncludePaths.length : project.sourceFileCount || getProjectSourceFiles().length,
+  });
   timings.total = Math.round(performance.now() - startTime);
 
   return {

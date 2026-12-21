@@ -8,7 +8,7 @@ import {
   VUE_FILE_PATTERN,
   SPAWN_ARGS_MAX_LENGTH_CHARS,
 } from "../constants.js";
-import { createOxlintConfig, getRuleMeta, toDiagnosticRule, type RuleOptionsById } from "../plugin/registry.js";
+import { PLUGIN_NAME, createOxlintConfig, getRuleMeta, toDiagnosticRule, type RuleOptionsById } from "../plugin/registry.js";
 import type { CleanedDiagnostic, Diagnostic, Framework, OxlintOutput } from "../types.js";
 import { createDefusedMirror, findFilesWithForeignDirectives } from "./defuse-inline-directives.js";
 import { normalizeRelativePath } from "./list-source-files.js";
@@ -188,6 +188,8 @@ export const parseOxlintOutput = (stdout: string, workingDirectory?: string): Pa
     }
 
     const { plugin, rule } = parseRuleCode(diagnostic.code);
+    // Every other rule is off, so anything else (`TS(1038)`) is a parser message about the file, not a finding.
+    if (plugin !== PLUGIN_NAME) continue;
     const primaryLabel = diagnostic.labels[0];
 
     const cleaned = cleanDiagnosticMessage(diagnostic.message, diagnostic.help, plugin, rule);

@@ -308,6 +308,12 @@ describe("Score Delta calculation", () => {
     expect(delta.fixedIssuesCount).toBe(1); // f3 is fixed
   });
 
+  it("leaves the score delta out when the base report uses another score formula, but still compares findings", () => {
+    const fixed = createFinding({ fingerprint: "fp1" });
+    const delta = calculateScoreDelta({ ...createMockReport(85), scoreVersion: 3 }, createMockReport(90, [fixed]));
+    expect(delta).toMatchObject({ baseScore: null, scoreDelta: null, fixedIssuesCount: 1 });
+  });
+
   it("handles null base report gracefully", () => {
     const currentReport = createMockReport(100, []);
     const delta = calculateScoreDelta(currentReport, null);

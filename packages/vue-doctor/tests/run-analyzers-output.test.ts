@@ -59,16 +59,17 @@ describe("runOxlint output handling", () => {
     expect(diagnostic.help).not.toBe("");
   });
 
-  it("keeps the rule name of unknown rules, defaults the category and location, and splits `eslint-plugin-` prefixes", async () => {
+  it("drops parser diagnostics and rules of other plugins, and defaults a missing location", async () => {
     behavior = {
       stdout: oxlintOutput([
-        oxlintDiagnostic({ code: "eslint-plugin-custom(some-rule)", message: "plain", labels: [], help: "Do X" }),
-        oxlintDiagnostic({ code: "no-parens-code", message: "x" }),
+        oxlintDiagnostic({ code: "TS(1038)", message: "A 'declare' modifier cannot be used here." }),
+        oxlintDiagnostic({ code: "eslint-plugin-custom(some-rule)" }),
+        oxlintDiagnostic({ code: "vue-doctor(no-eval)", message: "plain", labels: [], help: "Do X" }),
       ]),
     };
     const diagnostics = await run();
-    expect(diagnostics[0]).toMatchObject({ plugin: "custom", rule: "some-rule", category: "Other", line: 0, column: 0, help: "Do X", message: "plain" });
-    expect(diagnostics[1]).toMatchObject({ plugin: "unknown", rule: "no-parens-code" });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({ plugin: "vue-doctor", rule: "security/no-eval", category: "Security", line: 0, column: 0, help: "Do X", message: "plain" });
   });
 
   it("drops diagnostics without a rule code and for files that are not JS/TS/Vue sources", async () => {

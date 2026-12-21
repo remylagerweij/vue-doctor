@@ -193,10 +193,33 @@ const accessibilityTemplateRule = (rule: DefinedAccessibilityRule): Rule.RuleMod
   },
 });
 
+/** Formats `<NuxtImg>` passes through untouched, so there is nothing to optimise. */
+const UNOPTIMIZED_IMAGE_SOURCE = /^data:|\.svg(?:[?#]|$)/i;
+
+/** The template half of `nuxt-no-img-element`: `<img>` tags; the oxlint half sees `h("img")`. */
+const nuxtNoImgElement: Rule.RuleModule = {
+  meta: { type: "suggestion", docs: { description: "Prefer <NuxtImg> when @nuxt/image is installed" }, schema: [] },
+  create(context) {
+    const services = context.sourceCode.parserServices as unknown as Partial<TemplateParserServices>;
+    if (!services.defineTemplateBodyVisitor || isTestFile(context.filename, context.cwd)) return {};
+    return services.defineTemplateBodyVisitor({
+      "VElement[name='img']"(node: EsTreeNode) {
+        const source = node.startTag.attributes.find((attribute: EsTreeNode) => !attribute.directive && attribute.key.name === "src");
+        if (source?.value && UNOPTIMIZED_IMAGE_SOURCE.test(source.value.value)) return;
+        context.report({
+          node: node.startTag as never,
+          message: "Using <img> in Nuxt — use <NuxtImg> from @nuxt/image for automatic optimization",
+        });
+      },
+    }) as Rule.RuleListener;
+  },
+};
+
 /** Custom template rules by flat rule name, which is also the name of the oxlint rule they extend. */
 export const CUSTOM_TEMPLATE_RULES: Readonly<Record<string, Rule.RuleModule>> = {
   "no-unsafe-html-sink": noUnsafeHtmlSink,
   "no-javascript-url": noJavascriptUrl,
   "no-user-controlled-url": noUserControlledUrl,
+  "nuxt-no-img-element": nuxtNoImgElement,
   ...Object.fromEntries(ACCESSIBILITY_RULES.map((rule) => [rule.ruleMeta.id, accessibilityTemplateRule(rule)])),
 };
