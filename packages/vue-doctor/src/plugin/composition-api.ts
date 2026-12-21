@@ -228,38 +228,53 @@ export const bindsName = (pattern: EsTreeNode | null | undefined, name: string):
   }
 };
 
-const statementBindsName = (statement: EsTreeNode, name: string): boolean => {
+const addStatementNames = (statement: EsTreeNode, names: string[]): void => {
   const declaration = statement.type === "ExportNamedDeclaration" ? (statement.declaration ?? statement) : statement;
   switch (declaration.type) {
     case "VariableDeclaration":
       // `declare const window: X` types the global; it does not create a variable.
-      return !declaration.declare && (declaration.declarations as EsTreeNode[]).some((declarator) => bindsName(declarator.id, name));
+      if (declaration.declare) return;
+      for (const declarator of declaration.declarations as EsTreeNode[]) collectPatternNames(declarator.id, names);
+      break;
     case "FunctionDeclaration":
     case "ClassDeclaration":
-      return declaration.id?.name === name;
+      if (declaration.id) names.push(declaration.id.name);
+      break;
     case "ImportDeclaration":
-      return (declaration.specifiers as EsTreeNode[]).some((specifier) => specifier.local?.name === name);
-    default:
-      return false;
+      for (const specifier of declaration.specifiers as EsTreeNode[]) names.push(specifier.local?.name);
+      break;
   }
+};
+
+const scopeNames = new WeakMap<EsTreeNode, ReadonlySet<string>>();
+
+/** The names a node declares for the code inside it. */
+const namesDeclaredBy = (scope: EsTreeNode): ReadonlySet<string> => {
+  const cached = scopeNames.get(scope);
+  if (cached) return cached;
+  const names: string[] = [];
+  if (isFunctionNode(scope)) {
+    for (const param of (scope.params ?? []) as EsTreeNode[]) collectPatternNames(param, names);
+  } else if (scope.type === "CatchClause") {
+    collectPatternNames(scope.param, names);
+  } else {
+    const statements: EsTreeNode[] =
+      scope.type === "Program" || scope.type === "BlockStatement"
+        ? scope.body
+        : scope.type === "SwitchStatement"
+          ? scope.cases.flatMap((switchCase: EsTreeNode) => switchCase.consequent)
+          : [scope.init, scope.left].filter((part) => part?.type === "VariableDeclaration");
+    for (const statement of statements) addStatementNames(statement, names);
+  }
+  const declared = new Set(names);
+  scopeNames.set(scope, declared);
+  return declared;
 };
 
 /** Whether a parameter, variable, function or import of the file binds `name` where `at` is, so it is not the global. */
 export const isLocallyBound = (name: string, at: EsTreeNode): boolean => {
   for (let current = at.parent; current; current = current.parent) {
-    if (isFunctionNode(current)) {
-      if ((current.params ?? []).some((param: EsTreeNode) => bindsName(param, name))) return true;
-    } else if (current.type === "CatchClause") {
-      if (bindsName(current.param, name)) return true;
-    } else {
-      const statements: EsTreeNode[] =
-        current.type === "Program" || current.type === "BlockStatement"
-          ? current.body
-          : current.type === "SwitchStatement"
-            ? current.cases.flatMap((switchCase: EsTreeNode) => switchCase.consequent)
-            : [current.init, current.left].filter((part) => part?.type === "VariableDeclaration");
-      if (statements.some((statement) => statementBindsName(statement, name))) return true;
-    }
+    if (namesDeclaredBy(current).has(name)) return true;
   }
   return false;
 };
