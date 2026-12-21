@@ -451,6 +451,32 @@ describe("fix: vue-doctor/server/server-no-console-in-handler", () => {
   });
 });
 
+describe("fix: console statements after a switch label", () => {
+  const remove = (body: string, calls = ["console.log("]): string =>
+    fixTwice(fixServerNoConsoleInHandler, `export default defineEventHandler((t) => {\n${body}\n});\n`, calls).code
+      .split("\n").slice(1, -2).join("\n");
+
+  it.each([
+    ["default on its own line", 'switch (t) { default:\n console.log("x")\n}', "switch (t) { default:\n}"],
+    ["case on the same line", 'switch (t) { case "a": console.log("x"); break; }', 'switch (t) { case "a": break; }'],
+    ["case after another case's statements", 'switch (t) {\ncase f(1, 2):\n  a();\ncase B.C:\n  console.log("x");\n  b();\n}', "switch (t) {\ncase f(1, 2):\n  a();\ncase B.C:\n  b();\n}"],
+    ["case with a ternary", "switch (t) { case a ? b : c:\n  console.log(t)\n}", "switch (t) { case a ? b : c:\n}"],
+  ])("removes it: %s", (_name, source, expected) => {
+    expect(remove(source)).toBe(expected);
+  });
+
+  it.each([
+    ["object key named default", 'const a = { default: console.log("x") }'],
+    ["object key", 'const a = { b: console.log("x") }'],
+    ["ternary", 'const a = t ? 1 : console.log("x")'],
+    ["ternary inside a case", 'switch (t) { case 1: t ? a() : console.log("x")\n}'],
+    ["alternate of a case test", 'switch (t) { case a ? b : console.log("x"):\n b() }'],
+    ["object in a switch", 'switch (t) { case 1: f({ default: console.log("x") }) }'],
+  ])("leaves it alone: %s", (_name, source) => {
+    expect(remove(source)).toBe(source);
+  });
+});
+
 describe("fix: unified diff", () => {
   it("shows only the changed lines with context and correct hunk ranges", () => {
     const original = ["import { a, b } from \"lodash\";", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "xs.sort();"].join("\n");

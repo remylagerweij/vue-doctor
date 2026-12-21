@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import pc from "picocolors";
+import { CODEMODS } from "../fix/codemods.js";
 import { RULE_REGISTRY, getCanonicalRuleId, categorySlug } from "../plugin/registry.js";
 import type { RuleMeta } from "../plugin/define-rule.js";
 import { resolveRuleKey } from "../plugin/rule-ids.js";
@@ -13,6 +14,8 @@ export interface RuleInfo {
   confidence: string;
   frameworks: string[];
   fixable: boolean;
+  /** The fix changes edge-case behaviour, so it needs `--fix --unsafe`. */
+  unsafeFix?: boolean;
   engine: string;
   since: string;
   help: string;
@@ -36,6 +39,7 @@ export const toRuleInfo = (meta: RuleMeta): RuleInfo => ({
   confidence: meta.confidence,
   frameworks: meta.frameworks,
   fixable: meta.fixable,
+  ...(CODEMODS.get(getCanonicalRuleId(meta))?.safety === "unsafe" ? { unsafeFix: true } : {}),
   engine: meta.engine,
   since: meta.since,
   help: meta.help,
@@ -98,7 +102,7 @@ export const registerRulesCommand = (program: Command): void => {
         for (const r of catRules) {
           const sevColor = r.severity === "error" ? pc.red : pc.yellow;
           const sev = sevColor(r.severity.padEnd(7));
-          const fixTag = r.fixable ? pc.green(" [fixable]") : "";
+          const fixTag = r.fixable ? pc.green(r.unsafeFix ? " [fixable with --unsafe]" : " [fixable]") : "";
           console.log(`  ${sev} ${pc.bold(r.ruleId)}${fixTag}`);
           console.log(`          ${pc.dim(r.help)}`);
         }

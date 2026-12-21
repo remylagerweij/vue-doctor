@@ -17,6 +17,9 @@ export interface KnipWorkerIssue {
   type: KnipIssueType;
   filePath: string;
   symbol: string;
+  /** 1-based position of the export or type; absent for whole files. */
+  line?: number;
+  column?: number;
 }
 
 const KNIP_MESSAGE_MAP: Record<KnipIssueType, string> = {
@@ -75,8 +78,8 @@ const toDiagnostic = (
     message:
       issue.type === "files" ? KNIP_MESSAGE_MAP.files : `${KNIP_MESSAGE_MAP[issue.type]}: ${issue.symbol}`,
     help: issue.type === "files" ? "This file is not imported by any other file in the project." : "",
-    line: 0,
-    column: 0,
+    line: issue.line ?? 0,
+    column: issue.column ?? 0,
     category: "Dead Code",
     weight: 1,
   };

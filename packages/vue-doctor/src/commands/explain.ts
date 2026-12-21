@@ -18,7 +18,7 @@ export const formatRuleExplanation = (info: RuleInfo): string => {
     `  ${pc.bold("Severity:")}    ${sevColor(info.severity)}`,
     `  ${pc.bold("Confidence:")}  ${info.confidence}`,
     `  ${pc.bold("Frameworks:")}  ${info.frameworks.join(", ")}`,
-    `  ${pc.bold("Fixable:")}     ${info.fixable ? pc.green("Yes") : "No"}`,
+    `  ${pc.bold("Fixable:")}     ${info.fixable ? pc.green(info.unsafeFix ? "Yes (--fix --unsafe)" : "Yes (--fix)") : "No"}`,
     `  ${pc.bold("Since:")}       v${info.since}`,
     `  ${pc.bold("Engine:")}      ${info.engine}`,
   ];

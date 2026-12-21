@@ -888,6 +888,37 @@ const expandStandaloneStatementRemoval = (source: string, stmtStart: number, stm
   return { start: stmtStart, end };
 };
 
+/** Whether the `:` at `colon` ends a `case x:` / `default:` label (not a ternary, object key or type). */
+const endsSwitchLabel = (tokens: readonly JsToken[], pairs: ReadonlyMap<number, number>, colon: number): boolean => {
+  let ternaries = 0;
+  let isLabel: boolean | null = null;
+  for (let index = colon - 1; index >= 0; index--) {
+    const { kind, value } = tokens[index];
+    if (kind === "punct" && (value === ")" || value === "]" || value === "}")) {
+      const open = pairs.get(index);
+      if (open === undefined) return false;
+      index = open;
+    } else if (kind === "punct" && value === "{") {
+      // Only the body of `switch (…) {` holds labels.
+      const open = tokens[index - 1]?.value === ")" ? pairs.get(index - 1) : undefined;
+      return isLabel === true && open !== undefined && tokens[open - 1]?.kind === "ident" && tokens[open - 1].value === "switch";
+    } else if (kind === "punct" && (value === "(" || value === "[")) {
+      return false;
+    } else if (isLabel === null) {
+      if (kind === "punct" && value === "?") {
+        if (ternaries === 0) return false;
+        ternaries--;
+      } else if (kind === "punct" && value === ":") ternaries++;
+      else if (kind === "punct" && value === ";") return false;
+      else if (kind === "ident" && (value === "case" || value === "default") && tokens[index - 1]?.value !== ".") {
+        if (ternaries !== 0) return false;
+        isLabel = true;
+      }
+    }
+  }
+  return false;
+};
+
 /** Checks whether the tokens immediately before `startToken` forbid deleting a standalone statement. */
 const isStandaloneStatementStart = (
   source: string,
@@ -900,6 +931,7 @@ const isStandaloneStatementStart = (
   const sameLine = !source.slice(prev.end, tokens[startToken].start).includes("\n");
   if (prev.kind === "punct") {
     if (prev.value === ";" || prev.value === "{" || prev.value === "}") return true;
+    if (prev.value === ":") return endsSwitchLabel(tokens, pairs, startToken - 1);
     if (prev.value === ")" && !sameLine) {
       const open = pairs.get(startToken - 1);
       const header = open !== undefined && open > 0 ? tokens[open - 1] : undefined;

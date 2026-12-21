@@ -23,12 +23,14 @@ const run = async (cwd: string, workspaceName: string): Promise<KnipWorkerResult
     ...(workspaceName ? { workspace: workspaceName } : {}),
   });
   const { issues } = (await createSession(options)).getResults();
-  // Only what the host needs crosses the process boundary (knip's issue objects carry fixes, positions, ...).
+  // Only what the host needs crosses the process boundary (knip's issue objects carry fixes, workspaces, ...).
   const found: KnipWorkerIssue[] = [];
   for (const type of KNIP_ISSUE_TYPES) {
     for (const issuesByName of Object.values(issues[type])) {
       for (const issue of Object.values(issuesByName)) {
-        found.push({ type, filePath: issue.filePath, symbol: issue.symbol });
+        // A duplicate export is one issue for several symbols; the first one locates it.
+        const { line, col } = issue.line === undefined ? (issue.symbols?.[0] ?? issue) : issue;
+        found.push({ type, filePath: issue.filePath, symbol: issue.symbol, line, column: col });
       }
     }
   }
