@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Add `{ passive: true }` as the third argument: `addEventListener('touchmove', handler, { passive: true })`

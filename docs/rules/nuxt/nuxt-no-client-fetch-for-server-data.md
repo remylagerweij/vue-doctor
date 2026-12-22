@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use `useFetch()` or `useAsyncData()` in Nuxt — data is fetched on the server and avoids client round-trip

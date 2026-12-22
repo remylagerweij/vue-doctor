@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Import the specific function: `import debounce from 'lodash/debounce'` — saves ~70kb

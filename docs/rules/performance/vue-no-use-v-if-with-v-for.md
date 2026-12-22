@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Move `v-if` to a wrapper element or use `computed` to filter the list

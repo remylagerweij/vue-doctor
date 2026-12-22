@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-200, CWE-538 |
 | **OWASP** | A05:2021 |
-
 ## Why it matters
 
 Everything in `public/` (and Nuxt's `static/`) is deployed and downloadable by anyone: move secrets, dumps, keys and logs out of it and delete source maps and backups from the folder

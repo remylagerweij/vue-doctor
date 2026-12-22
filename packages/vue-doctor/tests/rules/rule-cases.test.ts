@@ -95,6 +95,7 @@ interface Job {
   filename: string;
   code: string;
   options?: Record<string, unknown>;
+  framework?: "nuxt" | "vite";
 }
 
 const jobs: Job[] = loadedRules.flatMap(({ id, cases }) => [
@@ -105,6 +106,7 @@ const jobs: Job[] = loadedRules.flatMap(({ id, cases }) => [
     filename: testCase.filename ?? DEFAULT_CASE_FILENAME,
     code: testCase.code,
     options: testCase.options,
+    framework: testCase.framework,
   })),
   ...cases.invalid.map((testCase, index) => ({
     ruleId: id,
@@ -113,27 +115,29 @@ const jobs: Job[] = loadedRules.flatMap(({ id, cases }) => [
     filename: testCase.filename ?? DEFAULT_CASE_FILENAME,
     code: testCase.code,
     options: testCase.options,
+    framework: testCase.framework,
   })),
 ]);
 
 describe("rule cases (oxlint + built plugin)", () => {
   let results: FileResult[] = [];
 
-  // One oxlint run for all cases without options keeps the whole suite to a few seconds; options
+  // One oxlint run for all cases without options or framework keeps the whole suite to a few seconds; options
   // are per rule in the oxlint config, so each distinct options object gets a run of its own.
   beforeAll(async () => {
     const groups = new Map<string, number[]>();
     jobs.forEach((job, index) => {
-      const key = job.options ? JSON.stringify([job.ruleId, job.options]) : "";
+      const key = job.options || job.framework ? JSON.stringify([job.options && job.ruleId, job.options, job.framework]) : "";
       groups.set(key, [...(groups.get(key) ?? []), index]);
     });
     results = Array.from<FileResult>({ length: jobs.length });
     await Promise.all(
       [...groups.values()].map(async (indexes) => {
-        const { ruleId, options } = jobs[indexes[0]];
+        const { ruleId, options, framework } = jobs[indexes[0]];
         const groupResults = await runOxlintOnFiles(
           indexes.map((index) => ({ filename: jobs[index].filename, code: jobs[index].code })),
           options ? { [ruleId]: options } : undefined,
+          framework,
         );
         indexes.forEach((jobIndex, position) => (results[jobIndex] = groupResults[position]));
       }),
@@ -276,7 +280,25 @@ describe("template cases of own rules", () => {
         });
       }
     }
-    diagnostics = await runEslintVue(projectDirectory, undefined, "vite", undefined, undefined, ALL_OPT_IN_RULES);
+    // A Nuxt project with @nuxt/image, so framework- and capability-gated rules run too.
+    fs.writeFileSync(path.join(projectDirectory, "package.json"), JSON.stringify({ dependencies: { nuxt: "^4.0.0", "@nuxt/image": "^2.0.0" } }));
+    // Cases with options run on their own: rule options apply to a whole run.
+    const files = { plain: [] as string[], configured: [] as { file: string; ruleOptions: Record<string, Record<string, unknown>> }[] };
+    for (const { id, cases } of templateCaseRules) {
+      for (const kind of ["valid", "invalid"] as const) {
+        cases.template![kind].forEach(({ filename, options }, index) => {
+          const file = fileFor(id, kind, index, filename);
+          if (options) files.configured.push({ file, ruleOptions: { [id]: options } });
+          else files.plain.push(file);
+        });
+      }
+    }
+    const run = (paths: string[], ruleOptions?: Record<string, Record<string, unknown>>) =>
+      runEslintVue(projectDirectory, paths, "nuxt", undefined, undefined, ALL_OPT_IN_RULES, ruleOptions);
+    diagnostics = [
+      ...(await run(files.plain)),
+      ...(await Promise.all(files.configured.map(({ file, ruleOptions }) => run([file], ruleOptions)))).flat(),
+    ];
   }, 120_000);
 
   afterAll(() => fs.rmSync(projectDirectory, { recursive: true, force: true }));

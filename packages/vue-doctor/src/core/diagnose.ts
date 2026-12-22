@@ -16,19 +16,20 @@ import { logger } from "../utils/logger.js";
 import { calculateScore } from "../utils/calculate-score.js";
 import { OXLINT_NODE_REQUIREMENT } from "../constants.js";
 import { combineDiagnostics, computeVueIncludePaths } from "../utils/combine-diagnostics.js";
-import { discoverProject, listNestedWorkspaceDirectories } from "../utils/discover-project.js";
+import { discoverProject, isSupportedProject, listNestedWorkspaceDirectories } from "../utils/discover-project.js";
 import { resolveNodeForOxlint } from "../utils/resolve-compatible-node.js";
 import { runEslintVue } from "../utils/run-eslint-vue.js";
 import { runAudit } from "../utils/run-audit.js";
 import type { FetchImplementation } from "../utils/osv.js";
 import { runKnip, type KnipSession } from "../utils/run-knip.js";
 import { isUnpreparedNuxtProject } from "../utils/nuxt-project.js";
+import { compileGlobPattern } from "../utils/match-glob-pattern.js";
 import { isInsideAnyDirectory, listProjectSourceFiles, normalizeRelativePath } from "../utils/list-source-files.js";
 import { runOxlint } from "../utils/run-oxlint.js";
 import { applySuppressions, type SuppressedSummary } from "../utils/suppressions.js";
 import { readProjectLinterConfig, resolveEffectiveLinterConfig } from "../utils/project-linter-config.js";
-import { inferServerRuleOptions } from "../utils/server-project-facts.js";
-import { mergeRuleOptions, resolveConfiguredRuleOptions, resolveOptedInRules } from "../config/rule-options.js";
+import { findNitroServerDirectory, inferServerRuleOptions } from "../utils/server-project-facts.js";
+import { mergeRuleOptions, resolveConfiguredRuleOptions, resolveRunnableRules } from "../config/rule-options.js";
 
 export type AnalyzerName = "lint" | "template" | "dead-code" | "project" | "audit";
 
@@ -66,7 +67,7 @@ export interface DiagnoseOptions {
    * (filesystem rules, audit, anything without a line) are kept when their file is a key. Default: report all.
    */
   changedLines?: ChangedLines;
-  /** Scan even when no `vue` dependency is found. */
+  /** Scan even when the project uses neither Vue, Nuxt nor standalone Nitro. */
   force?: boolean;
   /**
    * Guarantee zero network access. Vue Doctor never uses the network by default; features that
@@ -100,7 +101,8 @@ export interface DiagnoseOptions {
   /**
    * Share one knip run between several projects of the same monorepo (see `createKnipSession`):
    * knip analyses the whole monorepo once and each project takes its own findings from the result.
-   * Use one session per scan run, never across runs. Default: each call runs knip for itself.
+   * Use one session per scan run, never across runs. Default: each call runs knip for itself, with
+   * the same findings.
    */
   knipSession?: KnipSession;
   /** Progress notifications, e.g. to drive spinners. Never called for output. */
@@ -153,7 +155,7 @@ export interface DiagnoseResult {
 
 export class NoVueDependencyError extends Error {
   constructor(directory: string) {
-    super(`No Vue dependency found in ${directory}/package.json. Use --force to bypass this check.`);
+    super(`No Vue, Nuxt or Nitro dependency found in ${directory}/package.json. Use --force to bypass this check.`);
     this.name = "NoVueDependencyError";
   }
 }
@@ -186,7 +188,7 @@ export const diagnose = async (
   const directory = path.resolve(directoryInput);
   const project = discoverProject(directory);
 
-  if (!project.vueVersion && !options.force) {
+  if (!isSupportedProject(project) && !options.force) {
     throw new NoVueDependencyError(directory);
   }
 
@@ -199,6 +201,9 @@ export const diagnose = async (
   const ruleIdReporter = createRuleIdReporter(logger.warn);
   for (const key of Object.keys(config?.rules ?? {})) ruleIdReporter.check(key, 'config "rules"');
   for (const key of config?.ignore?.rules ?? []) ruleIdReporter.check(key, 'config "ignore.rules"');
+  for (const override of config?.overrides ?? []) {
+    for (const key of Object.keys(override.rules)) ruleIdReporter.check(key, 'config "overrides"');
+  }
 
   // Read the baseline up front so a missing file fails fast, before any analyzer runs.
   const baselineOption = options.baseline === undefined ? config?.baseline : options.baseline;
@@ -274,13 +279,15 @@ export const diagnose = async (
   // about the rest of the project (auth helpers in server/utils, the session cookie's SameSite).
   const ruleOptions = shouldLint
     ? mergeRuleOptions(
-        project.framework === "nuxt" ? inferServerRuleOptions(directory) : {},
+        project.framework === "nuxt" || project.framework === "nitro"
+          ? inferServerRuleOptions(directory, project.framework === "nitro" ? findNitroServerDirectory(directory) : undefined)
+          : {},
         resolveConfiguredRuleOptions(config, logger.warn),
       )
     : {};
   if (Object.keys(ruleOptions).length > 0) debug("lint", `rule options ${JSON.stringify(ruleOptions)}`);
   // Off-by-default (preview) rules run only when a `rules` entry names them.
-  const optedInRules = resolveOptedInRules(config);
+  const optedInRules = resolveRunnableRules(config);
   if (optedInRules.size > 0) debug("config", `opted-in preview rules: ${[...optedInRules].join(", ")}`);
 
   const cacheContexts =
@@ -354,7 +361,7 @@ export const diagnose = async (
   const templatePromise = shouldTemplateLint
     ? runAnalyzer("template", () => {
         const lintTemplates = (paths: string[] | undefined) =>
-          runEslintVue(directory, paths, project.framework, linterConfig.templateRules, undefined, optedInRules);
+          runEslintVue(directory, paths, project.framework, linterConfig.templateRules, undefined, optedInRules, ruleOptions);
         if (!cache && !hasNestedWorkspaces) return lintTemplates(isDiffMode ? vueIncludePaths : undefined);
         const vueFiles = getCacheTargets().filter((filePath) => filePath.endsWith(".vue"));
         if (!cache) return lintTemplates(vueFiles);
@@ -373,10 +380,8 @@ export const diagnose = async (
         }
         if (!cache || !cacheContexts) return deadCode();
         // The cached entry is this project's share of the monorepo run; its key covers every file
-        // the run reads, so a warm cache skips knip (and the shared run is never started) for all
-        // projects. A shared run and a single-workspace run can differ, hence the context suffix.
-        const context = `${cacheContexts["dead-code"]}:${options.knipSession ? "shared" : "single"}`;
-        const deadCodeKey = computeDeadCodeKey(directory, context, (root) =>
+        // the run reads, so a warm cache skips knip (and the shared run is never started) for all projects.
+        const deadCodeKey = computeDeadCodeKey(directory, `${cacheContexts["dead-code"]}:monorepo`, (root) =>
           root === directory ? getProjectSourceFiles() : listProjectSourceFiles(root),
         );
         return cache.analyzeProject(deadCodeKey, deadCode);
@@ -438,6 +443,16 @@ export const diagnose = async (
     config,
   );
 
+  if (!isDiffMode && config?.overrides) {
+    const files = listProjectFiles(directory, nestedWorkspaces).projectFiles;
+    config.overrides.forEach((override, index) => {
+      const matchers = override.files.map(compileGlobPattern);
+      if (!files.some((filePath) => matchers.some((matches) => matches(filePath)))) {
+        logger.warn(`Config "overrides[${index}]" matches no file (${override.files.join(", ")}); remove it if it is stale.`);
+      }
+    });
+  }
+
   const suppression = applySuppressions(
     combinedDiagnostics,
     directory,
@@ -475,7 +490,10 @@ export const diagnose = async (
     cap: scoreCap,
     categories: categoryScores,
     impact,
-  } = calculateScore(diagnostics);
+  } = calculateScore(diagnostics, {
+    // Diff mode only sees findings of the changed files. Outside git the count is not known up front.
+    sourceFiles: isDiffMode ? vueIncludePaths.length : project.sourceFileCount || getProjectSourceFiles().length,
+  });
   timings.total = Math.round(performance.now() - startTime);
 
   return {

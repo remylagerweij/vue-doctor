@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use `useRuntimeConfig()`; expose client values through `runtimeConfig.public` in nuxt.config

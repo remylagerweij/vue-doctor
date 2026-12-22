@@ -175,11 +175,38 @@ describe("workspace discovery", () => {
     expect(info.framework).toBe("vite");
   });
 
-  it("falls back to workspace info of the enclosing monorepo", () => {
+  it("does not turn a workspace without Vue into a project because a sibling is one", () => {
     const info = discoverProject(path.join(monorepo(), "packages", "lib"));
-    expect(info.vueVersion).toBe("^3.5.0");
-    expect(info.framework).toBe("nuxt");
+    expect(info.vueVersion).toBeNull();
+    expect(info.framework).toBe("unknown");
   });
+
+  it("takes the Vue version, not the framework, from a sibling for a package that uses Vue without declaring it", () => {
+    const root = monorepo({ "packages/kit/package.json": { name: "@m/kit", dependencies: { "vue-router": "4" } } });
+    const info = discoverProject(path.join(root, "packages", "kit"));
+    expect(info.vueVersion).toBe("^3.5.0");
+    expect(info.framework).toBe("unknown");
+  });
+
+  it.each([
+    ["nitropack", { nitropack: "^2.0.0", h3: "^1.0.0" }, "nitro"],
+    ["nitro v3", { nitro: "^3.0.0" }, "nitro"],
+    ["Nitro behind a React app", { nitropack: "^2.0.0", react: "^19.0.0" }, "unknown"],
+    ["h3 alone", { h3: "^1.0.0" }, "unknown"],
+  ])("detects a workspace with %s next to a Nuxt sibling", (_name, dependencies, framework) => {
+    // The linter's own name contains "vue"; it must not make the server a Vue project.
+    const root = monorepo({
+      "packages/api/package.json": { name: "@m/api", dependencies, devDependencies: { "@remylagerweij/vue-doctor": "^2.4.0" } },
+    });
+    expect(discoverProject(path.join(root, "packages", "api"))).toMatchObject({ vueVersion: null, framework });
+  });
+
+  it.each(["@remylagerweij/vue-doctor", "vue-tsc", "@vue/test-utils", "@vue/eslint-config-typescript", "eslint-plugin-vue"])(
+    "does not take the tool %s for a Vue dependency",
+    (name) => {
+      expect(hasVueDependency({ devDependencies: { [name]: "1" } })).toBe(false);
+    },
+  );
 
   it("does not infer sibling workspace's framework when package has its own Vue dependency", () => {
     const info = discoverProject(path.join(monorepo(), "packages", "app"));
@@ -306,11 +333,25 @@ describe("selectProjects", () => {
     expect(names(await selectProjects(withSubprojects))).toEqual(["x"]);
   });
 
-  it("filters by package name or directory name and falls back to the directory for unknown names", async () => {
+  it("filters by package name or directory name or path, and rejects unknown names", async () => {
     const root = monorepoWithTwoApps();
     expect(names(await selectProjects(root, "@m/a"))).toEqual(["a"]);
-    expect(names(await selectProjects(root, " b , missing "))).toEqual(["b"]);
-    expect(await selectProjects(root, "nope")).toEqual([root]);
+    expect(names(await selectProjects(root, " b , ./packages/a "))).toEqual(["a", "b"]);
+    await expect(selectProjects(root, "b,missing")).rejects.toThrow('No project named "missing". Available projects: @m/a, @m/b.');
+  });
+
+  it("selects standalone Nitro servers and says which workspaces it skips", async () => {
+    const root = monorepoWithTwoApps({
+      "packages/api/package.json": { name: "@m/api", dependencies: { nitropack: "2" } },
+      "packages/utils/package.json": { name: "@m/utils", devDependencies: { "@vue/test-utils": "2" } },
+    });
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    try {
+      expect(names(await selectProjects(root, undefined, true))).toEqual(["a", "api", "b"]);
+      expect(stderr.mock.calls.flat().join("\n")).toContain("Skipped 1 workspace without Vue, Nuxt or Nitro: @m/utils");
+    } finally {
+      stderr.mockRestore();
+    }
   });
 
   it("scans everything without prompting when prompts are skipped, including a root app", async () => {

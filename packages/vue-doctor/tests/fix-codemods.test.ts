@@ -451,6 +451,61 @@ describe("fix: vue-doctor/server/server-no-console-in-handler", () => {
   });
 });
 
+describe("fix: locals only the removed console call read", () => {
+  const remove = (lines: string[]): string =>
+    fixTwice(fixServerNoConsoleInHandler, `${lines.join("\n")}\n`, ["console.log("]).code;
+
+  it("removes a const whose value has no side effect", () => {
+    expect(remove(["export default defineEventHandler((e) => {", "  const path = e.node.req.url;", "  console.log(path);", "  return 1;", "});"])).toBe(
+      "export default defineEventHandler((e) => {\n  return 1;\n});\n",
+    );
+  });
+
+  it.each([
+    ["  const id = createId();", "  createId();"],
+    ["  const id = await api.load(e, { a: (1) })", "  await api.load(e, { a: (1) });"],
+  ])("keeps only the call of %s", (declaration, call) => {
+    expect(remove(["export default defineEventHandler(async (e) => {", declaration, "  console.log(id);", "  return 1;", "});"])).toBe(
+      `export default defineEventHandler(async (e) => {\n${call}\n  return 1;\n});\n`,
+    );
+  });
+
+  it.each([
+    ["more than one call", "  const id = a(1) + b(2);", "  console.log(id);", "  return 1;"],
+    ["still read elsewhere", "  const id = e.id;", "  console.log(id);", "  return id;"],
+    ["exported", "  export const id = 1;", "  console.log(id);", "  return 1;"],
+    ["only a property of the same name", "  const id = 1;", "  console.log(e.id);", "  return 1;"],
+  ])("keeps it: %s", (_name, declaration, call, rest) => {
+    expect(remove(["export default defineEventHandler((e) => {", declaration, call, rest, "});"])).toContain(declaration);
+  });
+});
+
+describe("fix: console statements after a switch label", () => {
+  const remove = (body: string, calls = ["console.log("]): string =>
+    fixTwice(fixServerNoConsoleInHandler, `export default defineEventHandler((t) => {\n${body}\n});\n`, calls).code
+      .split("\n").slice(1, -2).join("\n");
+
+  it.each([
+    ["default on its own line", 'switch (t) { default:\n console.log("x")\n}', "switch (t) { default:\n}"],
+    ["case on the same line", 'switch (t) { case "a": console.log("x"); break; }', 'switch (t) { case "a": break; }'],
+    ["case after another case's statements", 'switch (t) {\ncase f(1, 2):\n  a();\ncase B.C:\n  console.log("x");\n  b();\n}', "switch (t) {\ncase f(1, 2):\n  a();\ncase B.C:\n  b();\n}"],
+    ["case with a ternary", "switch (t) { case a ? b : c:\n  console.log(t)\n}", "switch (t) { case a ? b : c:\n}"],
+  ])("removes it: %s", (_name, source, expected) => {
+    expect(remove(source)).toBe(expected);
+  });
+
+  it.each([
+    ["object key named default", 'const a = { default: console.log("x") }'],
+    ["object key", 'const a = { b: console.log("x") }'],
+    ["ternary", 'const a = t ? 1 : console.log("x")'],
+    ["ternary inside a case", 'switch (t) { case 1: t ? a() : console.log("x")\n}'],
+    ["alternate of a case test", 'switch (t) { case a ? b : console.log("x"):\n b() }'],
+    ["object in a switch", 'switch (t) { case 1: f({ default: console.log("x") }) }'],
+  ])("leaves it alone: %s", (_name, source) => {
+    expect(remove(source)).toBe(source);
+  });
+});
+
 describe("fix: unified diff", () => {
   it("shows only the changed lines with context and correct hunk ranges", () => {
     const original = ["import { a, b } from \"lodash\";", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "xs.sort();"].join("\n");

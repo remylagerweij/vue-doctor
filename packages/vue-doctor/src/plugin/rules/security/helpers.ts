@@ -1,3 +1,4 @@
+import { WALK_SKIP, isFunctionNode, walkAst } from "../../helpers.js";
 import type { EsTreeNode } from "../../types.js";
 
 /**
@@ -57,15 +58,25 @@ const receiverName = (callee: EsTreeNode): string | null => {
   return null;
 };
 
-export const isSanitizerCall = (node: EsTreeNode): boolean => {
+/** What a file or its config vouches for, besides the built-in sanitizers. */
+export interface HtmlTrust {
+  /** `const` bindings initialised with a safe expression. */
+  names: ReadonlySet<string>;
+  /** Project functions that return sanitized HTML (the rule's `sanitizers` option). */
+  sanitizers: ReadonlySet<string>;
+}
+
+const NO_TRUST: HtmlTrust = { names: new Set(), sanitizers: new Set() };
+
+export const isSanitizerCall = (node: EsTreeNode, sanitizers: ReadonlySet<string> = NO_TRUST.sanitizers): boolean => {
   const call = unwrap(node);
   // Optional call chains (`DOMPurify?.sanitize(x)`) wrap the call in a ChainExpression.
-  if (call.type === "ChainExpression") return isSanitizerCall(call.expression);
+  if (call.type === "ChainExpression") return isSanitizerCall(call.expression, sanitizers);
   if (call.type !== "CallExpression") return false;
   const callee = unwrap(call.callee);
   const name = calleeName(callee);
   if (!name) return false;
-  if (SANITIZER_FUNCTION_NAMES.has(name.toLowerCase())) return true;
+  if (SANITIZER_FUNCTION_NAMES.has(name.toLowerCase()) || sanitizers.has(name)) return true;
   const receiver = receiverName(callee);
   return receiver !== null && SANITIZER_RECEIVER_NAMES.has(receiver.toLowerCase());
 };
@@ -74,19 +85,18 @@ export const isSanitizerCall = (node: EsTreeNode): boolean => {
  * Whether an expression can only produce markup the author wrote or a sanitizer produced:
  * string/number literals, templates without interpolation, sanitizer calls, and combinations of
  * those (`cond ? sanitize(a) : ""`, `"<b>" + sanitize(a) + "</b>"`).
- * `trustedNames` are `const` bindings the caller saw initialised with a safe expression.
  */
-export const isKnownSafeHtml = (node: EsTreeNode | null | undefined, trustedNames?: ReadonlySet<string>): boolean => {
+export const isKnownSafeHtml = (node: EsTreeNode | null | undefined, trust: HtmlTrust = NO_TRUST): boolean => {
   if (!node) return true;
   const expression = unwrap(node);
   switch (expression.type) {
     case "Literal":
       return true;
     case "TemplateLiteral":
-      return (expression.expressions as EsTreeNode[]).every((part) => isKnownSafeHtml(part, trustedNames));
+      return (expression.expressions as EsTreeNode[]).every((part) => isKnownSafeHtml(part, trust));
     case "CallExpression":
     case "ChainExpression":
-      return isSanitizerCall(expression);
+      return isSanitizerCall(expression, trust.sanitizers);
     case "MemberExpression": {
       // `safeHtml.value` of a trusted `computed(() => sanitize(...))`.
       const object = unwrap(expression.object);
@@ -94,42 +104,62 @@ export const isKnownSafeHtml = (node: EsTreeNode | null | undefined, trustedName
         !expression.computed &&
         expression.property?.name === "value" &&
         object.type === "Identifier" &&
-        Boolean(trustedNames?.has(object.name))
+        trust.names.has(object.name)
       );
     }
     case "Identifier":
       // `undefined` clears the content; anything else is trusted only when bound to a safe const.
-      return expression.name === "undefined" || Boolean(trustedNames?.has(expression.name));
+      return expression.name === "undefined" || trust.names.has(expression.name);
     case "ConditionalExpression":
-      return isKnownSafeHtml(expression.consequent, trustedNames) && isKnownSafeHtml(expression.alternate, trustedNames);
+      return isKnownSafeHtml(expression.consequent, trust) && isKnownSafeHtml(expression.alternate, trust);
     case "LogicalExpression":
       // `a && b` yields `a` (falsy, so no markup) or `b`; `a || b` / `a ?? b` can yield either operand.
       return expression.operator === "&&"
-        ? isKnownSafeHtml(expression.right, trustedNames)
-        : isKnownSafeHtml(expression.left, trustedNames) && isKnownSafeHtml(expression.right, trustedNames);
+        ? isKnownSafeHtml(expression.right, trust)
+        : isKnownSafeHtml(expression.left, trust) && isKnownSafeHtml(expression.right, trust);
     case "BinaryExpression":
       return (
         expression.operator === "+" &&
-        isKnownSafeHtml(expression.left, trustedNames) &&
-        isKnownSafeHtml(expression.right, trustedNames)
+        isKnownSafeHtml(expression.left, trust) &&
+        isKnownSafeHtml(expression.right, trust)
       );
     default:
       return false;
   }
 };
 
+/** Every value a function returns, or `null` when it can end without returning one. */
+const returnedValues = (fn: EsTreeNode): EsTreeNode[] | null => {
+  if (fn.body?.type !== "BlockStatement") return fn.body ? [fn.body] : null;
+  const values: EsTreeNode[] = [];
+  walkAst(fn.body, (node) => {
+    if (isFunctionNode(node)) return WALK_SKIP;
+    if (node.type === "ReturnStatement" && node.argument) values.push(node.argument);
+    return undefined;
+  });
+  return values.length > 0 ? values : null;
+};
+
 /**
- * Whether a `const` initialiser makes its binding trustworthy: a safe expression, or
- * `computed(() => <safe expression>)` (read back as `name.value`).
+ * Whether a `const` initialiser makes its binding trustworthy: a safe expression, or a `computed`
+ * whose getter only returns safe expressions (read back as `name.value`, or `name` in a template).
  */
-export const isTrustedInitializer = (init: EsTreeNode | null | undefined, trustedNames: ReadonlySet<string>): boolean => {
+export const isTrustedInitializer = (init: EsTreeNode | null | undefined, trust: HtmlTrust): boolean => {
   if (!init) return false;
-  if (isKnownSafeHtml(init, trustedNames)) return true;
+  if (isKnownSafeHtml(init, trust)) return true;
   const call = unwrap(init);
   if (call.type !== "CallExpression" || call.callee?.type !== "Identifier" || call.callee.name !== "computed") return false;
   const getter = call.arguments?.[0];
-  if (getter?.type !== "ArrowFunctionExpression" || getter.async || getter.body?.type === "BlockStatement") return false;
-  return isKnownSafeHtml(getter.body, trustedNames);
+  if (!isFunctionNode(getter) || getter.async || getter.generator) return false;
+  return returnedValues(getter)?.every((value) => isKnownSafeHtml(value, trust)) ?? false;
+};
+
+/** Adds the names a `const` declaration binds to safe HTML. */
+export const collectTrustedNames = (declaration: EsTreeNode, names: Set<string>, sanitizers: ReadonlySet<string>): void => {
+  if (declaration.kind !== "const") return;
+  for (const declarator of declaration.declarations as EsTreeNode[]) {
+    if (declarator.id?.type === "Identifier" && isTrustedInitializer(declarator.init, { names, sanitizers })) names.add(declarator.id.name);
+  }
 };
 
 /** Property names that inject HTML when set on an element (`el.innerHTML = x`, `h("div", { innerHTML: x })`). */

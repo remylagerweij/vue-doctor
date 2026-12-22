@@ -70,7 +70,7 @@ const DEFAULT_MAX_FINDINGS_PER_RULE = 10;
 const RESERVED_FOOTER_LENGTH = 400;
 const SEVERITY_ICON: Record<ReportFinding["severity"], string> = { error: "🔴", warning: "⚠️" };
 
-const scoreIcon = (score: number): string => (score >= 90 ? "🟢" : score >= 70 ? "🟡" : score >= 50 ? "🟠" : "🔴");
+const scoreIcon = (score: number): string => (score >= 90 ? "🟢" : score >= 75 ? "🟡" : score >= 50 ? "🟠" : "🔴");
 const plural = (count: number, singular: string): string => `${count} ${singular}${count === 1 ? "" : "s"}`;
 
 const CAP_REASONS: Record<NonNullable<ReportProject["score"]["cap"]>["reason"], string> = {

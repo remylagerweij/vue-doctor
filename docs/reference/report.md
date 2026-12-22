@@ -19,7 +19,7 @@ Within `report@2` the format only gains optional fields; consumers must ignore f
 {
   "$schema": "https://remylagerweij.github.io/vue-doctor/schema/report.schema.json",
   "format": "vue-doctor/report@2",
-  "scoreVersion": 2,
+  "scoreVersion": 3,
   "tool": { "name": "vue-doctor", "version": "2.0.0" },
   "generatedAt": "2026-10-03T09:00:00.000Z",
   "summary": { "projects": 1, "errors": 2, "warnings": 9 },
@@ -34,7 +34,7 @@ Within `report@2` the format only gains optional fields; consumers must ignore f
     "score": {
       "value": 50, "label": "Needs work", "rawScore": 84,
       "cap": { "value": 50, "reason": "security-error", "ruleId": "vue-doctor/security/no-eval" },
-      "categories": [{ "category": "Security", "score": 99, "label": "Great", "errors": 1, "warnings": 0 }],
+      "categories": [{ "category": "Security", "score": 97, "label": "Great", "errors": 1, "warnings": 0 }],
       "impact": [{ "ruleId": "vue-doctor/security/no-eval", "gain": 34 }]
     },
     "categories": { "Security": { "errors": 1, "warnings": 0 } },

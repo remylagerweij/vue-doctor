@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use Vue's `.prevent` modifier: `@submit.prevent` instead of calling `event.preventDefault()`

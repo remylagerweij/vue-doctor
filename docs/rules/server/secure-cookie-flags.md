@@ -10,10 +10,9 @@
 | **Fixable** | Yes (`--fix`) |
 | **Engine** | `oxlint` |
 | **Since** | v2.0.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **CWE** | CWE-614, CWE-1004 |
 | **OWASP** | A05:2021 |
-
 ## Why it matters
 
 Set `httpOnly: true`, `secure: true`, and `sameSite: 'lax'` (or `'strict'`) on sensitive authentication/session cookies

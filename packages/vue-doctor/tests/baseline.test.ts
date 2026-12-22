@@ -52,6 +52,12 @@ describe("addFingerprints", () => {
     return addFingerprints(diagnostics, directory).map((diagnostic) => diagnostic.fingerprint as string);
   };
 
+  it("keeps matching knip findings recorded before they had a line", () => {
+    const knip = { plugin: "knip", rule: "exports", message: "Unused export: helper" };
+    const source = "export const helper = 1;\n";
+    expect(fingerprintsFor(source, [finding({ ...knip, line: 1 })])).toEqual(fingerprintsFor(source, [finding({ ...knip, line: 0 })]));
+  });
+
   it("keeps fingerprints stable when code moves within the file", () => {
     const before = fingerprintsFor('import moment from "moment";\nconst x = 1;\n', [finding({ line: 1 })]);
     const after = fingerprintsFor(

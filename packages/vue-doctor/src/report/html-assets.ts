@@ -97,7 +97,7 @@ export const REPORT_SCRIPT = String.raw`
   }
   function byId(id) { return document.getElementById(id); }
   function plural(count, word) { return count + " " + word + (count === 1 ? "" : "s"); }
-  function scoreClass(value) { return value >= 90 ? "vd-s-good" : value >= 70 ? "vd-s-fair" : "vd-s-poor"; }
+  function scoreClass(value) { return value >= 90 ? "vd-s-good" : value >= 75 ? "vd-s-fair" : "vd-s-poor"; }
 
   var status = byId("vd-status");
   function announce(message) { status.textContent = ""; status.textContent = message; }
@@ -369,7 +369,7 @@ export const REPORT_SCRIPT = String.raw`
     var heading = make("h3", "", project.name);
     heading.id = "vd-project-" + index;
     title.appendChild(heading);
-    var facts = [project.framework, project.vueVersion ? "Vue " + project.vueVersion : "Vue", project.typescript ? "TypeScript" : "JavaScript", plural(project.sourceFiles, "source file")];
+    var facts = [project.framework, project.vueVersion ? "Vue " + project.vueVersion : project.framework === "nitro" ? null : "Vue", project.typescript ? "TypeScript" : "JavaScript", plural(project.sourceFiles, "source file")].filter(Boolean);
     if (project.scope.mode === "changed") facts.push(project.scope.changedLinesOnly
       ? "changed lines only (" + plural(project.scope.files || 0, "file") + ")"
       : "changed files only (" + (project.scope.files || 0) + ")");

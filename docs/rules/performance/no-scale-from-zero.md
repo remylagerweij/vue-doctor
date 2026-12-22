@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use `initial=&#123;&#123; scale: 0.95, opacity: 0 &#125;&#125;` — elements should deflate like a balloon, not vanish into a point

@@ -12,7 +12,6 @@
 | **Since** | v1.1.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Use `<store>.$subscribe()` or watch specific primitive getters instead of deep watching the entire store.

@@ -39,6 +39,16 @@ describe("detectProjectCapabilities", () => {
     expect(detectProjectCapabilities(createProject(withVue("3.4.38"))).has("props-destructure")).toBe(false);
   });
 
+  it("enables the Vue 3 rules for Vue 3 and for an unknown version, not for Vue 2", () => {
+    const declared = (dependencies: Record<string, string>) =>
+      detectProjectCapabilities(createProject({ "package.json": JSON.stringify({ dependencies }) })).has("vue3");
+    expect(declared({ vue: "^3.0.0" })).toBe(true);
+    expect(declared({ vue: "3" })).toBe(true);
+    expect(declared({ vue: "latest" })).toBe(true);
+    expect(declared({ vue: "^2.7.16" })).toBe(false);
+    expect(declared({ quasar: "^1.22.0" })).toBe(false);
+  });
+
   it("falls back to the declared range when Vue is not installed", () => {
     const root = createProject({ "package.json": JSON.stringify({ dependencies: { vue: "^3.5.0" } }) });
     expect(detectProjectCapabilities(root).has("props-destructure")).toBe(true);

@@ -3,6 +3,14 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "push onto the array a helper built",
+      code: `export const groups = computed(() => {\n  const items = nonZero(totals.value);\n  if (extra.value) items.push(extra.value);\n  return items;\n});\n`,
+    },
+    {
+      name: "push into an entry of a getter-local Map or its fallback",
+      code: `export const rows = computed(() => {\n  const byKey = new Map();\n  for (const entry of entries.value) {\n    const row = byKey.get(entry.key) ?? { key: entry.key, details: [] };\n    row.details.push(entry.text);\n    byKey.set(entry.key, row);\n  }\n  return [...byKey.values()];\n});\n`,
+    },
+    {
       name: "pure derived value",
       code: `export const total = computed(() => items.value.reduce((sum, item) => sum + item.price, 0));\n`,
     },
@@ -53,6 +61,19 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "push onto what a store, a composable or inject returns",
+      count: 3,
+      code: `export const a = computed(() => { const list = useItems(); list.push(1); return list; });\nexport const b = computed(() => { const list = inject("list"); list.push(1); return list; });\nexport const c = computed(() => unref(items).sort());\n`,
+    },
+    {
+      name: "fresh object that holds reactive state",
+      code: `export const rows = computed(() => {\n  const row = { details: store.details };\n  row.details.push(1);\n  return row;\n});\n`,
+    },
+    {
+      name: "fallback object next to a reactive Map",
+      code: `export const rows = computed(() => {\n  const row = store.byKey.get(key.value) ?? { details: [] };\n  row.details.push(1);\n  return row;\n});\n`,
+    },
     {
       name: "assigning a ref inside computed",
       code: `export const doubled = computed(() => {\n  calls.value = calls.value + 1;\n  return count.value * 2;\n});\n`,

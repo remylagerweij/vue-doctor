@@ -3,6 +3,14 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "checking whether a dialog is open anywhere on the page",
+      code: `export function onKeydown(event) {\n  if (document.querySelector('[role="dialog"]')) return;\n  move(event);\n}\n`,
+    },
+    {
+      name: "reading text, an attribute and a size",
+      code: `export const title = () => {\n  const text = document.querySelector("h1")?.textContent;\n  const token = document.querySelector('meta[name="csrf"]')?.getAttribute("content");\n  const header = document.getElementById("header");\n  const height = header ? header.getBoundingClientRect().height : 0;\n  return [text, token, height];\n};\n`,
+    },
+    {
       name: "browser-run component test",
       filename: "app/components/Modal.spec.ts",
       code: `it("traps focus", () => {\n  document.body.innerHTML = "<button id=a></button>";\n  document.getElementById("a").focus();\n});\n`,
@@ -39,6 +47,15 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "changing the element that was looked up",
+      count: 3,
+      code: `export function open() {\n  document.querySelector(".modal").classList.add("open");\n  document.getElementById("title").textContent = "Hi";\n  document.querySelector("input")?.focus();\n}\n`,
+    },
+    {
+      name: "changing it through a variable",
+      code: `export function hide() {\n  const modal = document.querySelector(".modal");\n  if (!modal) return;\n  modal.style.display = "none";\n}\n`,
+    },
     {
       name: "getElementById",
       code: `export const el = document.getElementById("app");\n`,

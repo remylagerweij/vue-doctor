@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-20 |
 | **OWASP** | LLM01:2025 |
-
 ## Why it matters
 
 Do not concatenate untrusted user input directly into system prompts or instructions (prompt injection risk)

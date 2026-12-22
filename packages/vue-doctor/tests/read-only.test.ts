@@ -25,7 +25,7 @@ import momentAgain from "moment";
 `;
 
 const TEMPLATE_DIRECTIVES_VUE = `<script setup>
-const html = "<b>hi</b>";
+const html = location.hash;
 </script>
 
 <template>

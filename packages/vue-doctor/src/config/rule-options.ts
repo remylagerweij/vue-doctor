@@ -59,6 +59,18 @@ export const mergeRuleOptions = (inferred: RuleOptionsById, configured: RuleOpti
 const severityOf = (entry: RuleEntry): RuleSeverity => (Array.isArray(entry) ? entry[0] : entry);
 
 /**
+ * The previews that have to run: those `rules` turns on, plus those an override turns on for some
+ * files (`filterDiagnostics` drops their findings elsewhere).
+ */
+export const resolveRunnableRules = (config: VueDoctorConfig | null | undefined): Set<string> => {
+  const runnable = resolveOptedInRules(config);
+  for (const override of config?.overrides ?? []) {
+    for (const id of resolveOptedInRules({ rules: override.rules, ignore: config?.ignore })) runnable.add(id);
+  }
+  return runnable;
+};
+
+/**
  * Off-by-default own rules (opt-in previews) that the config turns on, by flat name. A key that names
  * the rule itself opts in (`"vue-doctor/reactivity/no-unowned-watcher": "warn"`). A group key opts in
  * only the rules of its own category, and only when that whole category is made of previews

@@ -1,6 +1,6 @@
 {
   "name": "@remylagerweij/vue-doctor",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Production-grade diagnostics, performance optimization, security auditing, and dead-code detection for Vue.js and Nuxt applications. Features automated codemods, CI quality gates, and AI agent integration (MCP).",
   "keywords": [
     "vue",
@@ -95,7 +95,9 @@
     "snapshot:update": "vitest run tests/fixture-snapshots.test.ts -u",
     "benchmark": "node scripts/benchmark/benchmark.mjs",
     "benchmark:precision": "node scripts/benchmark/precision.mjs",
-    "schema:update": "vitest run tests/config.test.ts tests/report.test.ts -u"
+    "schema:update": "vitest run tests/config.test.ts tests/report.test.ts -u",
+    "corpus:discover": "node scripts/corpus/discover.mjs",
+    "corpus:aggregate": "node scripts/corpus/aggregate.mjs"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",

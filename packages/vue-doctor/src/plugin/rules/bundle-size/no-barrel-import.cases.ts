@@ -22,6 +22,14 @@ const cases: RuleCases = {
       name: "type-only barrel import has no runtime footprint",
       code: `import type { ButtonProps } from "./components/index";\nexport type { ButtonProps };\n`,
     },
+    {
+      name: "index.vue is a component, not a barrel",
+      code: `import * as Card from "./components/Card/index.vue";\nexport { Card };\n`,
+    },
+    {
+      name: "default import of a folder module",
+      code: `import store from "./store/index";\nimport Card from "./components/Card/";\nexport { store, Card };\n`,
+    },
   ],
   invalid: [
     {
@@ -35,6 +43,10 @@ const cases: RuleCases = {
     {
       name: "index file with extension",
       code: `import { useAuth } from "./composables/index.ts";\nexport { useAuth };\n`,
+    },
+    {
+      name: "default import together with re-exported names",
+      code: `import api, { getUser } from "./api/index";\nexport { api, getUser };\n`,
     },
   ],
 };

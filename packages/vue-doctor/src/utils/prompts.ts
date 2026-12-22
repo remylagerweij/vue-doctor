@@ -6,6 +6,9 @@ export interface MultiselectChoice {
   value: string;
 }
 
+/** Prompts need a terminal: without one (CI, a pipe, an agent) the default answer is used, as with `--yes`. */
+export const shouldSkipPrompts = (yes: boolean | undefined): boolean => yes ?? Boolean(process.env.CI || !process.stdin.isTTY);
+
 /**
  * Cancelling a prompt (Ctrl+C / Esc) means the scan did not run: report it as a usage error,
  * not success. `@clack/prompts` signals cancellation with a symbol instead of exiting itself.

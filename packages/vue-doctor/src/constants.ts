@@ -12,6 +12,8 @@ export const ERROR_PREVIEW_LENGTH_CHARS = 200;
 
 export const PERFECT_SCORE = 100;
 
+export const SCORE_GREAT_THRESHOLD = 90;
+
 export const SCORE_GOOD_THRESHOLD = 75;
 
 export const SCORE_OK_THRESHOLD = 50;
@@ -30,12 +32,27 @@ export const SPAWN_ARGS_MAX_LENGTH_CHARS = 24_000;
 
 export const DEFAULT_BRANCH_CANDIDATES = ["main", "master"];
 
-export const ERROR_RULE_PENALTY = 1.5;
+/** Points a rule costs when its findings are widespread; the share a single finding costs is below. */
+export const ERROR_RULE_PENALTY = 4;
 
-export const WARNING_RULE_PENALTY = 0.75;
+export const WARNING_RULE_PENALTY = 2;
+
+/** Fraction of the penalty a rule costs however rare its findings are; the rest scales with density. */
+export const ERROR_BASE_SHARE = 0.5;
+
+export const WARNING_BASE_SHARE = 0.1;
+
+/** Findings per source file at which a rule costs its full penalty (one in twenty files). */
+export const FULL_PENALTY_DENSITY = 0.05;
+
+/** Smaller projects count as this many files, so a single finding in one is not "widespread". */
+export const MIN_SCORED_SOURCE_FILES = 50;
+
+/** Style preferences (`stylistic` rules) cost this fraction of a normal rule. */
+export const STYLISTIC_RULE_WEIGHT = 0.25;
 
 /** Version of the score formula (documented in docs/guide/scoring.md); bump it when scores change. */
-export const SCORE_VERSION = 2;
+export const SCORE_VERSION = 3;
 
 /** The overall score never exceeds this while a high-confidence security error is present. */
 export const SECURITY_ERROR_SCORE_CAP = 50;

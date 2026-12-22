@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   discoverProject,
   formatFrameworkName,
+  hasVueDependency,
+  inferVueVersion,
 } from "../src/utils/discover-project.js";
 
 const FIXTURES_DIRECTORY = path.resolve(import.meta.dirname, "fixtures");
@@ -64,5 +66,25 @@ describe("formatFrameworkName", () => {
 
   it("formats unknown framework as Vue", () => {
     expect(formatFrameworkName("unknown")).toBe("Vue");
+  });
+});
+
+describe("inferVueVersion", () => {
+  it.each([
+    [{ quasar: "^1.22.10" }, "^2.6.0"],
+    [{ quasar: "^2.14.0" }, "^3.0.0"],
+    [{ "@quasar/app": "^2.4.3" }, "^2.6.0"],
+    [{ "@quasar/app-vite": "^1.9.0" }, "^3.0.0"],
+    [{ vitepress: "^1.0.0" }, "^3.0.0"],
+    [{ "@slidev/cli": "latest" }, "^3.0.0"],
+    [{ nuxt: "^2.15.0" }, "^2.7.0"],
+    [{ "vue-template-compiler": "^2.6.14" }, "^2.6.14"],
+  ])("derives the Vue version of %j", (dependencies, expected) => {
+    expect(inferVueVersion(dependencies as Record<string, string>)).toBe(expected);
+    expect(hasVueDependency({ dependencies: dependencies as Record<string, string> })).toBe(true);
+  });
+
+  it("does not take the SFC compiler of formatters and bundlers for a Vue project", () => {
+    expect(inferVueVersion({ "@vue/compiler-sfc": "^3.4.0", svelte: "^5.0.0" })).toBeNull();
   });
 });

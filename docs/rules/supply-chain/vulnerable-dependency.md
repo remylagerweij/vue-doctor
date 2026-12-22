@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-1395 |
 | **OWASP** | A06:2021 |
-
 ## Why it matters
 
 Upgrade the dependency to a fixed version (see the advisory), or replace it; run your package manager's update, then re-run the audit

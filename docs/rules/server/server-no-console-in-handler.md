@@ -7,12 +7,11 @@
 | **Category** | Server |
 | **Default Severity** | `warning` |
 | **Confidence** | medium |
-| **Fixable** | Yes (`--fix`) |
+| **Fixable** | Yes (`--fix --unsafe`) |
 | **Engine** | `oxlint` |
 | **Since** | v1.0.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
-
 
 ## Why it matters
 
@@ -20,7 +19,7 @@ Remove debug `console.log/debug/trace` calls from request handlers; they flood p
 
 ## How to fix
 
-This rule is automatically fixable. Run `npx @remylagerweij/vue-doctor@latest . --fix` to apply the codemod.
+This rule is automatically fixable. Run `npx @remylagerweij/vue-doctor@latest . --fix --unsafe` to apply the codemod. It may change edge-case behaviour, so plain `--fix` leaves it alone.
 
 ## Agent Guidance
 

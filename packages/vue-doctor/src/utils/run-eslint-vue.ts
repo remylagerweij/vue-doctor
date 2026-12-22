@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { TemplateRuleOverrides } from "../plugin/registry.js";
+import type { RuleOptionsById, TemplateRuleOverrides } from "../plugin/registry.js";
 import type { Diagnostic, Framework } from "../types.js";
 import {
   lintVueBatch,
@@ -129,6 +129,7 @@ const runBatchesInWorkers = async (
   templateRuleOverrides: TemplateRuleOverrides,
   batchTimeoutMs: number,
   optedInRules?: ReadonlySet<string>,
+  ruleOptions?: RuleOptionsById,
 ): Promise<EslintBatchResult[]> => {
   const { Worker } = await import("node:worker_threads");
   const cpuBudget = Math.min(Math.max(os.availableParallelism() - 1, 1), MAX_ESLINT_WORKERS);
@@ -202,6 +203,7 @@ const runBatchesInWorkers = async (
           framework,
           templateRuleOverrides,
           ...(optedInRules && optedInRules.size > 0 ? { optedInRules: [...optedInRules] } : {}),
+          ...(ruleOptions ? { ruleOptions } : {}),
         };
         results[batchIndex] = await dispatchBatch(worker, request);
       }
@@ -234,6 +236,8 @@ export const runEslintVue = async (
   workerOptions?: EslintWorkerOptions,
   /** Off-by-default own rules the project config turns on (flat names). */
   optedInRules?: ReadonlySet<string>,
+  /** Configured options of own rules, by flat name. */
+  ruleOptions?: RuleOptionsById,
 ): Promise<Diagnostic[]> => {
   const files = includePaths
     ? resolveFilesToLint(rootDirectory, includePaths)
@@ -260,8 +264,9 @@ export const runEslintVue = async (
         resolvedOverrides,
         workerOptions?.batchTimeoutMs ?? DEFAULT_ESLINT_BATCH_TIMEOUT_MS,
         optedInRules,
+        ruleOptions,
       )
-    : [await lintVueBatch(rootDirectory, files, framework, resolvedOverrides, optedInRules)];
+    : [await lintVueBatch(rootDirectory, files, framework, resolvedOverrides, optedInRules, ruleOptions)];
 
   let totalResults = 0;
   let fatalResultsCount = 0;

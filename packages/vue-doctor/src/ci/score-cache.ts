@@ -4,7 +4,9 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Report } from '../report/model.js';
 import { diagnose } from '../core/diagnose.js';
-import { buildReport } from '../report/build-report.js';
+import { relativeToSourceRoot } from '../utils/find-source-root.js';
+import { createKnipSession } from '../utils/run-knip.js';
+import { buildReport, type ProjectResult } from '../report/build-report.js';
 import { logger } from '../utils/logger.js';
 import { createPrivateTempDirectory } from '../utils/private-temp.js';
 
@@ -16,6 +18,16 @@ export interface ScoreDeltaInfo {
   newIssuesCount: number;
   fixedIssuesCount: number;
 }
+
+/**
+ * The project whose score stands for the whole report in the commit status and the Action's `score`
+ * output: the lowest-scoring one, so a drop in one project of a monorepo is not hidden by the others.
+ */
+export const getHeadlineProject = (report: Report): Report['projects'][number] | undefined =>
+  report.projects.reduce<Report['projects'][number] | undefined>(
+    (lowest, project) => (lowest && lowest.score.value <= project.score.value ? lowest : project),
+    undefined,
+  );
 
 export const loadCachedBaseReport = (cachePath: string): Report | null => {
   try {
@@ -41,6 +53,8 @@ export const isShallowRepository = async (cwd: string): Promise<boolean> => {
 export const scanBaseBranchWithWorktree = async (
   projectDir: string,
   baseRef: string,
+  /** The scanned projects, relative to `projectDir`; those missing on the base branch are left out. */
+  projects: string[] = ['.'],
 ): Promise<Report | null> => {
   const isShallow = await isShallowRepository(projectDir);
   if (isShallow) {
@@ -59,13 +73,16 @@ export const scanBaseBranchWithWorktree = async (
     await execFileAsync('git', ['worktree', 'add', '--detach', worktreePath, baseRef], { cwd: projectDir });
 
     logger.log('Scanning base branch in worktree...');
-    const result = await diagnose(worktreePath);
-    const report = buildReport([{ directory: worktreePath, result }], {
-      version: '2.0.0',
-      generatedAt: null,
-      scanDirectory: worktreePath,
-    });
-    return report;
+    const scanDirectory = path.join(worktreePath, relativeToSourceRoot(projectDir));
+    const knipSession = projects.length > 1 ? createKnipSession() : undefined;
+    const results: ProjectResult[] = [];
+    for (const project of projects) {
+      const directory = path.join(scanDirectory, project);
+      if (!fs.existsSync(path.join(directory, 'package.json'))) continue;
+      results.push({ directory, result: await diagnose(directory, { knipSession }) });
+    }
+    if (results.length === 0) return null;
+    return buildReport(results, { version: '2.0.0', generatedAt: null, scanDirectory });
   } catch (err: any) {
     logger.warn(`Worktree scan for base ref ${baseRef} failed: ${err.message}`);
     return null;
@@ -92,16 +109,24 @@ export const calculateScoreDelta = (
     };
   }
 
-  const baseScore = baseReport.projects[0]?.score.value ?? 100;
-  const currentScore = currentReport.projects[0]?.score.value ?? 100;
-  const scoreDelta = currentScore - baseScore;
+  const headline = getHeadlineProject(currentReport);
+  const baseHeadline = baseReport.projects.find((project) => project.root === headline?.root);
+  const baseScore = headline ? (baseHeadline?.score.value ?? null) : null;
+  // Scores of different formula versions are not comparable (a base report cached before an upgrade).
+  const isComparable = currentReport.scoreVersion === baseReport.scoreVersion;
+  const scoreDelta = isComparable && headline && baseScore !== null ? headline.score.value - baseScore : null;
 
-  const baseFingerprints = new Set(
-    baseReport.projects.flatMap((p) => p.findings.map((f) => f.fingerprint || `${f.file}:${f.ruleId}`)),
-  );
-  const currentFingerprints = new Set(
-    currentReport.projects.flatMap((p) => p.findings.map((f) => f.fingerprint || `${f.file}:${f.ruleId}`)),
-  );
+  // Only projects of this run are compared: one left out of it did not have its findings fixed.
+  const scannedRoots = new Set(currentReport.projects.map((project) => project.root));
+  // The project root keeps equal files of two projects apart.
+  const findingKeys = (report: Report): Set<string> =>
+    new Set(
+      report.projects
+        .filter((project) => scannedRoots.has(project.root))
+        .flatMap((project) => project.findings.map((f) => `${project.root}:${f.fingerprint || `${f.file}:${f.ruleId}`}`)),
+    );
+  const baseFingerprints = findingKeys(baseReport);
+  const currentFingerprints = findingKeys(currentReport);
 
   let newCount = 0;
   for (const fp of currentFingerprints) {
@@ -114,7 +139,7 @@ export const calculateScoreDelta = (
   }
 
   return {
-    baseScore,
+    baseScore: isComparable ? baseScore : null,
     scoreDelta,
     newIssuesCount: newCount,
     fixedIssuesCount: fixedCount,

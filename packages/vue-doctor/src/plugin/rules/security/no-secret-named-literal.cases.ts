@@ -5,6 +5,8 @@ import { FAKE_PROVIDER_SECRETS, fakeBody, fakeJwt } from "../../secrets/fake-sec
 const token = (seed: number): string => fakeBody(32, seed);
 const stripeLive = FAKE_PROVIDER_SECRETS.find(([name]) => name === "Stripe live key")?.[1] ?? "";
 
+const googleKey = FAKE_PROVIDER_SECRETS.find(([name]) => name === "Google API key")?.[1] ?? "";
+
 const cases: RuleCases = {
   valid: [
     {
@@ -54,8 +56,13 @@ const cases: RuleCases = {
       filename: "nuxt.config.ts",
       code: `export default defineNuxtConfig({ runtimeConfig: { apiSecret: "${token(48)}" } });\n`,
     },
+    {
+      name: "Firebase web config is public by design",
+      code: `export const firebaseConfig = { apiKey: import.meta.env.VITE_KEY || "${googleKey}", authDomain: "demo.firebaseapp.com" };\n`,
+    },
   ],
   invalid: [
+    { name: "Google browser key that may be unrestricted", code: `export const mapsKey = "${googleKey}";\n` },
     { name: "camelCase apiKey (skipped by the 1.x allow-list)", code: `export const apiKey = "${token(51)}";\n` },
     { name: "SCREAMING_CASE secret", code: `export const API_SECRET_KEY = "${token(52)}";\n` },
     { name: "snake_case client secret", code: `export const client_secret = "${token(53)}";\n` },

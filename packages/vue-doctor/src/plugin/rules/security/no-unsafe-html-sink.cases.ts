@@ -8,6 +8,15 @@ const FILENAME = "src/Comp.vue";
 const cases: RuleCases = {
   valid: [
     {
+      name: "project sanitizer listed in the sanitizers option",
+      options: {"sanitizers": ["sanitizeRichContent"]},
+      code: `export const render = (el, html) => { el.innerHTML = sanitizeRichContent(html); };\n`,
+    },
+    {
+      name: "computed with a block body that only returns sanitized HTML",
+      code: `const safe = computed(() => { if (!html.value) return ""; return DOMPurify.sanitize(html.value); });\nexport const render = (el) => { el.innerHTML = safe.value; };\n`,
+    },
+    {
       name: "textContent assignment",
       code: `export const setText = (el, text) => { el.textContent = text; };\n`,
     },
@@ -58,6 +67,14 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "project wrapper that is not listed",
+      code: `export const render = (el, html) => { el.innerHTML = sanitizeRichContent(html); };\n`,
+    },
+    {
+      name: "computed with one raw return",
+      code: `const safe = computed(() => { if (trusted) return html.value; return DOMPurify.sanitize(html.value); });\nexport const render = (el) => { el.innerHTML = safe.value; };\n`,
+    },
     {
       name: "innerHTML assigned a variable",
       code: `export const render = (el, html) => { el.innerHTML = html; };\n`,
@@ -116,6 +133,8 @@ const cases: RuleCases = {
   ],
   template: {
     valid: [
+      { name: "v-html with a sanitized script computed", filename: FILENAME, code: vue("const props = defineProps(['html'])\nconst safe = computed(() => DOMPurify.sanitize(props.html))", `<div v-html="safe"></div>`) },
+      { name: "v-html with a project sanitizer from the options", filename: FILENAME, options: { sanitizers: ["sanitizeRichContent"] }, code: vue("defineProps(['html'])", `<div v-html="sanitizeRichContent(html)"></div>`) },
       { name: "text interpolation", filename: FILENAME, code: vue("", `<div>{{ html }}</div>`) },
       { name: "v-html with a string literal", filename: FILENAME, code: vue("", `<div v-html="'<b>bold</b>'"></div>`) },
       { name: "v-html with a DOMPurify.sanitize call", filename: FILENAME, code: vue("import DOMPurify from 'dompurify'\ndefineProps(['html'])", `<div v-html="DOMPurify.sanitize(html)"></div>`) },
@@ -125,6 +144,9 @@ const cases: RuleCases = {
       { name: "unrelated v-bind", filename: FILENAME, code: vue("defineProps(['title'])", `<div :title="title" :class="{ a: true }"></div>`) },
     ],
     invalid: [
+      { name: "v-for variable that shadows a sanitized constant", filename: FILENAME, code: vue("const html = computed(() => DOMPurify.sanitize(raw))", `<ul><li v-for="html in items" :key="html" v-html="html"></li></ul>`) },
+      { name: "v-html with a raw script computed", filename: FILENAME, code: vue("const props = defineProps(['html'])\nconst safeHtml = computed(() => props.html.trim())", `<div v-html="safeHtml"></div>`) },
+      { name: "v-html with an unlisted project wrapper", filename: FILENAME, code: vue("defineProps(['html'])", `<div v-html="sanitizeRichContent(html)"></div>`) },
       { name: "v-html with a variable", filename: FILENAME, code: vue("defineProps(['html'])", `<div v-html="html"></div>`) },
       { name: "v-html with a member expression", filename: FILENAME, code: vue("", `<div v-html="post.body"></div>`) },
       { name: "v-html with a variable named like a sanitized value", filename: FILENAME, code: vue("defineProps(['sanitizedHtml'])", `<div v-html="sanitizedHtml"></div>`) },

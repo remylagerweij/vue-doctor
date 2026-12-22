@@ -6,6 +6,10 @@ const { recommended, nuxt } = plugin.configs;
 
 const severityOf = (severity: "error" | "warning" | "off") => (severity === "error" ? "error" : "warn");
 
+/** Whether a rule needs a capability a standalone host cannot detect (all but Vue 3). */
+const needsDetection = (rule: (typeof OXLINT_RULES)[number]) =>
+  (rule.ruleMeta.requires ?? []).some((capability) => capability !== "vue3");
+
 const expectedRules = (include: (rule: (typeof OXLINT_RULES)[number]) => boolean) =>
   Object.fromEntries(
     OXLINT_RULES.filter((rule) => rule.ruleMeta.defaultSeverity !== "off" && include(rule)).map((rule) => [
@@ -17,12 +21,12 @@ const expectedRules = (include: (rule: (typeof OXLINT_RULES)[number]) => boolean
 describe("plugin presets", () => {
   it("recommended holds exactly the on-by-default Vue rules that need no project capability", () => {
     expect(recommended.rules).toEqual(
-      expectedRules((rule) => rule.ruleMeta.frameworks.includes("vue") && !rule.ruleMeta.requires?.length),
+      expectedRules((rule) => rule.ruleMeta.frameworks.includes("vue") && !needsDetection(rule)),
     );
   });
 
   it("nuxt adds the Nuxt-only rules on top of recommended", () => {
-    expect(nuxt.rules).toEqual(expectedRules((rule) => !rule.ruleMeta.requires?.length));
+    expect(nuxt.rules).toEqual(expectedRules((rule) => !needsDetection(rule)));
     expect(nuxt.rules).toMatchObject(recommended.rules);
     expect(Object.keys(nuxt.rules).length).toBeGreaterThan(Object.keys(recommended.rules).length);
     expect(nuxt.settings).toEqual({ "vue-doctor": { framework: "nuxt" } });
@@ -48,11 +52,11 @@ describe("plugin presets", () => {
     }
   });
 
-  it("matches what the CLI enables for a project without capabilities", () => {
+  it("matches what the CLI enables for a Vue 3 project without optional capabilities", () => {
     // The CLI config on a Nuxt project that has none of the optional capabilities.
-    const cli = createOxlintConfig({ pluginPath: "plugin.js", framework: "nuxt", capabilities: new Set() });
+    const cli = createOxlintConfig({ pluginPath: "plugin.js", framework: "nuxt", capabilities: new Set(["vue3"]) });
     expect(nuxt.rules).toEqual(cli.rules);
-    const vue = createOxlintConfig({ pluginPath: "plugin.js", framework: "vite", capabilities: new Set() });
+    const vue = createOxlintConfig({ pluginPath: "plugin.js", framework: "vite", capabilities: new Set(["vue3"]) });
     expect(recommended.rules).toEqual(vue.rules);
   });
 

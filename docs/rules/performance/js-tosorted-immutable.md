@@ -7,12 +7,11 @@
 | **Category** | Performance |
 | **Default Severity** | `warning` |
 | **Confidence** | medium |
-| **Fixable** | Yes (`--fix`) |
+| **Fixable** | Yes (`--fix --unsafe`) |
 | **Engine** | `oxlint` |
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
-
 
 ## Why it matters
 
@@ -20,7 +19,7 @@ Use `array.toSorted()` instead of `[...array].sort()`: same cost, clearer intent
 
 ## How to fix
 
-This rule is automatically fixable. Run `npx @remylagerweij/vue-doctor@latest . --fix` to apply the codemod.
+This rule is automatically fixable. Run `npx @remylagerweij/vue-doctor@latest . --fix --unsafe` to apply the codemod. It may change edge-case behaviour, so plain `--fix` leaves it alone.
 
 ## Agent Guidance
 

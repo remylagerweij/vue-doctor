@@ -47,13 +47,13 @@ const CASES: Array<{ name: string; file: string; source: string; rule: string }>
     name: "disable-next-line in .vue template",
     file: "f.vue",
     rule: V_HTML,
-    source: `<script setup lang="ts">\nconst html = "<b>x</b>";\n</script>\n<template>\n  <!-- vue-doctor-disable-next-line ${V_HTML} -->\n  <div v-html="html"></div>\n</template>\n`,
+    source: `<script setup lang="ts">\nconst html = location.hash;\n</script>\n<template>\n  <!-- vue-doctor-disable-next-line ${V_HTML} -->\n  <div v-html="html"></div>\n</template>\n`,
   },
   {
     name: "disable-file in .vue template",
     file: "g.vue",
     rule: V_HTML,
-    source: `<!-- vue-doctor-disable-file ${V_HTML} -->\n<script setup lang="ts">\nconst html = "<b>x</b>";\n</script>\n<template>\n  <div v-html="html"></div>\n</template>\n`,
+    source: `<!-- vue-doctor-disable-file ${V_HTML} -->\n<script setup lang="ts">\nconst html = location.hash;\n</script>\n<template>\n  <div v-html="html"></div>\n</template>\n`,
   },
 ];
 

@@ -1,4 +1,4 @@
-import { isSpecificCall, WALK_STOP, walkAst } from "../../helpers.js";
+import { getStaticKeyName, isSpecificCall, WALK_STOP, walkAst } from "../../helpers.js";
 import { defineRule } from "../../define-rule.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
 
@@ -15,7 +15,9 @@ const FRESH_STATIC_CALLS: Record<string, ReadonlySet<string>> = {
   Map: new Set(["groupBy"]),
 };
 const FRESH_CONSTRUCTORS = new Set(["Map", "Set", "Array", "WeakMap", "WeakSet", "URLSearchParams", "FormData"]);
-const FRESH_FUNCTIONS = new Set(["structuredClone"]);
+// Functions that hand out existing state: Vue's accessors, stores and composables. A plain helper
+// (`toRows(items)`) builds its result; whether it leaks shared state cannot be seen from here.
+const SHARED_STATE_FUNCTION = /^(?:use[A-Z]\w*|ref|shallowRef|reactive|shallowReactive|readonly|shallowReadonly|toRef|toRefs|toRaw|toValue|unref|markRaw|inject|computed|storeToRefs)$/;
 const TRANSPARENT_WRAPPERS = new Set(["TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion", "ParenthesizedExpression", "ChainExpression"]);
 
 const peel = (node: EsTreeNode): EsTreeNode => {
@@ -53,7 +55,7 @@ export default defineRule({
       const checkForMutations = (astNode: EsTreeNode): boolean => {
         let hasMutation = false;
         // Values created inside the getter (`const out = []`, `new Map()`, `x.filter()`) may be mutated freely.
-        const freshLocals = new Set<string>();
+        const freshLocals = new Map<string, EsTreeNode>();
         const isFresh = (node: EsTreeNode | null | undefined): boolean => {
           if (!node) return false;
           const target = peel(node);
@@ -69,13 +71,15 @@ export default defineRule({
               return isFresh(target.left) && isFresh(target.right);
             case "NewExpression":
               return target.callee?.type === "Identifier" && FRESH_CONSTRUCTORS.has(target.callee.name);
+            case "MemberExpression":
+              return hasFreshMember(target.object, target.computed ? null : target.property?.name);
             case "CallExpression":
               break;
             default:
               return false;
           }
           const callee = target.callee;
-          if (callee?.type === "Identifier") return FRESH_FUNCTIONS.has(callee.name);
+          if (callee?.type === "Identifier") return !SHARED_STATE_FUNCTION.test(callee.name);
           if (callee?.type !== "MemberExpression" || callee.computed) return false;
           const method: string = callee.property?.name;
           if (callee.object?.type === "Identifier" && FRESH_STATIC_CALLS[callee.object.name]?.has(method)) return true;
@@ -84,9 +88,33 @@ export default defineRule({
           return (method === "sort" || method === "reverse" || method === "get") && isFresh(callee.object);
         };
 
+        // `row.details` of `const row = rows.get(id) ?? { details: [] }`: fresh when the getter also made the object's field.
+        const hasFreshMember = (object: EsTreeNode, name: string | null): boolean => {
+          const owner = peel(object);
+          switch (owner.type) {
+            case "Identifier": {
+              const init = freshLocals.get(owner.name);
+              return init !== undefined && hasFreshMember(init, name);
+            }
+            case "ConditionalExpression":
+              return hasFreshMember(owner.consequent, name) && hasFreshMember(owner.alternate, name);
+            case "LogicalExpression":
+              return hasFreshMember(owner.left, name) && hasFreshMember(owner.right, name);
+            case "ObjectExpression": {
+              const field = (owner.properties as EsTreeNode[]).find((property) => property.type === "Property" && getStaticKeyName(property) === name);
+              return name !== null && isFresh(field?.value);
+            }
+            case "CallExpression":
+              // What a getter-local Map holds was put there by the getter.
+              return owner.callee?.type === "MemberExpression" && owner.callee.property?.name === "get" && isFresh(owner);
+            default:
+              return false;
+          }
+        };
+
         walkAst(astNode, (child) => {
           if (child.type === "VariableDeclarator" && child.id?.type === "Identifier" && isFresh(child.init)) {
-            freshLocals.add(child.id.name);
+            freshLocals.set(child.id.name, child.init);
           }
           // Check for `.value = ...` assignments and `.value++` / `.value--` updates
           const target =
