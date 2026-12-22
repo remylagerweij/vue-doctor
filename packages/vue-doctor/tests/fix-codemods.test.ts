@@ -462,7 +462,16 @@ describe("fix: locals only the removed console call read", () => {
   });
 
   it.each([
-    ["a call may have side effects", "  const id = createId();", "  console.log(id);", "  return 1;"],
+    ["  const id = createId();", "  createId();"],
+    ["  const id = await api.load(e, { a: (1) })", "  await api.load(e, { a: (1) });"],
+  ])("keeps only the call of %s", (declaration, call) => {
+    expect(remove(["export default defineEventHandler(async (e) => {", declaration, "  console.log(id);", "  return 1;", "});"])).toBe(
+      `export default defineEventHandler(async (e) => {\n${call}\n  return 1;\n});\n`,
+    );
+  });
+
+  it.each([
+    ["more than one call", "  const id = a(1) + b(2);", "  console.log(id);", "  return 1;"],
     ["still read elsewhere", "  const id = e.id;", "  console.log(id);", "  return id;"],
     ["exported", "  export const id = 1;", "  console.log(id);", "  return 1;"],
     ["only a property of the same name", "  const id = 1;", "  console.log(e.id);", "  return 1;"],

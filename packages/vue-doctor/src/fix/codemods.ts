@@ -2361,6 +2361,21 @@ export const fixServerNoConsoleInHandler = (source: string, locations: readonly 
   return { code: removeDeadLocals(result.code, removed), fixed: result.fixed };
 };
 
+/** `const x = load(a)` whose `x` is now unused keeps the call, which may have side effects. */
+const keepOnlyTheCall = (code: string, escapedName: string): string =>
+  code.replace(
+    new RegExp(
+      `^([ \\t]*)const ${escapedName} = ((?:await )?[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*)*\\(.*\\));?([ \\t]*\\r?\\n)`,
+      "m",
+    ),
+    (match: string, indent: string, call: string, end: string) => {
+      const tokens = tokenizeJsRange(call, 0, call.length);
+      const open = tokens.findIndex((token) => token.kind === "punct" && token.value === "(");
+      // Only one call: `a(1) + b(2)` also starts and ends like a call.
+      return buildDelimiterPairs(tokens).get(open) === tokens.length - 1 ? `${indent}${call};${end}` : match;
+    },
+  );
+
 /** `const x = <literal or property chain>` has no side effect, so it can go with its only reader. */
 const removeDeadLocals = (code: string, removedTexts: readonly string[]): string => {
   const names = new Set(removedTexts.flatMap((text) => text.match(/(?<![.\w$])[A-Za-z_$][\w$]*/g) ?? []));
@@ -2374,6 +2389,7 @@ const removeDeadLocals = (code: string, removedTexts: readonly string[]): string
       "m",
     );
     current = current.replace(declaration, "");
+    current = keepOnlyTheCall(current, escaped);
   }
   return current;
 };

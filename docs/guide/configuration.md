@@ -51,7 +51,8 @@ export default defineConfig({
 
 - `files` takes the globs of `ignore.files`, relative to the project. `rules` takes severities with the same keys as the top-level `rules`; rule options cannot be set per path.
 - Entries apply after `extends` and `rules`, in order; the last one that matches a finding's file and rule wins. `ignore` still wins over everything.
-- An override changes findings after the analyzers ran: `off` does not save running time, and it cannot turn on an [off-by-default rule](#preview-rules) (that is a config error; enable the rule in `rules` first).
+- An override changes findings after the analyzers ran: `off` does not save running time.
+- An override can turn on an [off-by-default rule](#preview-rules) for its files only.
 - A scan of the whole project warns about an entry whose `files` match nothing, so stale exceptions surface.
 
 ## Test files

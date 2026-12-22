@@ -1,6 +1,7 @@
 import type { PresetName, RuleEntry, RuleSeverity, VueDoctorConfig } from "../config/schema.js";
 import type { Diagnostic } from "../types.js";
 import { resolveRuleKey, ruleIdOf } from "../plugin/rule-ids.js";
+import { resolveOptedInRules, resolveRunnableRules } from "../config/rule-options.js";
 import { compileGlobPattern } from "./match-glob-pattern.js";
 
 /**
@@ -53,6 +54,10 @@ export const filterDiagnostics = (
       severity: toDiagnosticSeverity(severity),
     })),
   }));
+  // These ran only because an override asked for them, so they are off everywhere else.
+  const optedIn = resolveOptedInRules(config);
+  const overrideOnly = [...resolveRunnableRules(config)].filter((id) => !optedIn.has(id));
+  const overrideOnlyMatchers = overrideOnly.map((id) => resolveRuleKey(id).matches);
   const ignoredRuleMatchers = (config.ignore?.rules ?? []).map((key) => resolveRuleKey(key).matches);
   const ignoredFileMatchers = (config.ignore?.files ?? []).map(compileGlobPattern);
 
@@ -65,7 +70,9 @@ export const filterDiagnostics = (
 
     // Last matching key wins, so a specific key can re-enable a rule an earlier key turned off.
     const ruleId = ruleIdOf(diagnostic);
-    let severity: Diagnostic["severity"] | null = diagnostic.severity;
+    let severity: Diagnostic["severity"] | null = overrideOnlyMatchers.some((matches) => matches(ruleId))
+      ? null
+      : diagnostic.severity;
     for (const entry of ruleEntries) {
       if (entry.matches(ruleId)) severity = entry.severity;
     }

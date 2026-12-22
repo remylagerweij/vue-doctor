@@ -71,11 +71,6 @@ export const validateConfig = async (value: unknown, filePath: string): Promise<
     const issues = validateRuleOptions(config);
     if (issues.length > 0) throw new ConfigError(filePath, issues);
   }
-  if (config.overrides) {
-    const { validateOverrides } = await import("./validate-rule-options.js");
-    const issues = validateOverrides(config);
-    if (issues.length > 0) throw new ConfigError(filePath, issues);
-  }
   return config;
 };
 

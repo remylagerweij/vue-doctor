@@ -396,14 +396,27 @@ describe("overrides", () => {
     expect(filterDiagnostics(files, { rules, overrides, ignore: { files: ["server/**"] } })).toEqual([]);
   });
 
-  it("rejects rule options and enabling an off-by-default rule", async () => {
+  it("turns an off-by-default rule on for the matching files only", async () => {
+    const source = 'import { watch } from "vue";\nexport async function useLive(a) {\n  await ready();\n  watch(a, sync);\n}\n';
+    const directory = makeProject({
+      "package.json": JSON.stringify({ name: "o", dependencies: { vue: "^3.5.0" } }),
+      "a.ts": source,
+      "b.ts": source,
+    });
+    const result = await diagnose(directory, {
+      deadCode: false,
+      config: {
+        overrides: [{ files: ["b.ts"], rules: { "vue-doctor/reactivity/no-unowned-watcher": "error" } }],
+      },
+    });
+    const found = result.diagnostics.filter((d) => d.rule.endsWith("no-unowned-watcher"));
+    expect(found.map((d) => `${d.severity} ${d.filePath}`)).toEqual(["error b.ts"]);
+  });
+
+  it("rejects rule options", async () => {
     const override = (rules: Record<string, unknown>) =>
       makeProject({ "vue-doctor.config.json": JSON.stringify({ overrides: [{ files: ["src/**"], rules }] }) });
     await expectConfigError(override({ "vue-doctor/bundle-size/no-moment": ["warn", {}] }), "overrides");
-    await expectConfigError(
-      override({ "vue-doctor/reactivity/no-unowned-watcher": "warn" }),
-      "off by default",
-    );
   });
 
   it("applies in a real scan and warns about an entry that matches no file", async () => {

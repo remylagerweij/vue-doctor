@@ -29,7 +29,7 @@ import { runOxlint } from "../utils/run-oxlint.js";
 import { applySuppressions, type SuppressedSummary } from "../utils/suppressions.js";
 import { readProjectLinterConfig, resolveEffectiveLinterConfig } from "../utils/project-linter-config.js";
 import { findNitroServerDirectory, inferServerRuleOptions } from "../utils/server-project-facts.js";
-import { mergeRuleOptions, resolveConfiguredRuleOptions, resolveOptedInRules } from "../config/rule-options.js";
+import { mergeRuleOptions, resolveConfiguredRuleOptions, resolveRunnableRules } from "../config/rule-options.js";
 
 export type AnalyzerName = "lint" | "template" | "dead-code" | "project" | "audit";
 
@@ -287,7 +287,7 @@ export const diagnose = async (
     : {};
   if (Object.keys(ruleOptions).length > 0) debug("lint", `rule options ${JSON.stringify(ruleOptions)}`);
   // Off-by-default (preview) rules run only when a `rules` entry names them.
-  const optedInRules = resolveOptedInRules(config);
+  const optedInRules = resolveRunnableRules(config);
   if (optedInRules.size > 0) debug("config", `opted-in preview rules: ${[...optedInRules].join(", ")}`);
 
   const cacheContexts =
