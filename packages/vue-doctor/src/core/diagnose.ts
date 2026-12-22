@@ -100,7 +100,8 @@ export interface DiagnoseOptions {
   /**
    * Share one knip run between several projects of the same monorepo (see `createKnipSession`):
    * knip analyses the whole monorepo once and each project takes its own findings from the result.
-   * Use one session per scan run, never across runs. Default: each call runs knip for itself.
+   * Use one session per scan run, never across runs. Default: each call runs knip for itself, with
+   * the same findings.
    */
   knipSession?: KnipSession;
   /** Progress notifications, e.g. to drive spinners. Never called for output. */
@@ -375,10 +376,8 @@ export const diagnose = async (
         }
         if (!cache || !cacheContexts) return deadCode();
         // The cached entry is this project's share of the monorepo run; its key covers every file
-        // the run reads, so a warm cache skips knip (and the shared run is never started) for all
-        // projects. A shared run and a single-workspace run can differ, hence the context suffix.
-        const context = `${cacheContexts["dead-code"]}:${options.knipSession ? "shared" : "single"}`;
-        const deadCodeKey = computeDeadCodeKey(directory, context, (root) =>
+        // the run reads, so a warm cache skips knip (and the shared run is never started) for all projects.
+        const deadCodeKey = computeDeadCodeKey(directory, `${cacheContexts["dead-code"]}:monorepo`, (root) =>
           root === directory ? getProjectSourceFiles() : listProjectSourceFiles(root),
         );
         return cache.analyzeProject(deadCodeKey, deadCode);

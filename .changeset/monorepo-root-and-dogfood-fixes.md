@@ -11,6 +11,7 @@ Monorepo root scans, standalone Nitro servers, and fixes from running 2.4.0 on a
 - `ci run` and the GitHub Action scan every workspace of a monorepo root. `ci run` has a `--project` option and the action's `project` input is no longer ignored. The score and its delta are those of the lowest-scoring project.
 - `--project` also takes paths, and a name that matches nothing is an error (exit code 2) instead of a scan of the root.
 - Without a terminal, all workspaces are scanned instead of the prompt failing.
+- Dead code of a workspace comes from a knip run over the whole monorepo, as in a root scan. Knip's workspace filter missed unused exports and types, so `vue-doctor baseline` (which already used the whole run) and a scan of the same workspace disagreed.
 
 **CLI and Action**
 
