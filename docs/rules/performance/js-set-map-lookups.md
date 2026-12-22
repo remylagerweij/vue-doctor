@@ -1,6 +1,6 @@
 # `vue-doctor/performance/js-set-map-lookups`
 
-> Convert the array to a `Set` before the loop for O(1) lookups instead of O(n)
+> Look values up in a `Set` (O(1) instead of O(n)): build it before the loop, or fill it next to an array the loop builds
 
 | Property | Value |
 |---|---|
@@ -15,7 +15,7 @@
 
 ## Why it matters
 
-Convert the array to a `Set` before the loop for O(1) lookups instead of O(n)
+Look values up in a `Set` (O(1) instead of O(n)): build it before the loop, or fill it next to an array the loop builds
 
 ## How to fix
 

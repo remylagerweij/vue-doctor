@@ -202,7 +202,7 @@ Build a \`Map\` indexed by the search key before the loop for O\(1\) lookups
 
 ### ⚠️ [`vue-doctor/performance/js-set-map-lookups`](https://remylagerweij.github.io/vue-doctor/rules/performance/js-set-map-lookups) (1)
 
-Convert the array to a \`Set\` before the loop for O\(1\) lookups instead of O\(n\)
+Look values up in a \`Set\` \(O\(1\) instead of O\(n\)\): build it before the loop, or fill it next to an array the loop builds
 
 - `js-perf-issues.ts:32`: array.includes\(\) in a loop is O\(n\) per call — the loop also fills this array, so collect into a Set \(or keep one next to it\)
 

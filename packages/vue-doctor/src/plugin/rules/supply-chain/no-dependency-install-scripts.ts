@@ -44,7 +44,7 @@ export default defineFsRule({
       context.report({
         file: "package.json",
         line: keyLines.get(name) ?? 1,
-        message: `Direct dependency "${name}" runs an install script (preinstall, install or postinstall) when it is installed — it executes code on every developer machine and CI runner${where}`,
+        message: `Direct dependency "${name}" has an install script (preinstall, install or postinstall), which can run code on developer machines and CI runners${where}`,
       });
     }
   },

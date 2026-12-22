@@ -88,7 +88,7 @@ export default defineRule({
     fixable: false,
     skipTestFiles: true,
     since: "1.0.0",
-    help: "Convert the array to a `Set` before the loop for O(1) lookups instead of O(n)",
+    help: "Look values up in a `Set` (O(1) instead of O(n)): build it before the loop, or fill it next to an array the loop builds",
     agentGuidance:
       "Convert the array used for `includes`/`indexOf` lookups inside the loop into a `Set` created once before the loop. For a list the loop itself fills (`if (!seen.includes(x)) seen.push(x)`), collect into a `Set` instead, or keep one next to the list. An array created inside the loop is not reported: there is nothing to convert before it. Small constant lists (an array literal of up to 16 elements that is never grown) are not reported: a linear scan over them is as fast as hashing.",
   },
