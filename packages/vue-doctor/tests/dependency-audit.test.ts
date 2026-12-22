@@ -75,8 +75,8 @@ describe("dependency audit", () => {
     });
     expect(PACKAGE_LOCK.split("\n")[lodash.line - 1]).toContain('"node_modules/lodash"');
     expect(lodash.fingerprint).toBeTruthy();
-    // Warnings lower the score by the usual 0.75 per unique rule; no security cap applies.
-    expect(result.score).toBe(99);
+    // A warning rule lowers the score by at most 2 points; no security cap applies.
+    expect(result.score).toBe(98);
     expect(result.scoreCap).toBeNull();
     expect(result.categoryScores.map((entry) => entry.category)).toEqual(["Supply Chain"]);
   });

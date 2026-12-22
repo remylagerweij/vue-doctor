@@ -1,22 +1,22 @@
-## 🩺 Vue Doctor: 🟠 **50/100** (Needs work)
+## 🩺 Vue Doctor: 🔴 **41/100** (Critical)
 
-> **Score capped at 50** (59 before the cap) because of a high-confidence security error in `vue-doctor/security/no-eval`.
-
-3 errors · 62 warnings
+3 errors · 61 warnings
 
 | Category | Score | Errors | Warnings |
 | --- | ---: | ---: | ---: |
-| Performance | 🟡 87 | 0 | 24 |
-| Correctness | 🟢 91 | 2 | 14 |
-| Reactivity | 🟢 93 | 0 | 10 |
-| Security | 🟢 96 | 1 | 4 |
-| Bundle Size | 🟢 97 | 0 | 4 |
-| Ecosystem | 🟢 97 | 0 | 4 |
-| Architecture | 🟢 99 | 0 | 2 |
+| Performance | 🟡 79 | 0 | 24 |
+| Correctness | 🟡 86 | 2 | 13 |
+| Reactivity | 🟢 91 | 0 | 10 |
+| Security | 🟢 94 | 1 | 4 |
+| Bundle Size | 🟢 96 | 0 | 4 |
+| Ecosystem | 🟢 96 | 0 | 4 |
+| Architecture | 🟢 98 | 0 | 2 |
 
 **Biggest improvements**
 
-- Fixing [`vue-doctor/security/no-eval`](https://remylagerweij.github.io/vue-doctor/rules/security/no-eval) gains **+10**
+- Fixing [`vue-doctor/correctness/no-direct-dom-manipulation`](https://remylagerweij.github.io/vue-doctor/rules/correctness/no-direct-dom-manipulation) gains **+2**
+- Fixing [`vue-doctor/correctness/no-this-in-setup`](https://remylagerweij.github.io/vue-doctor/rules/correctness/no-this-in-setup) gains **+2**
+- Fixing [`vue-doctor/performance/js-tosorted-immutable`](https://remylagerweij.github.io/vue-doctor/rules/performance/js-tosorted-immutable) gains **+2**
 
 ---
 
@@ -260,4 +260,4 @@ Use \`const value = computed\(\(\) =&gt; expression\)\` instead of a watcher tha
 
 - `reactivity-issues.vue:16`: watchEffect\(\) that only sets a ref — replace with a computed property for better performance
 
-_… and 15 more findings not shown. Use `--format json` for the complete list._
+_… and 14 more findings not shown. Use `--format json` for the complete list._

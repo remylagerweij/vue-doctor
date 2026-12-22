@@ -36,6 +36,6 @@ ruleTester.run("no-this-in-setup", rule, {
       filename: "Comp.vue",
       errors: [{ message }],
     },
-    { code: `export default { setup: function () { return this.props } }`, filename: "api.ts", errors: [{ message }] },
+    { code: `export default defineComponent({ setup: function () { return this.props } })`, filename: "api.ts", errors: [{ message }] },
   ],
 });

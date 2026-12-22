@@ -48,7 +48,6 @@ export const BARREL_INDEX_SUFFIXES = [
   "/index",
   "/index.js",
   "/index.ts",
-  "/index.vue",
   "/index.mjs",
 ];
 // Only cancelable events whose listeners can block scrolling; `scroll` and `touchend` cannot.

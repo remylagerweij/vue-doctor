@@ -1,0 +1,116 @@
+name: Corpus scan
+
+# Scans the verified corpus in benchmarks/corpus.json (see benchmarks/README.md, "Corpus scan") to measure rule prevalence,
+# find crashes and slow scans, and calibrate the score. This is NOT a regression gate: that is benchmark.yml.
+# The manifest pins every repository to a commit; corpus-refresh.yml regenerates it. The aggregate checks the scan against
+# the manifest and fails on a mismatch or on a repository that Vue Doctor does not detect as Vue.
+# Read-only: shard results and the aggregate are uploaded as artifacts and summarised in the job summary; nothing is
+# committed. Dead-code analysis is off (it installs dependencies of untrusted repositories).
+on:
+  # A change to the manifest or to the scan tooling is scanned in full before it merges.
+  pull_request:
+    paths:
+      - "benchmarks/corpus.json"
+      - "packages/vue-doctor/scripts/corpus/**"
+      - "packages/vue-doctor/scripts/benchmark/**"
+      - "packages/vue-doctor/src/plugin/**"
+      - "packages/vue-doctor/src/utils/**"
+      - "packages/vue-doctor/src/core/**"
+      - "packages/vue-doctor/src/scan.ts"
+      - ".github/workflows/corpus.yml"
+  schedule:
+    - cron: "0 3 1 * *" # 1st of the month, 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Number of parallel shards (1-20; the matrix below fans out to 20)"
+        type: string
+        default: "20"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SHARDS: ${{ inputs.shards || '20' }}
+
+jobs:
+  scan:
+    name: Scan ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      # Shards beyond the requested count have nothing to do.
+      - name: Skip unused shard
+        id: gate
+        run: echo "run=$([ ${{ matrix.shard }} -le "$SHARDS" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.gate.outputs.run == 'true'
+        run: npm ci && npm run build
+
+      # Exit code 0 even when single repos fail: failures are recorded in the results and aggregated.
+      - name: Scan shard
+        if: steps.gate.outputs.run == 'true'
+        env:
+          BENCHMARK_DIR: ${{ runner.temp }}/vue-doctor-corpus
+        run: >
+          npm run benchmark --workspace=@remylagerweij/vue-doctor --
+          --repos-file "$GITHUB_WORKSPACE/benchmarks/corpus.json"
+          --shard "${{ matrix.shard }}/$SHARDS"
+          --cleanup
+          --output "$GITHUB_WORKSPACE/shard-${{ matrix.shard }}.json"
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: corpus-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 90
+
+  aggregate:
+    name: Aggregate
+    needs: scan
+    if: ${{ !cancelled() && needs.scan.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: corpus-shard-*
+          path: ${{ runner.temp }}/shards
+
+      # Exits 1 on a manifest mismatch or a repository not detected as Vue; the summary is still uploaded.
+      - name: Aggregate and check against the manifest
+        run: node packages/vue-doctor/scripts/corpus/aggregate.mjs "$RUNNER_TEMP/shards" --manifest benchmarks/corpus.json --output corpus-summary.json --markdown corpus-summary.md
+
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: corpus-summary
+          path: |
+            corpus-summary.json
+            corpus-summary.md
+          retention-days: 90

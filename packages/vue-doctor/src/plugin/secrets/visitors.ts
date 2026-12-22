@@ -2,7 +2,7 @@ import { getFilename } from "../helpers.js";
 import { isTestFile } from "../test-files.js";
 import type { EsTreeNode, RuleContext, RuleVisitors } from "../types.js";
 import { classifySecretName, looksLikeSecretValue } from "./heuristics.js";
-import { findProviderSecret } from "./providers.js";
+import { findProviderSecret, type ProviderMatch } from "./providers.js";
 
 /**
  * Where a file runs, which decides how a hardcoded credential in it is judged:
@@ -70,22 +70,61 @@ const reportProvider = (
   context.report({ node, message });
 };
 
+/** Code that talks to Gemini: a Google key there is a billable server credential, not a browser key. */
+const GEMINI_PATTERN = /gemini|generativelanguage|generative-?ai|@google\/genai/i;
+
+const FIREBASE_CONFIG_KEYS = new Set(["authDomain", "messagingSenderId", "storageBucket", "databaseURL"]);
+
+/** Whether the key sits in a Firebase web config object, which Firebase documents as public. */
+const isInFirebaseConfig = (node: EsTreeNode): boolean => {
+  let current: EsTreeNode | undefined = node;
+  for (let depth = 0; current && depth < 5; depth++, current = current.parent) {
+    if (current.type !== "ObjectExpression") continue;
+    return (current.properties ?? []).some(
+      (property: EsTreeNode) =>
+        property.type === "Property" && FIREBASE_CONFIG_KEYS.has(propertyName(property.key, property.computed) ?? ""),
+    );
+  }
+  return false;
+};
+
 /**
  * Visitors shared by the two secret rules. `provider` reports provider-format credentials in client
  * code (high confidence); `heuristic` reports secret-named assignments of random-looking values in
  * client code, and provider-format credentials in server/test code (committed, but not shipped).
+ * Google keys are made for browsers (Maps, Firebase) unless the file uses Gemini, so in client code
+ * they go to `heuristic`, and a key in a Firebase web config is not reported at all.
  */
 export const createSecretVisitors = (context: RuleContext, mode: SecretRuleMode): RuleVisitors => {
   const filename = getFilename(context);
   const fileContext = classifyFile(filename);
   const inBrowserCode = fileContext === "client" && isKnownBrowserFile(filename);
-  const reportsProviders = mode === "provider" ? fileContext === "client" : fileContext !== "client";
+  const usesGemini = GEMINI_PATTERN.test((context.sourceCode as { text?: string } | undefined)?.text ?? "");
   const reportsNames = mode === "heuristic" && fileContext === "client";
+
+  const reportsProvider = (match: ProviderMatch, node: EsTreeNode): boolean => {
+    const isBrowserKey = match.pattern.browserKey === true && !usesGemini;
+    if (isBrowserKey && isInFirebaseConfig(node)) return false;
+    const isExposedSecret = fileContext === "client" && !isBrowserKey;
+    return (mode === "provider") === isExposedSecret;
+  };
+
+  const report = (match: ProviderMatch, node: EsTreeNode, name: string | undefined): void => {
+    if (match.pattern.browserKey && !usesGemini && inBrowserCode) {
+      const where = name ? ` assigned to "${name}"` : "";
+      context.report({
+        node,
+        message: `${match.pattern.description}${where} in client code — safe only if it is restricted to your domains and to browser APIs in the Google Cloud console`,
+      });
+      return;
+    }
+    reportProvider(context, node, match.pattern.description, inBrowserCode, name);
+  };
 
   const checkProvider = (node: EsTreeNode, value: string | undefined, name?: string): void => {
     if (value === undefined) return;
     const match = findProviderSecret(value);
-    if (match) reportProvider(context, node, match.pattern.description, inBrowserCode, name);
+    if (match && reportsProvider(match, node)) report(match, node, name);
   };
 
   /** Secret-named assignment of a literal: `apiKey = "..."`, `{ "x-api-key": "..." }`, `(token = "...") =>`. */
@@ -108,12 +147,12 @@ export const createSecretVisitors = (context: RuleContext, mode: SecretRuleMode)
   const named = new WeakSet<EsTreeNode>();
   const checkNamedProvider = (node: EsTreeNode, name: string | undefined, valueNode: EsTreeNode | null | undefined): void => {
     const value = stringValue(valueNode);
-    if (!reportsProviders || value === undefined || !valueNode) return;
+    if (value === undefined || !valueNode) return;
     const match = findProviderSecret(value);
-    if (!match) return;
+    if (!match || !reportsProvider(match, node)) return;
     named.add(valueNode);
     if (valueNode.type === "TemplateLiteral") named.add(valueNode.quasis[0]);
-    reportProvider(context, node, match.pattern.description, inBrowserCode, name);
+    report(match, node, name);
   };
 
   const visitors: RuleVisitors = {
@@ -146,11 +185,11 @@ export const createSecretVisitors = (context: RuleContext, mode: SecretRuleMode)
     },
     // Every other string (call arguments, array items, template quasis, concatenations).
     Literal(node: EsTreeNode) {
-      if (!reportsProviders || named.has(node) || typeof node.value !== "string") return;
+      if (named.has(node) || typeof node.value !== "string") return;
       checkProvider(node, node.value);
     },
     TemplateElement(node: EsTreeNode) {
-      if (!reportsProviders || named.has(node)) return;
+      if (named.has(node)) return;
       checkProvider(node, node.value?.cooked ?? node.value?.raw);
     },
   };

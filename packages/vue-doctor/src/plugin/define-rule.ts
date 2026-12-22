@@ -27,7 +27,7 @@ export type RuleConfidence = "high" | "medium" | "low";
 export type RuleFramework = "vue" | "nuxt";
 
 /** Toolchain features a rule may depend on; detected per project by utils/project-capabilities.ts. */
-export type ProjectCapability = "props-destructure" | "typescript" | "ssr" | "nuxt-image";
+export type ProjectCapability = "vue3" | "props-destructure" | "typescript" | "ssr" | "nuxt-image";
 
 /**
  * Which analyzer runs the rule: oxlint (script AST), eslint-template (template AST), fs (project
@@ -59,6 +59,11 @@ export interface RuleMeta {
    * score at 30 (see utils/calculate-score.ts). Only meaningful for Security rules.
    */
   critical?: boolean;
+  /**
+   * Marks a style preference (naming, casing, syntax choice) rather than a defect: its findings
+   * weigh a quarter of a normal warning in the score (see utils/calculate-score.ts).
+   */
+  stylistic?: boolean;
   /** Vue Doctor version that introduced the rule. */
   since: string;
   /** Short, human-readable remediation shown next to a finding. */

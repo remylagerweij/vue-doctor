@@ -97,7 +97,7 @@ export const REPORT_SCRIPT = String.raw`
   }
   function byId(id) { return document.getElementById(id); }
   function plural(count, word) { return count + " " + word + (count === 1 ? "" : "s"); }
-  function scoreClass(value) { return value >= 90 ? "vd-s-good" : value >= 70 ? "vd-s-fair" : "vd-s-poor"; }
+  function scoreClass(value) { return value >= 90 ? "vd-s-good" : value >= 75 ? "vd-s-fair" : "vd-s-poor"; }
 
   var status = byId("vd-status");
   function announce(message) { status.textContent = ""; status.textContent = message; }
