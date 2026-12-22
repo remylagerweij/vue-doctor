@@ -314,6 +314,22 @@ describe("Score Delta calculation", () => {
     expect(delta).toMatchObject({ baseScore: null, scoreDelta: null, fixedIssuesCount: 1 });
   });
 
+  it("compares the lowest-scoring project with the same project on the base branch", () => {
+    const project = (root: string, score: number, findings: ReportFinding[]) => ({
+      ...createMockReport(score, findings).projects[0],
+      root,
+    });
+    const report = (projects: Report["projects"]): Report => ({ ...createMockReport(100, []), projects });
+    const shared = createFinding({ fingerprint: "same" });
+
+    const delta = calculateScoreDelta(
+      report([project("apps/web", 97, [shared]), project("apps/api", 90, [shared])]),
+      report([project("apps/web", 80, []), project("apps/api", 95, [shared]), project("apps/untouched", 50, [shared])]),
+    );
+
+    expect(delta).toEqual({ baseScore: 95, scoreDelta: -5, newIssuesCount: 1, fixedIssuesCount: 0 });
+  });
+
   it("handles null base report gracefully", () => {
     const currentReport = createMockReport(100, []);
     const delta = calculateScoreDelta(currentReport, null);

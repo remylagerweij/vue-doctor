@@ -17,6 +17,9 @@ export interface KnipWorkerIssue {
   type: KnipIssueType;
   filePath: string;
   symbol: string;
+  /** 1-based position of the export or type; absent for whole files. */
+  line?: number;
+  column?: number;
 }
 
 const KNIP_MESSAGE_MAP: Record<KnipIssueType, string> = {
@@ -75,8 +78,8 @@ const toDiagnostic = (
     message:
       issue.type === "files" ? KNIP_MESSAGE_MAP.files : `${KNIP_MESSAGE_MAP[issue.type]}: ${issue.symbol}`,
     help: issue.type === "files" ? "This file is not imported by any other file in the project." : "",
-    line: 0,
-    column: 0,
+    line: issue.line ?? 0,
+    column: issue.column ?? 0,
     category: "Dead Code",
     weight: 1,
   };
@@ -97,13 +100,9 @@ export type KnipWorkerResult =
   | { ok: true; issues: KnipWorkerIssue[] }
   | { ok: false; error: string };
 
-const runKnipWorker = (
-  knipCwd: string,
-  workspaceName?: string,
-  onCommand?: CommandListener,
-): Promise<KnipWorkerIssue[]> =>
+const runKnipWorker = (knipCwd: string, onCommand?: CommandListener): Promise<KnipWorkerIssue[]> =>
   new Promise<KnipWorkerIssue[]>((resolve, reject) => {
-    const argv = [resolveWorkerPath(), knipCwd, workspaceName ?? ""];
+    const argv = [resolveWorkerPath(), knipCwd];
     onCommand?.([process.execPath, ...argv], knipCwd);
     const child = spawn(process.execPath, argv, {
       cwd: knipCwd,
@@ -148,7 +147,7 @@ export const createKnipSession = (): KnipSession => {
       const key = path.resolve(monorepoRoot);
       let run = runs.get(key);
       if (!run) {
-        run = runKnipWorker(key, undefined, onCommand);
+        run = runKnipWorker(key, onCommand);
         runs.set(key, run);
       }
       return run;
@@ -183,8 +182,8 @@ const selectOwnIssues = (
  * the root and the findings are split by owning project (by file path), so a workspace never gets
  * the findings of another and a root project never those of its nested workspaces.
  *
- * With a `session`, the monorepo is analysed once for all projects of the scan; without one, a
- * workspace is analysed on its own (knip's workspace filter), which is cheaper for a single project.
+ * Knip always analyses the whole monorepo: its workspace filter leaves out unused exports that a
+ * full run finds. A `session` shares that run between the projects of one scan.
  */
 export const runKnip = async (
   projectDirectory: string,
@@ -200,9 +199,7 @@ export const runKnip = async (
 
   // The project is the monorepo root itself: nested workspaces are other projects.
   if (isMonorepoRoot(directory)) {
-    const issues = session
-      ? await session.analyzeMonorepo(directory, onCommand)
-      : await runKnipWorker(directory, undefined, onCommand);
+    const issues = await (session ?? createKnipSession()).analyzeMonorepo(directory, onCommand);
     return toDiagnostics(selectOwnIssues(issues, directory, listNestedWorkspaceDirectories(directory)));
   }
 
@@ -210,21 +207,14 @@ export const runKnip = async (
   const workspaces = monorepoRoot ? listWorkspaceDirectories(monorepoRoot) : [];
   // Not a workspace of the monorepo above it (e.g. a fixture inside a repository): knip runs on it alone.
   if (!monorepoRoot || !workspaces.includes(directory)) {
-    return toDiagnostics(await runKnipWorker(directory, undefined, onCommand));
+    return toDiagnostics(await runKnipWorker(directory, onCommand));
   }
 
   try {
-    let issues: KnipWorkerIssue[];
-    if (session) {
-      issues = await session.analyzeMonorepo(monorepoRoot, onCommand);
-    } else {
-      const packageJsonPath = path.join(directory, "package.json");
-      const packageJson = fs.existsSync(packageJsonPath) ? JSON.parse(fs.readFileSync(packageJsonPath, "utf-8")) : {};
-      issues = await runKnipWorker(monorepoRoot, packageJson.name ?? path.basename(directory), onCommand);
-    }
+    const issues = await (session ?? createKnipSession()).analyzeMonorepo(monorepoRoot, onCommand);
     const projects = listWorkspacePackages(monorepoRoot).map((workspace) => workspace.directory);
     return toDiagnostics(selectOwnIssues(issues, directory, projects));
   } catch {
-    return toDiagnostics(await runKnipWorker(directory, undefined, onCommand));
+    return toDiagnostics(await runKnipWorker(directory, onCommand));
   }
 };

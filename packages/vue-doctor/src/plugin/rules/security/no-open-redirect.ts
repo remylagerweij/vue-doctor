@@ -52,7 +52,7 @@ export default defineRule({
     // route middleware or helper, and `?next=` flows are often checked where the value is read.
     defaultSeverity: "warning",
     confidence: "medium",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-601"],
     owasp: "A01:2021",
     fixable: false,

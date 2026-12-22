@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Derive the second value with `computed()` instead of chaining watchers, or update both values in one place

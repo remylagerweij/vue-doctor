@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Use a stable unique identifier: `:key="item.id"` — index keys break on reorder/filter

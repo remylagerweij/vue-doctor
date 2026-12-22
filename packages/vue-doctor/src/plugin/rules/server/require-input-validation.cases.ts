@@ -3,6 +3,22 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "helper that is handed a header accessor",
+      filename: "server/api/visitor.get.ts",
+      code: `export default defineEventHandler((event) => {\n  return visitorLocationFromHeaders((name) => getHeader(event, name));\n});\n`,
+    },
+    {
+      name: "header accessor with a block body",
+      filename: "server/api/visitor.get.ts",
+      code: `export default defineEventHandler((event) => {\n  return locate((n) => { return getRequestHeader(event, n); });\n});\n`,
+    },
+    {
+      name: "callback that reads input, passed to a listed validator",
+      filename: "server/api/list.get.ts",
+      options: {"validators": ["parseWith"]},
+      code: `export default defineEventHandler((event) => {\n  return parseWith(() => getQuery(event));\n});\n`,
+    },
+    {
       name: "getValidatedQuery with schema parse",
       filename: "server/api/search.ts",
       code: `import { z } from "zod";
@@ -236,6 +252,11 @@ export default defineEventHandler(async (event) => {
     },
   ],
   invalid: [
+    {
+      name: "callback that reads input, passed to an unlisted helper",
+      filename: "server/api/list.get.ts",
+      code: `export default defineEventHandler((event) => {\n  return search(() => getQuery(event));\n});\n`,
+    },
     {
       name: "raw getQuery returned directly",
       filename: "server/api/search.ts",

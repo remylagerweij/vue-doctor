@@ -1,5 +1,6 @@
+import { getServerFilename } from "../../server-files.js";
 import { defineRule } from "../../define-rule.js";
-import { getFilename, getRuleOptions, getStringListOption } from "../../helpers.js";
+import { getRuleOptions, getStringListOption } from "../../helpers.js";
 import { AUTH_HELPER_NAME } from "../../server-auth.js";
 import { memberPath, peel } from "../../url-sinks.js";
 import type { EsTreeNode, RuleContext, RuleVisitors } from "../../types.js";
@@ -17,7 +18,7 @@ export default defineRule({
     category: "Server",
     defaultSeverity: "warning",
     confidence: "low",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-862"],
     owasp: "A01:2021",
     fixable: false,
@@ -43,7 +44,7 @@ export default defineRule({
     },
   },
   create: (context: RuleContext): RuleVisitors => {
-    const filename = getFilename(context);
+    const filename = getServerFilename(context);
     const isAdmin = ADMIN_ROUTE_PATTERN.test(filename);
     const isMutating = MUTATING_HANDLER_PATTERN.test(filename);
 

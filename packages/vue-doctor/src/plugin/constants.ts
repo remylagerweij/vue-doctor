@@ -68,3 +68,19 @@ export const BLUR_VALUE_PATTERN = /blur\((\d+(?:\.\d+)?)px\)/;
 export const CHAINABLE_ITERATION_METHODS = new Set(["map", "filter", "forEach", "flatMap"]);
 export const STORAGE_OBJECTS = new Set(["localStorage", "sessionStorage"]);
 export const DUPLICATE_STORAGE_READ_THRESHOLD = 2;
+
+/** Render-function factories: their second argument holds the element's props (Vue 3 `h`, Vue 2 `createElement`, compiled `_c`). */
+export const RENDER_FUNCTIONS: ReadonlySet<string> = new Set([
+  "h",
+  "createElement",
+  "$createElement",
+  "createVNode",
+  "createElementVNode",
+  "createBlock",
+  "createElementBlock",
+  "_c",
+  "jsx",
+  "jsxs",
+  "_jsx",
+  "_jsxs",
+]);

@@ -57,10 +57,8 @@ const cases: RuleCases = {
       filename: "tests/fixtures/AsyncChild.vue",
       code: `<script setup>\nconst data = await Promise.resolve(1);\n</script>\n`,
     },
-  ],
-  invalid: [
     {
-      name: "plain Nuxt component outside pages and layouts",
+      name: "Nuxt component: the root component wraps the whole app in Suspense",
       filename: "app/components/analytics/PriceChart.vue",
       code: `<script setup lang="ts">\nconst { data } = await useFetch("/api/prices");\n</script>\n`,
     },
@@ -69,26 +67,38 @@ const cases: RuleCases = {
       filename: "app/components/pages/HomeHero.vue",
       code: `<script setup>\nconst hero = await loadHero();\n</script>\n`,
     },
+  ],
+  invalid: [
     {
       name: "top-level await in script setup",
       filename: "src/Comp.vue",
+      framework: "vite",
       code: `<script setup>\nconst data = await fetch("/api");\n</script>\n`,
     },
     {
       name: "async setup() method",
       filename: "src/Comp.vue",
+      framework: "vite",
       code: `<script>\nexport default { async setup() { await load(); } };\n</script>\n`,
     },
     {
       name: "async arrow assigned to setup",
       filename: "src/Comp.vue",
+      framework: "vite",
       code: `<script>\nexport default { setup: async () => { await load(); } };\n</script>\n`,
     },
     {
       name: "every await in an async setup is reported",
       filename: "src/Comp.vue",
+      framework: "vite",
       count: 2,
       code: `<script>\nexport default { setup: async function () { const a = await one(); const b = await two(); } };\n</script>\n`,
+    },
+    {
+      name: "a pages folder without Nuxt",
+      filename: "src/pages/Home.vue",
+      framework: "vite",
+      code: `<script setup>\nconst data = await load();\n</script>\n`,
     },
   ],
 };

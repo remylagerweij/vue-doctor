@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Wrap the async component in `<Suspense>` with a fallback, or move the awaited work into `onMounted()` or a composable
@@ -24,7 +23,7 @@ Review the finding and update the code according to best practices below.
 
 ## Agent Guidance
 
-A top-level `await` in `<script setup>` (or an `async setup()`) makes the component async. Ensure a parent renders it inside `<Suspense>` with a fallback, or move the awaited work into `onMounted` or a composable. In Nuxt, `app.vue`, `error.vue`, pages and layouts are not reported: Nuxt renders them inside `<Suspense>`.
+A top-level `await` in `<script setup>` (or an `async setup()`) makes the component async. Ensure a parent renders it inside `<Suspense>` with a fallback, or move the awaited work into `onMounted` or a composable. Not reported in Nuxt projects: Nuxt renders the whole app inside `<Suspense>`.
 
 ---
 

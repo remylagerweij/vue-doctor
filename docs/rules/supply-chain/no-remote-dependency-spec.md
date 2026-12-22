@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-829, CWE-494 |
 | **OWASP** | A08:2021 |
-
 ## Why it matters
 
 Depend on a version published to the registry; if you need a fork, publish it (scoped) or pin the git dependency to a full commit hash

@@ -888,6 +888,37 @@ const expandStandaloneStatementRemoval = (source: string, stmtStart: number, stm
   return { start: stmtStart, end };
 };
 
+/** Whether the `:` at `colon` ends a `case x:` / `default:` label (not a ternary, object key or type). */
+const endsSwitchLabel = (tokens: readonly JsToken[], pairs: ReadonlyMap<number, number>, colon: number): boolean => {
+  let ternaries = 0;
+  let isLabel: boolean | null = null;
+  for (let index = colon - 1; index >= 0; index--) {
+    const { kind, value } = tokens[index];
+    if (kind === "punct" && (value === ")" || value === "]" || value === "}")) {
+      const open = pairs.get(index);
+      if (open === undefined) return false;
+      index = open;
+    } else if (kind === "punct" && value === "{") {
+      // Only the body of `switch (…) {` holds labels.
+      const open = tokens[index - 1]?.value === ")" ? pairs.get(index - 1) : undefined;
+      return isLabel === true && open !== undefined && tokens[open - 1]?.kind === "ident" && tokens[open - 1].value === "switch";
+    } else if (kind === "punct" && (value === "(" || value === "[")) {
+      return false;
+    } else if (isLabel === null) {
+      if (kind === "punct" && value === "?") {
+        if (ternaries === 0) return false;
+        ternaries--;
+      } else if (kind === "punct" && value === ":") ternaries++;
+      else if (kind === "punct" && value === ";") return false;
+      else if (kind === "ident" && (value === "case" || value === "default") && tokens[index - 1]?.value !== ".") {
+        if (ternaries !== 0) return false;
+        isLabel = true;
+      }
+    }
+  }
+  return false;
+};
+
 /** Checks whether the tokens immediately before `startToken` forbid deleting a standalone statement. */
 const isStandaloneStatementStart = (
   source: string,
@@ -900,6 +931,7 @@ const isStandaloneStatementStart = (
   const sameLine = !source.slice(prev.end, tokens[startToken].start).includes("\n");
   if (prev.kind === "punct") {
     if (prev.value === ";" || prev.value === "{" || prev.value === "}") return true;
+    if (prev.value === ":") return endsSwitchLabel(tokens, pairs, startToken - 1);
     if (prev.value === ")" && !sameLine) {
       const open = pairs.get(startToken - 1);
       const header = open !== undefined && open > 0 ? tokens[open - 1] : undefined;
@@ -2322,7 +2354,44 @@ export const fixServerNoConsoleInHandler = (source: string, locations: readonly 
       candidates.push({ start: removal.start, end: removal.end, replacement: "" });
     }
   }
-  return applyCandidates(source, candidates, locations);
+  const result = applyCandidates(source, candidates, locations);
+  const removed = [...selectReported(source, candidates, locations)]
+    .filter((candidate) => candidate.replacement === "")
+    .map((candidate) => source.slice(candidate.start, candidate.end));
+  return { code: removeDeadLocals(result.code, removed), fixed: result.fixed };
+};
+
+/** `const x = load(a)` whose `x` is now unused keeps the call, which may have side effects. */
+const keepOnlyTheCall = (code: string, escapedName: string): string =>
+  code.replace(
+    new RegExp(
+      `^([ \\t]*)const ${escapedName} = ((?:await )?[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*)*\\(.*\\));?([ \\t]*\\r?\\n)`,
+      "m",
+    ),
+    (match: string, indent: string, call: string, end: string) => {
+      const tokens = tokenizeJsRange(call, 0, call.length);
+      const open = tokens.findIndex((token) => token.kind === "punct" && token.value === "(");
+      // Only one call: `a(1) + b(2)` also starts and ends like a call.
+      return buildDelimiterPairs(tokens).get(open) === tokens.length - 1 ? `${indent}${call};${end}` : match;
+    },
+  );
+
+/** `const x = <literal or property chain>` has no side effect, so it can go with its only reader. */
+const removeDeadLocals = (code: string, removedTexts: readonly string[]): string => {
+  const names = new Set(removedTexts.flatMap((text) => text.match(/(?<![.\w$])[A-Za-z_$][\w$]*/g) ?? []));
+  let current = code;
+  for (const name of names) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const word = new RegExp(`(?<![\\w$])${escaped}(?![\\w$])`, "g");
+    if ((current.match(word)?.length ?? 0) !== 1) continue;
+    const declaration = new RegExp(
+      `^[ \\t]*const ${escaped} = (?:-?\\d[\\d_.]*|"[^"\\n\\\\]*"|'[^'\\n\\\\]*'|[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*)*);?[ \\t]*\\r?\\n`,
+      "m",
+    );
+    current = current.replace(declaration, "");
+    current = keepOnlyTheCall(current, escaped);
+  }
+  return current;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -2448,7 +2517,7 @@ export const CODEMODS: ReadonlyMap<string, Codemod> = new Map(
         ruleId: "vue-doctor/server/server-no-console-in-handler",
         columnUnit: "utf8",
         safety: "unsafe",
-        description: "Removes standalone `console.log/debug/trace` statement lines in server handlers",
+        description: "Removes standalone `console.log/debug/trace` statement lines in server handlers, and locals only they read",
         appliesTo: (filePath) => SCRIPT_FILE_PATTERN.test(filePath),
         apply: fixServerNoConsoleInHandler,
       },

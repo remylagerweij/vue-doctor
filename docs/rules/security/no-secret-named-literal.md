@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-798 |
 | **OWASP** | A07:2021 |
-
 ## Why it matters
 
 Load the value from an environment variable instead of committing it. Only `VITE_*` / `NUXT_PUBLIC_*` values are meant for the client

@@ -136,7 +136,7 @@ describe("runEslintVue", () => {
       // Template findings must survive a script the default parser cannot read.
       write(
         "src/Typed.vue",
-        `<script setup lang="ts">\nconst html: string = "x";\n</script>\n${BAD_TEMPLATE}`,
+        `<script setup lang="ts">\nconst html: string = location.hash;\n</script>\n${BAD_TEMPLATE}`,
       );
       write("src/Broken.vue", `<script>\nconst = ;\n</script>\n${BAD_TEMPLATE}`);
     });

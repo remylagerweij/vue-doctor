@@ -74,7 +74,7 @@
           },
           "framework": {
             "type": "string",
-            "description": "\"nuxt\", \"vite\", \"quasar\", \"vuecli\" or \"unknown\"."
+            "description": "\"nuxt\", \"vite\", \"quasar\", \"vuecli\", \"nitro\" or \"unknown\"."
           },
           "vueVersion": {
             "type": [

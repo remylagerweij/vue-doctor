@@ -8,6 +8,7 @@ import {
   getRuleMeta,
   toDiagnosticRule,
   type TemplateRuleConfigEntry,
+  type RuleOptionsById,
   type TemplateRuleOverrides,
 } from "../plugin/registry.js";
 import type { ProjectCapability } from "../plugin/define-rule.js";
@@ -42,6 +43,8 @@ export interface EslintWorkerRequest {
   templateRuleOverrides: TemplateRuleOverrides;
   /** Flat names of the off-by-default own rules the project turns on. */
   optedInRules?: string[];
+  /** Configured options of own rules, by flat name. */
+  ruleOptions?: RuleOptionsById;
 }
 
 export type EslintWorkerResponse =
@@ -94,13 +97,14 @@ export const buildEslintOverrideConfig = (
   skipScriptParsing: boolean,
   optedInRules?: ReadonlySet<string>,
   capabilities?: ReadonlySet<ProjectCapability>,
+  ruleOptions?: RuleOptionsById,
 ): Linter.Config[] => {
   const rulesForPass = skipScriptParsing
     ? Object.fromEntries(
         Object.entries(activeTemplateRules).filter(([ruleId]) => !SCRIPT_DEPENDENT_TEMPLATE_RULES.has(ruleId)),
       )
     : activeTemplateRules;
-  const customTemplateRules = createCustomTemplateRuleConfig(framework, optedInRules, capabilities);
+  const customTemplateRules = createCustomTemplateRuleConfig(framework, optedInRules, capabilities, ruleOptions);
 
   return [
     { ignores: ALWAYS_IGNORED_PATTERNS },
@@ -159,6 +163,7 @@ export const lintVueBatch = async (
   framework: Framework,
   resolvedOverrides: TemplateRuleOverrides,
   optedInRules?: ReadonlySet<string>,
+  ruleOptions?: RuleOptionsById,
 ): Promise<EslintBatchResult> => {
   if (files.length === 0) {
     return { diagnostics: [], totalResults: 0, fatalResultsCount: 0 };
@@ -180,7 +185,7 @@ export const lintVueBatch = async (
       overrideConfigFile: true,
       // eslint-disable comments must not hide Vue Doctor findings (use vue-doctor-disable).
       allowInlineConfig: false,
-      overrideConfig: buildEslintOverrideConfig(runtime, framework, activeTemplateRules, skipScriptParsing, optedInRules, capabilities),
+      overrideConfig: buildEslintOverrideConfig(runtime, framework, activeTemplateRules, skipScriptParsing, optedInRules, capabilities, ruleOptions),
       errorOnUnmatchedPattern: false,
       warnIgnored: false,
       cache: false,

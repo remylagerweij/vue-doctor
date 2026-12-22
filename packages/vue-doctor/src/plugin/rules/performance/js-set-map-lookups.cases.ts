@@ -3,6 +3,14 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "array created in the loop body",
+      code: `for (const row of rows) { const parts = row.split(","); if (parts.includes("x")) {} }\n`,
+    },
+    {
+      name: "array derived from the loop variable",
+      code: `for (const row of rows) { Object.keys(row).includes("id"); }\n`,
+    },
+    {
       name: "string includes inside a loop",
       code: `const name = "abc";\nfor (const x of xs) { if (name.includes(x)) {} }\n`,
     },
@@ -45,6 +53,10 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "array created in the outer loop, searched in the inner loop",
+      code: `for (const row of rows) { const ids = row.map((r) => r.id); for (const x of xs) { ids.includes(x); } }\n`,
+    },
     {
       name: "array literal variable larger than a small constant",
       code: `const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];\nfor (const i of xs) { if (items.includes(i)) {} }\n`,

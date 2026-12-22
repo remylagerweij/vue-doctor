@@ -112,7 +112,7 @@ export const computeCacheContexts = (
       parser: tools["vue-eslint-parser"],
       typescriptParser: tools["@typescript-eslint/parser"],
       typescript: tools.typescript,
-      rules: { ...createTemplateRuleConfig(templateRuleOverrides, project.framework, detectProjectCapabilities(directory)), ...createCustomTemplateRuleConfig(project.framework, optedInRules, detectProjectCapabilities(directory)) },
+      rules: { ...createTemplateRuleConfig(templateRuleOverrides, project.framework, detectProjectCapabilities(directory)), ...createCustomTemplateRuleConfig(project.framework, optedInRules, detectProjectCapabilities(directory), ruleOptions) },
       // Template ignores are derived from the root .gitignore.
       gitignore: hashFileOrMissing(path.join(directory, ".gitignore")),
     }),

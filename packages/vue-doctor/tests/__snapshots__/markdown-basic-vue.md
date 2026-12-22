@@ -50,9 +50,9 @@ Use template refs: \`const el = ref&lt;HTMLElement&gt;\(\)\` with \`ref="el"\` i
 
 Destructure props with native defaults: \`const { title, size = "md" } = defineProps&lt;Props&gt;\(\)\` \(Vue 3.5+\)
 
-- `correctness-issues.vue:20`: const props = defineProps\(\) is only read as \`props.x\` — destructure it: const { x, y = default } = defineProps&lt;Props&gt;\(\)
-- `correctness-issues.vue:23`: const p2 = defineProps\(\) is only read as \`p2.x\` — destructure it: const { x, y = default } = defineProps&lt;Props&gt;\(\)
-- `reactivity-issues.vue:4`: const props = defineProps\(\) is only read as \`props.x\` — destructure it: const { x, y = default } = defineProps&lt;Props&gt;\(\)
+- `correctness-issues.vue:20`: const props = defineProps\(\) is only read as \`props.x\` — destructure it: const { x, y = default } = defineProps\(\)
+- `correctness-issues.vue:23`: const p2 = defineProps\(\) is only read as \`p2.x\` — destructure it: const { x, y = default } = defineProps\(\)
+- `reactivity-issues.vue:4`: const props = defineProps&lt;…&gt;\(\) is only read as \`props.x\` — destructure it: const { x, y = default } = defineProps&lt;…&gt;\(\)
 
 ### ⚠️ [`vue-doctor/performance/js-tosorted-immutable`](https://remylagerweij.github.io/vue-doctor/rules/performance/js-tosorted-immutable) (3)
 
@@ -94,8 +94,8 @@ Use early returns to flatten deeply nested conditions for better readability
 
 Use \`Math.min\(...array\)\` or \`Math.max\(...array\)\` — O\(n\) instead of O\(n log n\) with sort
 
-- `js-perf-issues.ts:26`: array.sort\(\)\[0\] for min/max — use Math.min\(...array\) instead \(O\(n\) vs O\(n log n\)\)
-- `js-perf-issues.ts:27`: array.sort\(\)\[length-1\] for min/max — use Math.max\(...array\) instead \(O\(n\) vs O\(n log n\)\)
+- `js-perf-issues.ts:26`: Sorting a whole array to read its smallest number — use Math.min\(...array\) instead \(O\(n\) vs O\(n log n\)\)
+- `js-perf-issues.ts:27`: Sorting a whole array to read its largest number — use Math.max\(...array\) instead \(O\(n\) vs O\(n log n\)\)
 
 ### ⚠️ [`vue-doctor/performance/no-deep-watch`](https://remylagerweij.github.io/vue-doctor/rules/performance/no-deep-watch) (2)
 
@@ -108,7 +108,7 @@ Watch the specific properties you need \(\`\(\) =&gt; state.user.name\`\), limit
 
 Extract logical sections into focused components or composables
 
-- `architecture-issues.vue:2`: Component has 405+ lines — consider extracting logic into composables or child components
+- `architecture-issues.vue:2`: Component script has 405 lines — consider extracting logic into composables or child components
 
 ### ⚠️ [`vue-doctor/bundle-size/no-barrel-import`](https://remylagerweij.github.io/vue-doctor/rules/bundle-size/no-barrel-import) (1)
 
@@ -202,15 +202,15 @@ Build a \`Map\` indexed by the search key before the loop for O\(1\) lookups
 
 ### ⚠️ [`vue-doctor/performance/js-set-map-lookups`](https://remylagerweij.github.io/vue-doctor/rules/performance/js-set-map-lookups) (1)
 
-Convert the array to a \`Set\` before the loop for O\(1\) lookups instead of O\(n\)
+Look values up in a \`Set\` \(O\(1\) instead of O\(n\)\): build it before the loop, or fill it next to an array the loop builds
 
-- `js-perf-issues.ts:32`: array.includes\(\) in a loop is O\(n\) per call — convert to a Set for O\(1\) lookups
+- `js-perf-issues.ts:32`: array.includes\(\) in a loop is O\(n\) per call — the loop also fills this array, so collect into a Set \(or keep one next to it\)
 
 ### ⚠️ [`vue-doctor/performance/no-global-css-variable-animation`](https://remylagerweij.github.io/vue-doctor/rules/performance/no-global-css-variable-animation) (1)
 
 Set the variable on the nearest element instead of a parent, or use \`@​property\` with \`inherits: false\`
 
-- `performance-issues.vue:6`: Setting CSS variables directly via DOM API can cause expensive repaints \(especially in animation loops\) — use Vue reactive :style bindings instead
+- `performance-issues.vue:6`: Setting a CSS variable on the root element restyles every element that inherits it, on each change — set it on the nearest element that uses it, or register it with \`@​property\` and \`inherits: false\`
 
 ### ⚠️ [`vue-doctor/performance/no-large-animated-blur`](https://remylagerweij.github.io/vue-doctor/rules/performance/no-large-animated-blur) (1)
 

@@ -1,19 +1,28 @@
+import { getServerFilename } from "../../server-files.js";
 import { defineRule } from "../../define-rule.js";
-import { getFilename } from "../../helpers.js";
 import { isServerFile } from "../../server-input.js";
 import { peel } from "../../url-sinks.js";
 import type { EsTreeNode, RuleContext, RuleVisitors } from "../../types.js";
 
-const SENSITIVE_COOKIE_NAME = /session|token|auth|jwt|sid|login|credential|access/i;
+/** Not `author` or `accessibility`, which only contain the words. */
+const SENSITIVE_COOKIE_NAME = /session|sessid|token|auth(?!ors?(?![a-z]))|jwt|login|credential|access(?!ib|or)/i;
+
+/** `sid` only as a word of its own (`connect.sid`, `userSid`): `sidebar` and `inside` contain it too. */
+const isSensitiveName = (name: string): boolean =>
+  SENSITIVE_COOKIE_NAME.test(name) ||
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[^a-z0-9]+/i)
+    .some((word) => word.toLowerCase() === "sid");
 
 const isSensitiveCookieName = (node: EsTreeNode | undefined): boolean => {
   if (!node) return false;
   const expr = peel(node);
   if (expr.type === "Literal" && typeof expr.value === "string") {
-    return SENSITIVE_COOKIE_NAME.test(expr.value);
+    return isSensitiveName(expr.value);
   }
   if (expr.type === "Identifier") {
-    return SENSITIVE_COOKIE_NAME.test(expr.name);
+    return isSensitiveName(expr.name);
   }
   return false;
 };
@@ -55,7 +64,7 @@ export default defineRule({
     category: "Server",
     defaultSeverity: "warning",
     confidence: "medium",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-614", "CWE-1004"],
     owasp: "A05:2021",
     fixable: true,
@@ -67,7 +76,7 @@ export default defineRule({
       "this rule will not trigger if the name does not match auth/session keywords.",
   },
   create: (context: RuleContext): RuleVisitors => {
-    if (!isServerFile(getFilename(context))) return {};
+    if (!isServerFile(getServerFilename(context))) return {};
 
     return {
       CallExpression(node: EsTreeNode) {
@@ -97,7 +106,7 @@ export default defineRule({
         if (missing.length > 0) {
           context.report({
             node,
-            message: `sensitive cookie set without required security flags: ${missing.join(", ")} — set httpOnly: true, secure: true, and sameSite: 'lax'|'strict'`,
+            message: `cookie with an auth or session name set without required security flags: ${missing.join(", ")} — set httpOnly: true, secure: true, and sameSite: 'lax'|'strict'`,
           });
         }
       },

@@ -1,4 +1,5 @@
-import { getFilename, getRuleOptions, getStringListOption, walkAst } from "../../helpers.js";
+import { getServerFilename } from "../../server-files.js";
+import { getRuleOptions, getStringListOption, walkAst } from "../../helpers.js";
 import { defineRule } from "../../define-rule.js";
 import { isRawReaderCall, isServerHandlerFile } from "../../server-input.js";
 import { memberPath, peel } from "../../url-sinks.js";
@@ -70,6 +71,36 @@ const presenceOperands = (test: EsTreeNode): EsTreeNode[] => {
   return [];
 };
 
+/** What a callback evaluates to when that is all it does: `(n) => read(n)`, `(n) => { return read(n); }`. */
+const returnedExpression = (fn: EsTreeNode): EsTreeNode | null => {
+  if (fn.body?.type !== "BlockStatement") return fn.body ?? null;
+  const [statement, ...rest] = fn.body.body as EsTreeNode[];
+  return rest.length === 0 && statement?.type === "ReturnStatement" ? statement.argument : null;
+};
+
+/**
+ * `locate((name) => getHeader(event, name))`: the helper is handed access to the headers and picks which
+ * ones it reads, like a helper that is handed `event`. The handler itself uses no header value.
+ */
+const isHeaderAccessor = (read: EsTreeNode): boolean => {
+  let child = read;
+  let parent = read.parent as EsTreeNode | undefined;
+  while (parent && (TRANSPARENT_PARENTS.has(parent.type) || parent.type === "ReturnStatement" || parent.type === "BlockStatement")) {
+    child = parent;
+    parent = parent.parent;
+  }
+  if (!parent || !isFunction(parent) || parent.body !== child) return false;
+  const name = read.arguments?.[1];
+  return (
+    returnedExpression(parent) !== null &&
+    HEADER_READERS.has(calleeName(read.callee) ?? "") &&
+    name?.type === "Identifier" &&
+    (parent.params as EsTreeNode[]).some((parameter) => parameter.type === "Identifier" && parameter.name === name.name) &&
+    parent.parent?.type === "CallExpression" &&
+    (parent.parent.arguments as EsTreeNode[]).includes(parent)
+  );
+};
+
 interface Read {
   node: EsTreeNode;
   reader: string;
@@ -84,7 +115,7 @@ export default defineRule({
     // middleware; the rule only looks for a validator, coercion or manual check within the same file.
     defaultSeverity: "warning",
     confidence: "medium",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-20"],
     owasp: "A03:2021",
     fixable: false,
@@ -109,7 +140,7 @@ export default defineRule({
     },
   },
   create: (context: RuleContext): RuleVisitors => {
-    if (!isServerHandlerFile(getFilename(context))) return {};
+    if (!isServerHandlerFile(getServerFilename(context))) return {};
     const extraValidators = new Set(getStringListOption(getRuleOptions(context), "validators"));
 
     const reads: Read[] = [];
@@ -148,6 +179,9 @@ export default defineRule({
           return (expression.elements as (EsTreeNode | null)[]).flatMap((element) =>
             readsOf(element?.type === "SpreadElement" ? element.argument : element),
           );
+        case "ArrowFunctionExpression":
+        case "FunctionExpression":
+          return readsOf(returnedExpression(expression));
         default:
           return [];
       }
@@ -201,7 +235,7 @@ export default defineRule({
       },
 
       CallExpression(node: EsTreeNode) {
-        if (!isRawReaderCall(node)) return;
+        if (!isRawReaderCall(node) || isHeaderAccessor(node)) return;
         const read: Read = { node, reader: calleeName(node.callee) ?? "", validated: false };
         reads.push(read);
         // Climb past transparent wrappers and `.catch()`/`.then()` to see where the value goes.

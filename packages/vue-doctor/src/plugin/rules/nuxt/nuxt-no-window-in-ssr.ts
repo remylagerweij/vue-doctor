@@ -1,3 +1,4 @@
+import { isLocallyBound } from "../../composition-api.js";
 import { getFilename, isFunctionNode, walkAst } from "../../helpers.js";
 import { isClientRenderedPage } from "../../nuxt-files.js";
 import { indexTemplate, type TemplateIndex } from "../../vue-template.js";
@@ -12,6 +13,11 @@ const CLIENT_ONLY_CALLBACK_HOOKS = new Set([
   "onMounted",
   "onBeforeUnmount",
   "onUnmounted",
+  // Vue does not stop component scopes after a server render.
+  "onScopeDispose",
+  "tryOnScopeDispose",
+  "tryOnBeforeUnmount",
+  "tryOnUnmounted",
   "onUpdated",
   "onBeforeUpdate",
   "onActivated",
@@ -172,10 +178,18 @@ const isInside = (node: EsTreeNode, ancestor: EsTreeNode): boolean => {
   return false;
 };
 
+const isExportedFunction = (fn: EsTreeNode): boolean => {
+  const declaration = fn.type === "FunctionDeclaration" ? fn : getBinding(fn)?.parent?.parent;
+  return declaration?.parent?.type === "ExportNamedDeclaration" || declaration?.parent?.type === "ExportDefaultDeclaration";
+};
+
 class ClientScopeAnalysis {
   private references: Map<string, EsTreeNode[]> | null = null;
   private template: TemplateIndex | null = null;
-  private readonly functionVerdicts = new Map<EsTreeNode, boolean>();
+  private readonly clientOnly = new Set<EsTreeNode>();
+  private readonly notClientOnly = new Set<EsTreeNode>();
+  /** Functions taken to be browser-only while one query runs; `null` between queries. */
+  private assumed: Set<EsTreeNode> | null = null;
 
   constructor(private readonly filename: string) {}
 
@@ -216,11 +230,35 @@ class ClientScopeAnalysis {
   }
 
   // Browser-only when every use is: called or passed from browser-only code, or a template event handler.
+  // Functions that call each other (`listen` registers `onOutside`, which calls `listen`) are browser-only
+  // unless something else reaches one of them, so a cycle is assumed to be and rechecked after each refutation.
   private isClientOnlyFunction(fn: EsTreeNode): boolean {
-    const cached = this.functionVerdicts.get(fn);
-    if (cached !== undefined) return cached;
-    this.functionVerdicts.set(fn, false);
+    if (this.clientOnly.has(fn)) return true;
+    if (this.notClientOnly.has(fn)) return false;
+    if (this.assumed) return this.assumed.has(fn) ? !isExportedFunction(fn) : this.checkFunction(fn, this.assumed);
 
+    for (;;) {
+      const refuted = this.notClientOnly.size;
+      const assumed = new Set<EsTreeNode>();
+      this.assumed = assumed;
+      const verdict = this.checkFunction(fn, assumed);
+      this.assumed = null;
+      if (!verdict) return false;
+      if (this.notClientOnly.size > refuted) continue;
+      for (const confirmed of assumed) this.clientOnly.add(confirmed);
+      return true;
+    }
+  }
+
+  private checkFunction(fn: EsTreeNode, assumed: Set<EsTreeNode>): boolean {
+    assumed.add(fn);
+    if (this.hasOnlyClientUses(fn)) return true;
+    assumed.delete(fn);
+    this.notClientOnly.add(fn);
+    return false;
+  }
+
+  private hasOnlyClientUses(fn: EsTreeNode): boolean {
     const binding = getBinding(fn);
     if (!binding) return false;
     const templateUsage = this.getTemplate().usage(binding.name);
@@ -231,14 +269,12 @@ class ClientScopeAnalysis {
     );
     if (references.length === 0 && templateUsage === "none") return false;
 
-    const verdict = references.every((reference) => {
+    return references.every((reference) => {
       const parent = reference.parent;
       if (parent?.type === "CallExpression" && parent.callee === reference) return this.isClientOnly(parent);
       if (parent?.type === "CallExpression" && isClientOnlyCallback(parent, reference)) return true;
       return this.isClientOnly(reference);
     });
-    this.functionVerdicts.set(fn, verdict);
-    return verdict;
   }
 
   private readonly resolveGuard: GuardResolver = (test) => {
@@ -297,7 +333,7 @@ export default defineRule({
     skipTestFiles: true,
     since: "1.0.0",
     help: "Guard browser globals with `if (import.meta.client)` or access them inside `onMounted()`",
-    agentGuidance: "Browser globals do not exist during SSR. Guard access with `if (import.meta.client)` or move it into `onMounted()`. Code that only runs from client-only places is already fine: lifecycle hooks other than setup, template event handlers, DOM event listeners, `watch` callbacks without `immediate`, post-flush effects, `*.client.*` files and pages with `ssr: false` in `routeRules`. A function that is exported or returned from a composable cannot be traced to its callers; guard it inside.",
+    agentGuidance: "Browser globals do not exist during SSR. Guard access with `if (import.meta.client)` or move it into `onMounted()`. Code that only runs from client-only places is already fine: lifecycle hooks other than setup, template event handlers, DOM event listeners, `watch` callbacks without `immediate`, post-flush effects, `onScopeDispose`, `*.client.*` files and pages with `ssr: false` in `routeRules`. A function that is exported or returned from a composable cannot be traced to its callers; guard it inside.",
   },
   create: (context: RuleContext): RuleVisitors => {
     const filename = getFilename(context);
@@ -308,7 +344,7 @@ export default defineRule({
     return {
       MemberExpression(node: EsTreeNode) {
         if (node.object?.type !== "Identifier" || !SSR_UNSAFE_GLOBALS.has(node.object.name)) return;
-        if (analysis.isClientOnly(node)) return;
+        if (isLocallyBound(node.object.name, node) || analysis.isClientOnly(node)) return;
 
         context.report({
           node,

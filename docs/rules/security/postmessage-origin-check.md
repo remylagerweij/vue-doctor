@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-346 |
 | **OWASP** | A01:2021 |
-
 ## Why it matters
 
 Check `event.origin` against an allowlist before using `event.data`, and pass an explicit target origin to `postMessage`

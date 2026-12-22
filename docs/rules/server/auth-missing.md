@@ -10,10 +10,9 @@
 | **Fixable** | No |
 | **Engine** | `oxlint` |
 | **Since** | v2.0.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **CWE** | CWE-862 |
 | **OWASP** | A01:2021 |
-
 ## Why it matters
 
 Ensure sensitive, admin, or mutating server routes verify authentication or authorization
