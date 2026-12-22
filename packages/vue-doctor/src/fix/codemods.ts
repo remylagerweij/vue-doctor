@@ -2366,10 +2366,11 @@ const removeDeadLocals = (code: string, removedTexts: readonly string[]): string
   const names = new Set(removedTexts.flatMap((text) => text.match(/(?<![.\w$])[A-Za-z_$][\w$]*/g) ?? []));
   let current = code;
   for (const name of names) {
-    const word = new RegExp(`(?<![\\w$])${name.replace(/\$/g, "\\$")}(?![\\w$])`, "g");
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const word = new RegExp(`(?<![\\w$])${escaped}(?![\\w$])`, "g");
     if ((current.match(word)?.length ?? 0) !== 1) continue;
     const declaration = new RegExp(
-      `^[ \\t]*const ${name.replace(/\$/g, "\\$")} = (?:-?\\d[\\d_.]*|"[^"\\n\\\\]*"|'[^'\\n\\\\]*'|[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*)*);?[ \\t]*\\r?\\n`,
+      `^[ \\t]*const ${escaped} = (?:-?\\d[\\d_.]*|"[^"\\n\\\\]*"|'[^'\\n\\\\]*'|[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*)*);?[ \\t]*\\r?\\n`,
       "m",
     );
     current = current.replace(declaration, "");
