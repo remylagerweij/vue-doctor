@@ -451,6 +451,26 @@ describe("fix: vue-doctor/server/server-no-console-in-handler", () => {
   });
 });
 
+describe("fix: locals only the removed console call read", () => {
+  const remove = (lines: string[]): string =>
+    fixTwice(fixServerNoConsoleInHandler, `${lines.join("\n")}\n`, ["console.log("]).code;
+
+  it("removes a const whose value has no side effect", () => {
+    expect(remove(["export default defineEventHandler((e) => {", "  const path = e.node.req.url;", "  console.log(path);", "  return 1;", "});"])).toBe(
+      "export default defineEventHandler((e) => {\n  return 1;\n});\n",
+    );
+  });
+
+  it.each([
+    ["a call may have side effects", "  const id = createId();", "  console.log(id);", "  return 1;"],
+    ["still read elsewhere", "  const id = e.id;", "  console.log(id);", "  return id;"],
+    ["exported", "  export const id = 1;", "  console.log(id);", "  return 1;"],
+    ["only a property of the same name", "  const id = 1;", "  console.log(e.id);", "  return 1;"],
+  ])("keeps it: %s", (_name, declaration, call, rest) => {
+    expect(remove(["export default defineEventHandler((e) => {", declaration, call, rest, "});"])).toContain(declaration);
+  });
+});
+
 describe("fix: console statements after a switch label", () => {
   const remove = (body: string, calls = ["console.log("]): string =>
     fixTwice(fixServerNoConsoleInHandler, `export default defineEventHandler((t) => {\n${body}\n});\n`, calls).code

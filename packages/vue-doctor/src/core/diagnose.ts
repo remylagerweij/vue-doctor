@@ -23,6 +23,7 @@ import { runAudit } from "../utils/run-audit.js";
 import type { FetchImplementation } from "../utils/osv.js";
 import { runKnip, type KnipSession } from "../utils/run-knip.js";
 import { isUnpreparedNuxtProject } from "../utils/nuxt-project.js";
+import { compileGlobPattern } from "../utils/match-glob-pattern.js";
 import { isInsideAnyDirectory, listProjectSourceFiles, normalizeRelativePath } from "../utils/list-source-files.js";
 import { runOxlint } from "../utils/run-oxlint.js";
 import { applySuppressions, type SuppressedSummary } from "../utils/suppressions.js";
@@ -200,6 +201,9 @@ export const diagnose = async (
   const ruleIdReporter = createRuleIdReporter(logger.warn);
   for (const key of Object.keys(config?.rules ?? {})) ruleIdReporter.check(key, 'config "rules"');
   for (const key of config?.ignore?.rules ?? []) ruleIdReporter.check(key, 'config "ignore.rules"');
+  for (const override of config?.overrides ?? []) {
+    for (const key of Object.keys(override.rules)) ruleIdReporter.check(key, 'config "overrides"');
+  }
 
   // Read the baseline up front so a missing file fails fast, before any analyzer runs.
   const baselineOption = options.baseline === undefined ? config?.baseline : options.baseline;
@@ -438,6 +442,16 @@ export const diagnose = async (
     isDiffMode,
     config,
   );
+
+  if (!isDiffMode && config?.overrides) {
+    const files = listProjectFiles(directory, nestedWorkspaces).projectFiles;
+    config.overrides.forEach((override, index) => {
+      const matchers = override.files.map(compileGlobPattern);
+      if (!files.some((filePath) => matchers.some((matches) => matches(filePath)))) {
+        logger.warn(`Config "overrides[${index}]" matches no file (${override.files.join(", ")}); remove it if it is stale.`);
+      }
+    });
+  }
 
   const suppression = applySuppressions(
     combinedDiagnostics,

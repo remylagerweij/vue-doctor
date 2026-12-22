@@ -4,6 +4,10 @@
 
 Monorepo root scans, standalone Nitro servers, and fixes from running 2.4.0 on a production monorepo.
 
+**Configuration**
+
+- New `overrides`: change or switch off a rule for some files (`{ files, rules, reason }`).
+
 **Monorepos**
 
 - A workspace no longer inherits its framework from a sibling, and a tool such as `@vue/test-utils`, `vue-tsc` or Vue Doctor itself no longer makes a package a Vue project. Workspaces that are left out are named in the output.
@@ -31,6 +35,7 @@ Monorepo root scans, standalone Nitro servers, and fixes from running 2.4.0 on a
 - Accessibility rules check the root elements of a component with several roots.
 - `no-setup-props-destructure`: reports `const { x } = props` in `<script setup>`.
 - `server-no-console-in-handler`: the codemod also removes statements directly after a `case x:` or `default:` label.
+- `server-no-console-in-handler`: the codemod also removes a `const` with a literal or property value that only the removed call read.
 - `nuxt-no-window-in-ssr`: a parameter, variable or import named `document` or `window` is not the browser global. Handlers that call each other, `onScopeDispose` callbacks, and handlers whose name also occurs as a string or object key in the template are recognised as browser-only.
 - `no-mutation-in-computed`: arrays built by a helper function, or held by a `Map` that the getter fills, may be changed.
 - `no-array-index-as-key`: only keys of elements (`h()`, JSX), not `key` fields of plain objects.

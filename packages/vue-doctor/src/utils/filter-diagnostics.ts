@@ -32,7 +32,7 @@ const applyPreset = (diagnostic: Diagnostic, preset: PresetName): Diagnostic | n
 
 /**
  * Applies the user's config to the combined findings: presets (`extends`, in order), then per-rule
- * severities (`rules`, last matching key wins), then `ignore`.
+ * severities (`rules`, last matching key wins), then `overrides` for matching files, then `ignore`.
  */
 export const filterDiagnostics = (
   diagnostics: Diagnostic[],
@@ -45,6 +45,13 @@ export const filterDiagnostics = (
   const ruleEntries = Object.entries(config.rules ?? {}).map(([key, entry]) => ({
     matches: resolveRuleKey(key).matches,
     severity: toDiagnosticSeverity(severityOf(entry)),
+  }));
+  const overrides = (config.overrides ?? []).map((override) => ({
+    files: override.files.map(compileGlobPattern),
+    rules: Object.entries(override.rules).map(([key, severity]) => ({
+      matches: resolveRuleKey(key).matches,
+      severity: toDiagnosticSeverity(severity),
+    })),
   }));
   const ignoredRuleMatchers = (config.ignore?.rules ?? []).map((key) => resolveRuleKey(key).matches);
   const ignoredFileMatchers = (config.ignore?.files ?? []).map(compileGlobPattern);
@@ -61,6 +68,12 @@ export const filterDiagnostics = (
     let severity: Diagnostic["severity"] | null = diagnostic.severity;
     for (const entry of ruleEntries) {
       if (entry.matches(ruleId)) severity = entry.severity;
+    }
+    for (const override of overrides) {
+      if (!override.files.some((matches) => matches(diagnostic.filePath))) continue;
+      for (const entry of override.rules) {
+        if (entry.matches(ruleId)) severity = entry.severity;
+      }
     }
     if (!severity) return [];
 

@@ -1,6 +1,6 @@
 # Design: per-path rule exceptions and knip options
 
-Status: proposal, not implemented.
+Status: `overrides` is implemented (see the [configuration guide](/guide/configuration#per-path-exceptions)); the `knip` key is not added.
 
 ## Problem
 

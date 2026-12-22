@@ -271,7 +271,7 @@ export default defineConfig({
     "vue-doctor/architecture/no-giant-component": "off",
   },
   ignore: {
-    paths: ["legacy/**", "dist/**", "coverage/**"],
+    files: ["legacy/**", "dist/**", "coverage/**"],
     rules: ["vue-doctor/bundle-size/no-full-lodash-import"],
   },
   baseline: ".vue-doctor-baseline.json",

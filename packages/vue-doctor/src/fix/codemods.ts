@@ -2354,7 +2354,27 @@ export const fixServerNoConsoleInHandler = (source: string, locations: readonly 
       candidates.push({ start: removal.start, end: removal.end, replacement: "" });
     }
   }
-  return applyCandidates(source, candidates, locations);
+  const result = applyCandidates(source, candidates, locations);
+  const removed = [...selectReported(source, candidates, locations)]
+    .filter((candidate) => candidate.replacement === "")
+    .map((candidate) => source.slice(candidate.start, candidate.end));
+  return { code: removeDeadLocals(result.code, removed), fixed: result.fixed };
+};
+
+/** `const x = <literal or property chain>` has no side effect, so it can go with its only reader. */
+const removeDeadLocals = (code: string, removedTexts: readonly string[]): string => {
+  const names = new Set(removedTexts.flatMap((text) => text.match(/(?<![.\w$])[A-Za-z_$][\w$]*/g) ?? []));
+  let current = code;
+  for (const name of names) {
+    const word = new RegExp(`(?<![\\w$])${name.replace(/\$/g, "\\$")}(?![\\w$])`, "g");
+    if ((current.match(word)?.length ?? 0) !== 1) continue;
+    const declaration = new RegExp(
+      `^[ \\t]*const ${name.replace(/\$/g, "\\$")} = (?:-?\\d[\\d_.]*|"[^"\\n\\\\]*"|'[^'\\n\\\\]*'|[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*)*);?[ \\t]*\\r?\\n`,
+      "m",
+    );
+    current = current.replace(declaration, "");
+  }
+  return current;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -2480,7 +2500,7 @@ export const CODEMODS: ReadonlyMap<string, Codemod> = new Map(
         ruleId: "vue-doctor/server/server-no-console-in-handler",
         columnUnit: "utf8",
         safety: "unsafe",
-        description: "Removes standalone `console.log/debug/trace` statement lines in server handlers",
+        description: "Removes standalone `console.log/debug/trace` statement lines in server handlers, and locals only they read",
         appliesTo: (filePath) => SCRIPT_FILE_PATTERN.test(filePath),
         apply: fixServerNoConsoleInHandler,
       },

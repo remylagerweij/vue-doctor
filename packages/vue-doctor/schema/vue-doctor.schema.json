@@ -102,6 +102,49 @@
       "additionalProperties": false,
       "description": "Findings to drop entirely. Prefer `rules` for severity changes."
     },
+    "overrides": {
+      "description": "Severity changes for some files. Entries apply in order, after `rules`; the last match wins. `ignore` still applies.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Glob patterns relative to the project root, as in `ignore.files`."
+          },
+          "rules": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "off",
+                "warn",
+                "warning",
+                "error"
+              ],
+              "description": "\"off\" disables the rule; \"warn\" is an alias of \"warning\"."
+            },
+            "description": "Severity per rule ID or group for those files. Rule options cannot be set per path."
+          },
+          "reason": {
+            "description": "Why these files are an exception.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "files",
+          "rules"
+        ],
+        "additionalProperties": false
+      }
+    },
     "gate": {
       "type": "object",
       "properties": {

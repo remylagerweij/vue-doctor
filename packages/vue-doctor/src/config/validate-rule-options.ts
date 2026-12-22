@@ -1,5 +1,7 @@
+import { RULE_REGISTRY, getCanonicalRuleId } from "../plugin/registry.js";
+import { resolveRuleKey } from "../plugin/rule-ids.js";
 import type { RuleOptionSchema } from "../plugin/define-rule.js";
-import { optionEntries, rulesForKey } from "./rule-options.js";
+import { optionEntries, resolveOptedInRules, rulesForKey } from "./rule-options.js";
 import type { VueDoctorConfig } from "./schema.js";
 
 const matchesType = (schema: RuleOptionSchema, value: unknown): boolean => {
@@ -14,6 +16,21 @@ const describeType = (schema: RuleOptionSchema): string =>
     : schema.enum
       ? `one of ${schema.enum.map((value) => JSON.stringify(value)).join(", ")}`
       : `a ${schema.type}`;
+
+/** An override changes findings after the run, so it cannot turn on an off-by-default rule. */
+export const validateOverrides = (config: VueDoctorConfig): string[] => {
+  const optedIn = resolveOptedInRules(config);
+  return (config.overrides ?? []).flatMap((override, index) =>
+    Object.entries(override.rules).flatMap(([key, severity]) => {
+      if (severity === "off") return [];
+      const { matches } = resolveRuleKey(key);
+      const rules = RULE_REGISTRY.filter((meta) => matches(getCanonicalRuleId(meta)));
+      const onlyPreviews = rules.length > 0 && rules.every((meta) => meta.defaultSeverity === "off");
+      if (!onlyPreviews || rules.some((meta) => optedIn.has(meta.id))) return [];
+      return [`overrides[${index}].rules["${key}"]: the rule is off by default; turn it on in "rules" first`];
+    }),
+  );
+};
 
 /** Problems with options given to rules that declare options (unknown names, wrong types), as config issues. */
 export const validateRuleOptions = (config: VueDoctorConfig): string[] => {

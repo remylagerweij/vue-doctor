@@ -33,6 +33,27 @@ export default defineConfig({
 - The config is validated: unknown keys and invalid values exit with code 2 and say what is wrong.
 - `.ts`/`.js` configs are executed. Use JSON when scanning untrusted code.
 
+## Per-path exceptions
+
+`overrides` changes severities for some files, for example to accept a finding you decided on without a suppression comment:
+
+```json
+{
+  "overrides": [
+    {
+      "files": ["server/api/public/**", "server/api/health.get.ts"],
+      "rules": { "vue-doctor/server/auth-missing": "off" },
+      "reason": "Public endpoints"
+    }
+  ]
+}
+```
+
+- `files` takes the globs of `ignore.files`, relative to the project. `rules` takes severities with the same keys as the top-level `rules`; rule options cannot be set per path.
+- Entries apply after `extends` and `rules`, in order; the last one that matches a finding's file and rule wins. `ignore` still wins over everything.
+- An override changes findings after the analyzers ran: `off` does not save running time, and it cannot turn on an [off-by-default rule](#preview-rules) (that is a config error; enable the rule in `rules` first).
+- A scan of the whole project warns about an entry whose `files` match nothing, so stale exceptions surface.
+
 ## Test files
 
 Rules about shipped code do not run on test files: Nuxt rendering rules (`nuxt-no-window-in-ssr` and the other `vue-doctor/nuxt/*` rules except `security-headers` and `no-secret-in-public-runtime-config`), every `performance` and `bundle-size` rule, `no-direct-dom-manipulation`, `no-prevent-default`, the component-structure rules (`no-async-setup-without-suspense`, `prefer-defineProps-destructure`, `require-defineprops-types`, `require-emits-declaration`, `no-giant-component`, `no-nested-component-definition`), `router-no-string-push`, `server-no-console-in-handler` and the Composition API [preview rules](#preview-rules) (`no-instance-api-after-await`, `no-instance-api-in-async-callback`, `no-unowned-watcher`, `no-reactive-spread-return`, `no-setup-props-destructure`, `no-primitive-watch-source`) and the opt-in `accessibility` rules. Each rule's page says whether it checks test files. Security rules always run on them.
