@@ -288,6 +288,11 @@ describe("-- reason suffix", () => {
     ).toEqual([]);
   });
 
+  it("accepts --!> as the end of an HTML comment", () => {
+    const source = "<!-- vue-doctor-disable-next-line --!>\n<div/>\n";
+    expect(survivors(source, [["vue/no-template-target-blank", 2]], "vue")).toEqual([]);
+  });
+
   it("means all rules when only a reason is given", () => {
     expect(survivors("// vue-doctor-disable-next-line -- because\nbad();\n", [["no-eval", 2]])).toEqual([]);
   });

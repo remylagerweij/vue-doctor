@@ -63,7 +63,8 @@ const SUPPRESSION_DIRECTIVE_PATTERN =
 /** Matches the start of a foreign (ESLint/oxlint) disable or enable comment. */
 const FOREIGN_DIRECTIVE_PATTERN = /(\/\/+[^\S\n]*|\/\*+\s*|<!--\s*)(eslint|oxlint)-(disable|enable)/g;
 
-const COMMENT_TERMINATOR_PATTERN = /\*\/|-->/;
+/** HTML parsers also end a comment at `--!>`. */
+const COMMENT_TERMINATOR_PATTERN = /\*\/|--!?>/;
 const REASON_PATTERN = /(^|\s)--(\s.*|$)/;
 const RULE_SEPARATOR_PATTERN = /[\s,]+/;
 

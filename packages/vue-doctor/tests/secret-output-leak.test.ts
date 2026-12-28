@@ -30,7 +30,7 @@ const SOURCES: Record<string, string> = {
     "",
   ].join("\n"),
   "src/App.vue": `<script setup lang="ts">\nconst slack = "${FAKE_PROVIDER_SECRETS[6][1]}";\nconst stripe = \`${FAKE_PROVIDER_SECRETS[7][1]}\`;\n</script>\n<template><div>{{ slack }}{{ stripe }}</div></template>\n`,
-  "server/api/charge.post.ts": `export default defineEventHandler(() => ({ key: "${FAKE_PROVIDER_SECRETS[8][1]}" }));\n`,
+  "server/api/charge.post.ts": 'export default defineEventHandler(() => ({ key: "SERVICE_KEY" }));\n'.replace("SERVICE_KEY", FAKE_PROVIDER_SECRETS[8][1]),
   "src/aws.ts": `export const aws = { accessKeyId: "${FAKE_PROVIDER_SECRETS[9][1]}" };\n`,
 };
 

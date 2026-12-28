@@ -65,6 +65,10 @@
   - `no-async-setup-without-suspense`: not reported in Nuxt projects, where the root component wraps the whole app in `<Suspense>`.
   - Clearer messages for `no-giant-component`, `no-dependency-install-scripts`, `js-set-map-lookups` and `prefer-defineProps-destructure`.
 
+### Patch Changes
+
+- `<!-- vue-doctor-disable-next-line --!>` (an ending HTML parsers accept) hides all findings, like the `-->` form; `--!>` was read as a rule name. The analysis cache hashes with SHA-256 instead of SHA-1, so the first scan after upgrading starts with a cold cache.
+
 ## 2.4.0
 
 ### Minor Changes

@@ -111,7 +111,7 @@ describe("injection safety", () => {
     expect(prose).not.toMatch(/<(img|b|i|script)\b/i);
     expect(markdown).toContain("&lt;img src=x onerror=alert\\(1\\)&gt;");
     // Only the formatter's own marker comment and tags remain.
-    expect([...prose.matchAll(/<!--(.*?)-->/g)].map((match) => match[1].trim())).toEqual(["vue-doctor:summary"]);
+    expect([...prose.matchAll(/<!--([\s\S]*?)--!?>/g)].map((match) => match[1].trim())).toEqual(["vue-doctor:summary"]);
     expect(prose).not.toContain("<!-- hidden -->");
   });
 
