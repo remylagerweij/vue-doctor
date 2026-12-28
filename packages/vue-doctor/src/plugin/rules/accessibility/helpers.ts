@@ -1,4 +1,5 @@
 import { defineRule, type DefinedRule, type RuleMeta } from "../../define-rule.js";
+import { isFunctionNode } from "../../helpers.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
 
 /**
@@ -52,6 +53,8 @@ export interface A11yElement {
   children: () => readonly A11yChild[];
   /** The nearest enclosing element, skipping transparent `<template>` wrappers; `null` at the root. */
   parent: () => A11yElement | null;
+  /** The only root of what its component renders at a time (`v-if` / `v-else` branches count as one). */
+  soleRoot: () => boolean;
 }
 
 export type ElementCheck = (element: A11yElement, report: (message: string) => void) => void;
@@ -146,11 +149,6 @@ export const isInteractive = (element: A11yElement): boolean => {
   }
 };
 
-/**
- * A root element of its component (or of a render function's JSX tree). The parent's attributes
- * and listeners fall through to it (`<IconButton aria-label="Close" @keydown.enter="…">`), so a
- * missing `aria-label`, `alt`, `aria-checked` or key handler may be supplied by every caller.
- */
 /** Whether the element carries `inert`, or sits inside an inert subtree: it cannot be focused. */
 export const isInert = (element: A11yElement): boolean => {
   for (let current: A11yElement | null = element; current; current = current.parent()) {
@@ -161,9 +159,14 @@ export const isInert = (element: A11yElement): boolean => {
 
 /** Appended to the agent guidance of the rules that skip component roots. */
 export const ROOT_ELEMENT_NOTE =
-  "The root element of a component is not reported: attributes and listeners the parent passes fall through to it.";
+  "The single root element of a component is not reported: attributes and listeners the parent passes fall through to it. With several root elements Vue passes them to none, so those are checked.";
 
-export const isComponentRoot = (element: A11yElement): boolean => element.parent() === null;
+/**
+ * The single root element of its component (or of a render function's JSX tree). The parent's
+ * attributes and listeners fall through to it (`<IconButton aria-label="Close" @keydown.enter="…">`),
+ * so a missing `aria-label`, `alt`, `aria-checked` or key handler may be supplied by every caller.
+ */
+export const isComponentRoot = (element: A11yElement): boolean => element.parent() === null && element.soleRoot();
 
 export function* descendants(element: A11yElement): Generator<A11yElement> {
   for (const child of element.children()) {
@@ -267,6 +270,15 @@ const CONTENT_PROPERTIES: ReadonlySet<string> = new Set(["innerhtml", "textconte
 
 const TRANSPARENT_WRAPPERS: ReadonlySet<string> = new Set(["template", "transition", "keepalive", "keep-alive"]);
 
+const hasDirective = (node: EsTreeNode, names: readonly string[]): boolean =>
+  (node.startTag?.attributes ?? []).some((attribute: EsTreeNode) => attribute.directive && names.includes(attribute.key.name?.name));
+
+/** Whether `container` renders one node at a time: a single child, or one `v-if` / `v-else` chain. */
+const rendersOneChild = (container: EsTreeNode): boolean => {
+  const rendered = (container.children as EsTreeNode[]).filter((child) => child.type !== "VText" || child.value.trim() !== "");
+  return rendered.filter((child) => child.type !== "VElement" || !hasDirective(child, ["else", "else-if"])).length <= 1;
+};
+
 const templateCache = new WeakMap<EsTreeNode, A11yElement>();
 
 /** Adapts a vue-eslint-parser `VElement`. */
@@ -367,6 +379,13 @@ export const fromTemplateElement = (node: EsTreeNode): A11yElement => {
       }
       return null;
     },
+    soleRoot: () => {
+      for (let current = node; current?.type === "VElement"; current = current.parent) {
+        if (hasDirective(current, ["for"])) return false;
+        if (current.parent?.type === "VElement" && !rendersOneChild(current.parent)) return false;
+      }
+      return true;
+    },
   };
   templateCache.set(node, element);
   return element;
@@ -454,6 +473,12 @@ export const fromJsxElement = (node: EsTreeNode): A11yElement => {
     parent: () => {
       const parent = jsxParent();
       return parent ? fromJsxElement(parent) : null;
+    },
+    soleRoot: () => {
+      for (let current = node.parent; current && current.type !== "JSXElement" && !isFunctionNode(current); current = current.parent) {
+        if (current.type === "JSXFragment" && jsxChildren(current.children).filter((child) => child.type !== "text" || child.text.trim() !== "").length > 1) return false;
+      }
+      return true;
     },
   };
   jsxCache.set(node, element);

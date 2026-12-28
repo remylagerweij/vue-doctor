@@ -51,12 +51,20 @@ const cases: RuleCases = {
       filename: "nuxt.config.ts",
       code: `export default defineNuxtConfig({ runtimeConfig: { stripeKey: "${stripeLive}" } });\n`,
     },
+    {
+      name: "Google Maps key is a browser key (reported by no-secret-named-literal)",
+      code: `export const mapsKey = "${secretFor("Google API key")}";\n`,
+    },
+    {
+      name: "Firebase web config is public by design",
+      code: `export const app = initializeApp({ apiKey: "${secretFor("Google API key")}", authDomain: "demo.firebaseapp.com", projectId: "demo" });\n`,
+    },
   ],
   invalid: [
     { name: "OpenAI project key", code: `export const key = "${secretFor("OpenAI project key")}";\n` },
     { name: "OpenAI legacy key", code: `export const key = "${secretFor("OpenAI legacy key")}";\n` },
     { name: "Anthropic key as an object property", code: `export const config = { apiKey: "${secretFor("Anthropic key")}" };\n` },
-    { name: "Google API key", code: `export const mapsKey = "${secretFor("Google API key")}";\n` },
+    { name: "Google API key used for Gemini", code: `export const geminiKey = "${secretFor("Google API key")}";\n` },
     { name: "GitHub personal access token", code: `export const token = "${secretFor("GitHub token")}";\n` },
     { name: "GitHub fine-grained token", code: `export const token = "${secretFor("GitHub fine-grained token")}";\n` },
     { name: "Slack token", code: `export const slack = "${secretFor("Slack token")}";\n` },
@@ -85,7 +93,7 @@ const cases: RuleCases = {
     },
     {
       name: "key passed as a call argument",
-      code: `initSdk("${secretFor("Google API key")}");\n`,
+      code: `initSdk("${secretFor("GitHub token")}");\n`,
     },
     {
       name: "key in a Vue SFC script",
@@ -95,7 +103,7 @@ const cases: RuleCases = {
     {
       name: "two keys in one file",
       count: 2,
-      code: `export const a = "${secretFor("Anthropic key")}";\nexport const b = "${secretFor("Google API key")}";\n`,
+      code: `export const a = "${secretFor("Anthropic key")}";\nexport const b = "${secretFor("GitHub token")}";\n`,
     },
   ],
 };

@@ -10,10 +10,9 @@
 | **Fixable** | No |
 | **Engine** | `oxlint` |
 | **Since** | v2.1.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **CWE** | CWE-209 |
 | **OWASP** | A04:2021 |
-
 ## Why it matters
 
 Do not send a caught error's message to the client, and let HTTP errors through a catch block instead of turning them into a 500

@@ -76,6 +76,11 @@ const cases: RuleCases = {
   ],
   invalid: [
     {
+      name: "every instance API after the await, not only the first",
+      count: 4,
+      code: `import { onMounted, onUnmounted, inject } from "vue";\nimport { useRoute } from "vue-router";\nexport async function useA() {\n  await ready();\n  onMounted(start);\n  const route = useRoute();\n  onUnmounted(stop);\n  return inject("x") ?? route;\n}\n`,
+    },
+    {
       name: "async composable registers a hook after await",
       code: `import { onUnmounted } from "vue";\nexport async function useData() {\n  const data = await fetchData();\n  onUnmounted(() => cleanup(data));\n  return data;\n}\n`,
     },

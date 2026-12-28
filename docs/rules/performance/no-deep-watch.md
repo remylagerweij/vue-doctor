@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Watch the specific properties you need (`() => state.user.name`), limit the traversal with `deep: 1` (Vue 3.5+), or drop `deep` when the source is replaced rather than mutated

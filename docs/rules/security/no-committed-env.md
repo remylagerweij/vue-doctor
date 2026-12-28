@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-538 |
 | **OWASP** | A05:2021 |
-
 ## Why it matters
 
 Do not commit `.env` files with secrets: untrack the file, add it to .gitignore, rotate the secrets and commit a `.env.example` without values

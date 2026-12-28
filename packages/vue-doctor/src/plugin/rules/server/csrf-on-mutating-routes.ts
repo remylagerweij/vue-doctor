@@ -1,5 +1,6 @@
+import { getServerFilename } from "../../server-files.js";
 import { defineRule } from "../../define-rule.js";
-import { getFilename, getRuleOptions, getStringListOption, walkAst, WALK_SKIP } from "../../helpers.js";
+import { getRuleOptions, getStringListOption, walkAst, WALK_SKIP } from "../../helpers.js";
 import { COOKIE_SESSION_FUNCTIONS } from "../../server-auth.js";
 import { memberPath, peel } from "../../url-sinks.js";
 import type { EsTreeNode, RuleContext, RuleVisitors } from "../../types.js";
@@ -40,7 +41,7 @@ export default defineRule({
     category: "Server",
     defaultSeverity: "warning",
     confidence: "low",
-    frameworks: ["nuxt"],
+    frameworks: ["nuxt", "nitro"],
     cwe: ["CWE-352"],
     owasp: "A01:2021",
     fixable: false,
@@ -82,7 +83,7 @@ export default defineRule({
     },
   },
   create: (context: RuleContext): RuleVisitors => {
-    const filename = getFilename(context);
+    const filename = getServerFilename(context);
     if (!MUTATING_HANDLER_PATTERN.test(filename)) return {};
     // Webhooks and public callbacks are not called with a browser's cookies.
     if (/webhook|callback|public/i.test(filename)) return {};

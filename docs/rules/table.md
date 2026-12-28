@@ -50,12 +50,12 @@
 | `vue-doctor/security/no-injection` | Security | warning | medium | vue, nuxt | oxlint |
 | `vue-doctor/security/no-javascript-url` | Security | warning | high | vue, nuxt | oxlint |
 | `vue-doctor/security/no-llm-sdk-in-client` | Security | warning | high | vue, nuxt | oxlint |
-| `vue-doctor/security/no-open-redirect` | Security | warning | medium | nuxt | oxlint |
+| `vue-doctor/security/no-open-redirect` | Security | warning | medium | nuxt, nitro | oxlint |
 | `vue-doctor/security/no-prototype-pollution` | Security | warning | medium | vue, nuxt | oxlint |
 | `vue-doctor/security/no-secret-in-public-env` | Security | warning | medium | vue, nuxt | oxlint |
 | `vue-doctor/security/no-secret-in-public-env-file` | Security | warning | medium | vue, nuxt | fs |
 | `vue-doctor/security/no-secret-named-literal` | Security | warning | medium | vue, nuxt | oxlint |
-| `vue-doctor/security/no-ssrf` | Security | warning | medium | nuxt | oxlint |
+| `vue-doctor/security/no-ssrf` | Security | warning | medium | nuxt, nitro | oxlint |
 | `vue-doctor/security/no-token-in-web-storage` | Security | warning | medium | vue, nuxt | oxlint |
 | `vue-doctor/security/no-unsafe-html-sink` | Security | warning | medium | vue, nuxt | oxlint |
 | `vue-doctor/security/no-user-controlled-url` | Security | warning | medium | vue, nuxt | oxlint |
@@ -116,10 +116,10 @@
 | `vue-doctor/nuxt/nuxt-no-window-in-ssr` | Nuxt | warning | medium | nuxt | oxlint |
 | `vue-doctor/nuxt/nuxt-require-seo-meta` | Nuxt | warning | medium | nuxt | oxlint |
 | `vue-doctor/nuxt/security-headers` | Nuxt | warning | low | nuxt | oxlint |
-| `vue-doctor/server/auth-missing` | Server | warning | low | nuxt | oxlint |
-| `vue-doctor/server/csrf-on-mutating-routes` | Server | warning | low | nuxt | oxlint |
-| `vue-doctor/server/no-leaky-error-rethrow` | Server | warning | medium | nuxt | oxlint |
-| `vue-doctor/server/require-input-validation` | Server | warning | medium | nuxt | oxlint |
-| `vue-doctor/server/secure-cookie-flags` | Server | warning | medium | nuxt | oxlint |
-| `vue-doctor/server/server-no-console-in-handler` | Server | warning | medium | nuxt | oxlint |
+| `vue-doctor/server/auth-missing` | Server | warning | low | nuxt, nitro | oxlint |
+| `vue-doctor/server/csrf-on-mutating-routes` | Server | warning | low | nuxt, nitro | oxlint |
+| `vue-doctor/server/no-leaky-error-rethrow` | Server | warning | medium | nuxt, nitro | oxlint |
+| `vue-doctor/server/require-input-validation` | Server | warning | medium | nuxt, nitro | oxlint |
+| `vue-doctor/server/secure-cookie-flags` | Server | warning | medium | nuxt, nitro | oxlint |
+| `vue-doctor/server/server-no-console-in-handler` | Server | warning | medium | nuxt, nitro | oxlint |
 | `vue/no-unused-vars` | Dead Code | warning | high | vue, nuxt | eslint-template |

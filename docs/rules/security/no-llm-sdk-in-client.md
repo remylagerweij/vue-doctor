@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-522, CWE-200 |
 | **OWASP** | A05:2021 |
-
 ## Why it matters
 
 Call the LLM provider from a server route (Nuxt `server/api/*` or your backend) and keep its API key in a non-public environment variable or `runtimeConfig`

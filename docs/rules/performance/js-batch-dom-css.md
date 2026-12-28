@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Read layout (`offsetHeight`, `getBoundingClientRect()`) before writing styles, not between style writes

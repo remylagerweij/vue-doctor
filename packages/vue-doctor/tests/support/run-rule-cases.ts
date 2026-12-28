@@ -72,7 +72,7 @@ const spawnOxlint = (args: string[], cwd: string): Promise<string> =>
  *
  * Requires `npm run build` (the plugin is loaded from dist/, exactly as `vue-doctor` does).
  */
-export const runOxlintOnFiles = async (files: SourceFile[], ruleOptions?: RuleOptionsById): Promise<FileResult[]> => {
+export const runOxlintOnFiles = async (files: SourceFile[], ruleOptions?: RuleOptionsById, framework: "nuxt" | "vite" = "nuxt"): Promise<FileResult[]> => {
   const pluginPath = resolvePluginPath();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-cases-"));
   try {
@@ -88,7 +88,7 @@ export const runOxlintOnFiles = async (files: SourceFile[], ruleOptions?: RuleOp
     );
     fs.writeFileSync(
       configPath,
-      JSON.stringify(createOxlintConfig({ pluginPath, framework: "nuxt", ruleOptions, optedInRules })),
+      JSON.stringify(createOxlintConfig({ pluginPath, framework, ruleOptions, optedInRules })),
     );
 
     const stdout = await spawnOxlint(

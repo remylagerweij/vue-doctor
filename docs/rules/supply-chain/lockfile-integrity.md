@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-494, CWE-829 |
 | **OWASP** | A08:2021 |
-
 ## Why it matters
 
 Commit exactly one lockfile that belongs to your package manager and make sure every package in it is resolved from your registry

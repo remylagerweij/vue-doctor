@@ -193,7 +193,6 @@ export const readNuxtRenderSettings = (directory: string): NonNullable<VueDoctor
   const dir = config.dir;
   if (dir && typeof dir === "object") {
     if (typeof dir.pages === "string") settings.pagesDir = dir.pages;
-    if (typeof dir.layouts === "string") settings.layoutsDir = dir.layouts;
   }
   const routeRules = config.routeRules;
   if (routeRules && typeof routeRules === "object") {

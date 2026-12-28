@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-79, CWE-601 |
 | **OWASP** | A03:2021 |
-
 ## Why it matters
 
 Validate the URL before navigating: parse it with `new URL(value, location.origin)` and allow only `http:`/`https:` on your own origin

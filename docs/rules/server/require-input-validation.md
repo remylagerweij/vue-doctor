@@ -10,10 +10,9 @@
 | **Fixable** | No |
 | **Engine** | `oxlint` |
 | **Since** | v2.0.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **CWE** | CWE-20 |
 | **OWASP** | A03:2021 |
-
 ## Why it matters
 
 Validate request input with `getValidatedQuery`/`readValidatedBody`/`getValidatedRouterParams` and a schema (zod, valibot), or run `schema.parse()` on it before use

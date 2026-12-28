@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Remove the ref and derive inline: `const value = computed(() => transform(props.propName))`

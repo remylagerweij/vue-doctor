@@ -2,8 +2,8 @@
 
 > Give the button text, or an `aria-label` when it only shows an icon
 
-::: tip Opt-in rule
-This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/accessibility/require-button-name": "warn" }`, or the whole category with `"vue-doctor/accessibility/*": "warn"` ([opt-in rules](/guide/configuration#preview-rules)).
+::: tip Opt-in preview rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `rules: { "vue-doctor/accessibility/require-button-name": "warn" }`, or the whole category with `"vue-doctor/accessibility/*": "warn"`. See [Preview rules](/guide/configuration#preview-rules).
 :::
 
 | Property | Value |
@@ -17,11 +17,6 @@ This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": 
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
-::: tip Opt-in preview rule
-This rule is off by default. Enable it by naming it in your config: `rules: { "vue-doctor/accessibility/require-button-name": "warn" }` (a `/*` group key does not enable it). See [Preview rules](/guide/configuration#preview-rules).
-:::
-
 ## Why it matters
 
 Give the button text, or an `aria-label` when it only shows an icon
@@ -32,7 +27,7 @@ Review the finding and update the code according to best practices below.
 
 ## Agent Guidance
 
-Screen readers announce a button by its text. For an icon-only button add an `aria-label` that says what it does (`aria-label="Close dialog"`, `:aria-label="t('menu.open')"`) or visually hidden text (`<span class="sr-only">Close</span>`), and mark the icon `aria-hidden="true"`. A `title` alone also gives a name. Reported only for native `<button>` elements whose content has no text: text, `&#123;&#123; &#125;&#125;`, components, slots, `v-html`/`v-text`, an `<img>` with `alt` and an `<svg>` with a `<title>` all count as a name. The root element of a component is not reported: attributes and listeners the parent passes fall through to it.
+Screen readers announce a button by its text. For an icon-only button add an `aria-label` that says what it does (`aria-label="Close dialog"`, `:aria-label="t('menu.open')"`) or visually hidden text (`<span class="sr-only">Close</span>`), and mark the icon `aria-hidden="true"`. A `title` alone also gives a name. Reported only for native `<button>` elements whose content has no text: text, `&#123;&#123; &#125;&#125;`, components, slots, `v-html`/`v-text`, an `<img>` with `alt` and an `<svg>` with a `<title>` all count as a name. The single root element of a component is not reported: attributes and listeners the parent passes fall through to it. With several root elements Vue passes them to none, so those are checked.
 
 ---
 

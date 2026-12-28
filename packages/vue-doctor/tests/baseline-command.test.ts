@@ -61,6 +61,16 @@ describe("vue-doctor baseline (diagnose mocked)", () => {
     expect(diagnoseMock.diagnose.mock.calls[0][1]).toMatchObject({ baseline: null });
   });
 
+  it("accepts --offline like the scan command", async () => {
+    const directory = makeProject();
+    diagnoseMock.diagnose.mockResolvedValue(resultWith({}));
+
+    const run = await runCliInProcess(["baseline", directory, "-y", "--offline"]);
+
+    expect(run.exitCode, run.stderr).toBe(0);
+    expect(diagnoseMock.diagnose.mock.calls[0][1]).toMatchObject({ offline: true });
+  });
+
   it("exits 2 with the error message when diagnose throws", async () => {
     const directory = makeProject();
     diagnoseMock.diagnose.mockRejectedValue(new Error("boom"));

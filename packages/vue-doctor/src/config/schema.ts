@@ -35,6 +35,14 @@ const ignoreSchema = z
   })
   .describe("Findings to drop entirely. Prefer `rules` for severity changes.");
 
+const overrideSchema = z.strictObject({
+  files: z.array(z.string()).min(1).describe("Glob patterns relative to the project root, as in `ignore.files`."),
+  rules: z
+    .record(z.string(), severitySchema)
+    .describe("Severity per rule ID or group for those files. Rule options cannot be set per path."),
+  reason: z.string().optional().describe("Why these files are an exception."),
+});
+
 const gateSchema = z
   .strictObject({
     failOn: z.enum(["none", "error", "warning"]).optional(),
@@ -73,6 +81,12 @@ export const configSchema = z
         'Per-rule severity, e.g. { "vue-doctor/performance/no-deep-watch": "off" }. Keys are rule IDs (`vue-doctor/<category>/<rule>`, `vue/<rule>`, `knip/<type>`) or groups (`vue-doctor/security/*`). The 1.x forms `no-deep-watch` and `vue-doctor/no-deep-watch` still work but are deprecated.',
       ),
     ignore: ignoreSchema.optional(),
+    overrides: z
+      .array(overrideSchema)
+      .optional()
+      .describe(
+        "Severity changes for some files. Entries apply in order, after `rules`; the last match wins. `ignore` still applies.",
+      ),
     gate: gateSchema.optional(),
     audit: auditSchema.optional(),
     baseline: z.string().nullable().optional().describe("Path to a baseline file, relative to the project root."),

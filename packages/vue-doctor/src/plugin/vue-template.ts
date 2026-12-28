@@ -13,8 +13,13 @@ const EMPTY_INDEX: TemplateIndex = { usage: () => "none" };
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const STRING_LITERAL_PATTERN = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g;
+
+/** Whether an expression reads `name`; the word in a string (`'copy'`) or as an object key (`{ copy: x }`) does not count. */
 const usesIdentifier = (code: string, name: string): boolean =>
-  new RegExp(`(?<![\\w$.])${escapeRegExp(name)}(?![\\w$])`).test(code);
+  new RegExp(`(?<![\\w$]|(?<!\\.\\.)\\.)${escapeRegExp(name)}(?![\\w$])(?!(?<=[{,]\\s*${escapeRegExp(name)})\\s*:)`).test(
+    code.replace(STRING_LITERAL_PATTERN, "''"),
+  );
 
 // The script AST of a .vue file does not include the template, so it is read from disk.
 export const indexTemplate = (filename: string): TemplateIndex => {

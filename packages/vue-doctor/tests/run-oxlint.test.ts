@@ -132,10 +132,16 @@ describe("runOxlint", () => {
     () => basicVueDiagnostics,
   );
 
+  it("no-async-setup-without-suspense (vue-specific-issues.vue) reports in a Vite project, not in Nuxt", async () => {
+    const viteDiagnostics = await runOxlint(BASIC_VUE_DIRECTORY, true, "vite");
+    const issues = findDiagnosticsByRule(viteDiagnostics, "no-async-setup-without-suspense");
+    expect(issues.map((issue) => issue.filePath)).toEqual([expect.stringContaining("vue-specific-issues.vue")]);
+    expect(findDiagnosticsByRule(basicVueDiagnostics, "no-async-setup-without-suspense")).toEqual([]);
+  }, 20000);
+
   describeRules(
     "Vue Specific Rules",
     {
-      "no-async-setup-without-suspense": { fixture: "vue-specific-issues.vue" },
       "require-emits-declaration": { fixture: "vue-specific-issues.vue" },
     },
     () => basicVueDiagnostics,

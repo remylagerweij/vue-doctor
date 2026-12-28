@@ -3,6 +3,21 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "toRefs(props) in <script setup>",
+      filename: "src/components/Card.vue",
+      code: `<script setup lang="ts">\nconst props = defineProps<{ title: string }>();\nconst { title } = toRefs(props);\n</script>\n`,
+    },
+    {
+      name: "destructuring in a function of <script setup> re-reads props",
+      filename: "src/components/Card.vue",
+      code: `<script setup lang="ts">\nconst props = defineProps<{ title: string }>();\nconst label = computed(() => { const { title } = props; return title; });\n</script>\n`,
+    },
+    {
+      name: "another object destructured in <script setup>",
+      filename: "src/components/Card.vue",
+      code: `<script setup>\nconst props = defineProps(["a"]);\nconst { route } = page;\n</script>\n`,
+    },
+    {
       name: "props read where they are used",
       code: `import { computed, defineComponent } from "vue";\nexport default defineComponent({\n  props: { title: String },\n  setup(props) {\n    const heading = computed(() => props.title?.toUpperCase());\n    return { heading };\n  },\n});\n`,
     },
@@ -37,6 +52,16 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "props object destructured in <script setup>",
+      filename: "src/components/Card.vue",
+      code: `<script setup lang="ts">\nconst props = defineProps<{ title: string }>();\nconst { title } = props;\n</script>\n`,
+    },
+    {
+      name: "withDefaults props destructured in <script setup>",
+      filename: "src/components/Card.vue",
+      code: `<script setup lang="ts">\nconst props = withDefaults(defineProps<{ size?: string }>(), { size: "md" });\nconst { size } = props;\n</script>\n`,
+    },
     {
       name: "props destructured in the setup() parameter",
       code: `import { defineComponent } from "vue";\nexport default defineComponent({\n  props: { title: String },\n  setup({ title }) {\n    return () => title;\n  },\n});\n`,

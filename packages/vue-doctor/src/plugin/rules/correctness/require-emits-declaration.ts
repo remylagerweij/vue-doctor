@@ -33,6 +33,7 @@ export default defineRule({
     defaultSeverity: "warning",
     confidence: "high",
     frameworks: ["vue", "nuxt"],
+    requires: ["vue3"],
     fixable: false,
     skipTestFiles: true,
     since: "1.0.0",

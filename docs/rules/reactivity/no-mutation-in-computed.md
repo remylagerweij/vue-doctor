@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Keep computed getters pure — move mutations into a method, a `watch` callback or an event handler

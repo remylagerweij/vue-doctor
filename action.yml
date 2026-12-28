@@ -20,7 +20,7 @@ inputs:
     required: false
     default: "."
   project:
-    description: "Workspace project(s) to scan (comma-separated)"
+    description: "Workspace project(s) to scan (comma-separated; default: every Vue, Nuxt or Nitro workspace)"
     required: false
   scope:
     description: "Scan scope: changed, lines, or full (defaults to changed on PRs, full on push)"
@@ -86,7 +86,7 @@ inputs:
 
 outputs:
   score:
-    description: "Health score (0-100)"
+    description: "Health score (0-100); the lowest one when several workspace projects are scanned"
     value: ${{ steps.run.outputs.score }}
   base-score:
     description: "Base branch health score"
@@ -164,17 +164,9 @@ runs:
         elif [ -n "$INPUT_VERSION" ]; then
           CLI="npx --yes @remylagerweij/vue-doctor@$INPUT_VERSION"
         else
-          # Pin to the action's own version if package.json exists in action root
-          if [ -f "$GITHUB_ACTION_PATH/package.json" ]; then
-            PKG_VERSION=$(node -e "try { console.log(require('$GITHUB_ACTION_PATH/package.json').version || ''); } catch { console.log(''); }")
-            if [ -n "$PKG_VERSION" ]; then
-              CLI="npx --yes @remylagerweij/vue-doctor@$PKG_VERSION"
-            else
-              CLI="npx --yes @remylagerweij/vue-doctor@^2.0.0"
-            fi
-          else
-            CLI="npx --yes @remylagerweij/vue-doctor@^2.0.0"
-          fi
+          # The action's checkout holds the CLI's manifest, so pinning the action pins the CLI too.
+          PKG_VERSION=$(node -p 'require(process.env.GITHUB_ACTION_PATH + "/packages/vue-doctor/package.json").version')
+          CLI="npx --yes @remylagerweij/vue-doctor@$PKG_VERSION"
         fi
 
         if [ "$INPUT_FEEDBACK_ONLY" = "true" ]; then
@@ -184,6 +176,7 @@ runs:
           $CLI "${ARGS[@]}"
         else
           ARGS=("ci" "run" "$INPUT_DIRECTORY" "--fail-on" "$INPUT_FAIL_ON" "--gate" "$INPUT_GATE" "--feedback" "$INPUT_FEEDBACK" "--grouping" "$INPUT_GROUPING" "--max-comments" "$INPUT_MAX_COMMENTS")
+          if [ -n "$INPUT_PROJECT" ]; then ARGS+=("--project" "$INPUT_PROJECT"); fi
           if [ -n "$INPUT_SCOPE" ]; then ARGS+=("--scope" "$INPUT_SCOPE"); fi
           if [ -n "$INPUT_MIN_SCORE" ]; then ARGS+=("--min-score" "$INPUT_MIN_SCORE"); fi
           if [ "$INPUT_AGENT_PROMPT" = "false" ]; then ARGS+=("--no-agent-prompt"); fi
@@ -198,7 +191,7 @@ runs:
 
     - name: Upload SARIF report
       if: inputs.sarif == 'true' && steps.run.outputs.sarif-path != '' && always()
-      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       continue-on-error: true
       with:
         sarif_file: ${{ steps.run.outputs.sarif-path }}

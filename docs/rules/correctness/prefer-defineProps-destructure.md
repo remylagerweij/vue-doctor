@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Destructure props with native defaults: `const { title, size = "md" } = defineProps<Props>()` (Vue 3.5+)

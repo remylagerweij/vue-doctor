@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **CWE** | CWE-200 |
 | **OWASP** | A05:2021 |
-
 ## Why it matters
 
 Keep secrets in the top level of `runtimeConfig` (server only); `runtimeConfig.public` and `app.config` are sent to every browser

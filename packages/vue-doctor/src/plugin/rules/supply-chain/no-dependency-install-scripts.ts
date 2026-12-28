@@ -38,11 +38,13 @@ export default defineFsRule({
 
     if (withScripts.size === 0) return;
     const keyLines = buildKeyLineIndex(manifest.content);
+    // Package managers read the allowlist at the workspace root, not in this manifest.
+    const where = location.directory === "" ? "" : ` (record the review at the workspace root, ${location.directory}/)`;
     for (const name of [...withScripts].sort()) {
       context.report({
         file: "package.json",
         line: keyLines.get(name) ?? 1,
-        message: `Direct dependency "${name}" runs an install script (preinstall, install or postinstall) when it is installed — it executes code on every developer machine and CI runner`,
+        message: `Direct dependency "${name}" has an install script (preinstall, install or postinstall), which can run code on developer machines and CI runners${where}`,
       });
     }
   },

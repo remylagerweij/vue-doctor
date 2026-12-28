@@ -21,8 +21,6 @@ export interface VueDoctorSettings {
     serverDir?: string;
     /** Custom `dir.pages` from nuxt.config (when explicitly set). */
     pagesDir?: string;
-    /** Custom `dir.layouts` from nuxt.config (when explicitly set). */
-    layoutsDir?: string;
   };
 }
 
@@ -35,7 +33,6 @@ export const getVueDoctorSettings = (context: RuleContext): VueDoctorSettings =>
 
 export const isNuxtContext = (context: RuleContext): boolean => getVueDoctorSettings(context).framework === "nuxt";
 
-const APP_ENTRY_PATTERN = /(?:^|\/)(?:app|error)\.vue$/;
 const COMPONENTS_SEGMENT_PATTERN = /(?:^|\/)components\//;
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -47,20 +44,6 @@ const matchNuxtDirEntry = (filename: string, dirName: string): RegExpExecArray |
   new RegExp(`(?:^|/)${escapeRegExp(dirName)}/(.+)\\.(?:vue|[jt]sx)$`).exec(filename);
 
 const relativeFilename = (context: RuleContext): string => toProjectRelative(getFilename(context));
-
-/** `app.vue`, `error.vue`, pages and layouts: Nuxt renders them inside `<Suspense>`. */
-export const isNuxtSuspenseEntry = (context: RuleContext): boolean => {
-  const filename = relativeFilename(context);
-  if (COMPONENTS_SEGMENT_PATTERN.test(filename)) return false;
-  const nuxt = getVueDoctorSettings(context).nuxt;
-  const pagesDir = cleanDirSegment(nuxt?.pagesDir, "pages");
-  const layoutsDir = cleanDirSegment(nuxt?.layoutsDir, "layouts");
-  return (
-    matchNuxtDirEntry(filename, pagesDir) !== null ||
-    matchNuxtDirEntry(filename, layoutsDir) !== null ||
-    APP_ENTRY_PATTERN.test(filename)
-  );
-};
 
 type RouteSegment = { kind: "static"; value: string } | { kind: "param" } | { kind: "catchAll" };
 

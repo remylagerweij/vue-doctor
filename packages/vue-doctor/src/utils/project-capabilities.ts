@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import type { ProjectCapability } from "../plugin/define-rule.js";
 import { resolvePnpmCatalogVersion } from "./pnpm-catalog.js";
-import { inferVueVersionFromNuxt, resolveTsconfigPath } from "./discover-project.js";
+import { inferVueVersion, resolveTsconfigPath } from "./discover-project.js";
 import { readNuxtRenderSettings } from "./nuxt-project.js";
 
 const CONFIG_FILENAMES = [
@@ -19,8 +19,8 @@ const CONFIG_FILENAMES = [
 const PROPS_DESTRUCTURE_OPTION = /\bpropsDestructure\s*:\s*(true|false)\b/;
 
 const parseMinorVersion = (version: string | undefined): [number, number] | null => {
-  const match = version ? /(\d+)\.(\d+)/.exec(version) : null;
-  return match ? [Number(match[1]), Number(match[2])] : null;
+  const match = version ? /(\d+)(?:\.(\d+))?/.exec(version) : null;
+  return match ? [Number(match[1]), Number(match[2] ?? 0)] : null;
 };
 
 const readJson = (filePath: string): Record<string, unknown> | null => {
@@ -50,11 +50,9 @@ const resolveVueVersion = (directory: string): [number, number] | null => {
     if (parsed) return parsed;
   }
   for (const section of ["dependencies", "devDependencies"]) {
-    const nuxtRange = (manifest?.[section] as Record<string, string> | undefined)?.nuxt;
-    if (nuxtRange) {
-      const parsed = parseMinorVersion(inferVueVersionFromNuxt(nuxtRange));
-      if (parsed) return parsed;
-    }
+    const inferred = inferVueVersion((manifest?.[section] as Record<string, string> | undefined) ?? {});
+    const parsed = parseMinorVersion(inferred ?? undefined);
+    if (parsed) return parsed;
   }
   return null;
 };
@@ -81,6 +79,8 @@ export const detectProjectCapabilities = (directory: string): ReadonlySet<Projec
   if (cached) return cached;
   const capabilities = new Set<ProjectCapability>();
   const version = resolveVueVersion(directory);
+  // An unknown version is taken for Vue 3, the current major.
+  if (version === null || version[0] >= 3) capabilities.add("vue3");
   const option = readPropsDestructureOption(directory);
   const isVue35 = version !== null && (version[0] > 3 || (version[0] === 3 && version[1] >= 5));
   if (option === true || (isVue35 && option !== false)) capabilities.add("props-destructure");

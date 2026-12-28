@@ -30,6 +30,6 @@ export const templateWritesBinding = (template: string, name: string): boolean =
   return vModel.test(template) || assignment.test(template);
 };
 
-/** Whether the template uses the binding other than through a static member (`name.x`). */
+/** Whether the template uses the binding other than through a static member (`name.x`); a spread (`{ ...name }`) does. */
 export const templateUsesBindingAsValue = (template: string, name: string): boolean =>
-  new RegExp(`(?<![\\w$.-])${escapeRegExp(name)}(?![\\w$-])(?!\\s*\\??\\.\\s*[\\w$])`).test(template);
+  new RegExp(`(?<![\\w$-]|(?<!\\.\\.)\\.)${escapeRegExp(name)}(?![\\w$-])(?!\\s*\\??\\.\\s*[\\w$])`).test(template);

@@ -230,6 +230,12 @@ const middlewareChecksOrigin = (serverDirectory: string): boolean =>
     return (/\bcsrf/i.test(code) || checksOrigin) && REJECTS_REQUEST.test(code);
   });
 
+/** Where a standalone Nitro project keeps `routes/`, `middleware/` and `utils/`: `server/`, `src/` or the project root. */
+export const findNitroServerDirectory = (directory: string): string =>
+  ["server", "src"].find((name) =>
+    ["routes", "api", "middleware", "utils"].some((folder) => fs.existsSync(path.join(directory, name, folder))),
+  ) ?? ".";
+
 export const collectServerProjectFacts = (directory: string, customServerDir?: string): ServerProjectFacts => {
   const serverDirName = customServerDir || readNuxtRenderSettings(directory).serverDir || "server";
   const serverDirectory = path.isAbsolute(serverDirName) ? serverDirName : path.join(directory, serverDirName);

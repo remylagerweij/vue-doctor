@@ -2,8 +2,8 @@
 
 > Do not put `aria-hidden="true"` on an element that can receive keyboard focus
 
-::: tip Opt-in rule
-This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": { "vue-doctor/accessibility/no-aria-hidden-on-focusable": "warn" }`, or the whole category with `"vue-doctor/accessibility/*": "warn"` ([opt-in rules](/guide/configuration#preview-rules)).
+::: tip Opt-in preview rule
+This rule is off by default. Turn it on in `vue-doctor.config.*` with `rules: { "vue-doctor/accessibility/no-aria-hidden-on-focusable": "warn" }`, or the whole category with `"vue-doctor/accessibility/*": "warn"`. See [Preview rules](/guide/configuration#preview-rules).
 :::
 
 | Property | Value |
@@ -16,11 +16,6 @@ This rule is off by default. Turn it on in `vue-doctor.config.*` with `"rules": 
 | **Since** | v2.4.0 |
 | **Frameworks** | vue, nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
-
-
-::: tip Opt-in preview rule
-This rule is off by default. Enable it by naming it in your config: `rules: { "vue-doctor/accessibility/no-aria-hidden-on-focusable": "warn" }` (a `/*` group key does not enable it). See [Preview rules](/guide/configuration#preview-rules).
-:::
 
 ## Why it matters
 

@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Use `useFetch()` (Nuxt) or `useQuery()` from @tanstack/vue-query instead of watch + fetch

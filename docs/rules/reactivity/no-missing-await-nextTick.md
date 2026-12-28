@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 
-
 ## Why it matters
 
 Add `await` before `nextTick()` or use `nextTick().then()` to ensure DOM updates are applied

@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-89, CWE-78 |
 | **OWASP** | A03:2021 |
-
 ## Why it matters
 
 Pass values as query parameters (`?` / `$1`) or a tagged `sql` template, and run commands with `execFile`/`spawn` and an argument array, never through a shell string

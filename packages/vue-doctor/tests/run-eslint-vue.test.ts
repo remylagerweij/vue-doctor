@@ -58,6 +58,32 @@ describe("runEslintVue", () => {
     }
   });
 
+  it("treats a shadowed prop as a warning in <script setup> and as an error in the Options API", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-dupe-keys-"));
+    try {
+      fs.writeFileSync(path.join(dir, "Setup.vue"), "<script setup>\ndefineProps(['open']);\nconst open = () => 1;\n</script>\n<template><p>{{ open }}</p></template>\n");
+      fs.writeFileSync(path.join(dir, "Options.vue"), "<script>\nexport default { props: ['open'], data() { return { open: 1 }; } };\n</script>\n<template><p>{{ open }}</p></template>\n");
+      const found = (await runEslintVue(dir)).filter((d) => d.rule === "vue/no-dupe-keys");
+      expect(Object.fromEntries(found.map((d) => [d.filePath, d.severity]))).toEqual({ "Setup.vue": "warning", "Options.vue": "error" });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reports undeclared emits on Vue 3 only", async () => {
+    const lint = async (vue: string) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vdoc-emits-"));
+      try {
+        fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ dependencies: { vue } }));
+        fs.writeFileSync(path.join(dir, "A.vue"), "<script>\nexport default {};\n</script>\n<template><p @click=\"$emit('go')\" /></template>\n");
+        return (await runEslintVue(dir)).filter((d) => d.rule === "vue/require-explicit-emits").length;
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    expect([await lint("^2.7.0"), await lint("^3.4.0")]).toEqual([0, 1]);
+  });
+
   it("returns project-relative paths with forward slashes", async () => {
     const diagnostics = await runEslintVue(BASIC_VUE_DIRECTORY);
 
@@ -110,7 +136,7 @@ describe("runEslintVue", () => {
       // Template findings must survive a script the default parser cannot read.
       write(
         "src/Typed.vue",
-        `<script setup lang="ts">\nconst html: string = "x";\n</script>\n${BAD_TEMPLATE}`,
+        `<script setup lang="ts">\nconst html: string = location.hash;\n</script>\n${BAD_TEMPLATE}`,
       );
       write("src/Broken.vue", `<script>\nconst = ;\n</script>\n${BAD_TEMPLATE}`);
     });

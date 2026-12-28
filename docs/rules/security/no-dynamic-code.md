@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-95 |
 | **OWASP** | A03:2021 |
-
 ## Why it matters
 
 Do not turn strings into code: pass a function to `setTimeout`, replace `new Function` with a lookup table, and use SFC templates or render functions instead of runtime-compiled templates

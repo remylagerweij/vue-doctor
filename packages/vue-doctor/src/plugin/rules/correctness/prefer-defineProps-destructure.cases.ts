@@ -3,6 +3,11 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "props object spread in the template",
+      filename: "src/Table.vue",
+      code: `<template>\n  <Table v-bind="{ ...$attrs, ...props }" />\n</template>\n<script setup lang="ts">\nconst props = defineProps<{ rows: string[] }>();\nconst count = computed(() => props.rows.length);\n</script>\n`,
+    },
+    {
       name: "destructured props with defaults",
       filename: "src/Comp.vue",
       code: `<script setup lang="ts">\nconst { title, size = "md" } = defineProps<{ title: string; size?: string }>();\n</script>\n`,

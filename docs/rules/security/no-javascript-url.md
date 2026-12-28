@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-79 |
 | **OWASP** | A03:2021 |
-
 ## Why it matters
 
 Replace the `javascript:` URL with a `<button @click>` handler, or a real URL

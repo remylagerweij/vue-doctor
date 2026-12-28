@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-1321 |
 | **OWASP** | A08:2021 |
-
 ## Why it matters
 
 Prevent prototype pollution: do not assign user-controlled keys without checking for `__proto__`/`constructor`, and avoid deep-merging untrusted input into existing objects

@@ -53,6 +53,13 @@ const embeddedData = (html: string) => {
 
 const hash = (content: string): string => `'sha256-${createHash("sha256").update(content, "utf8").digest("base64")}'`;
 
+/** The text between the first `open` and the `close` after it, or "" when either is missing. */
+const textBetween = (text: string, open: string, close: string): string => {
+  const start = text.indexOf(open);
+  const end = text.indexOf(close, start + open.length);
+  return start === -1 || end === -1 ? "" : text.slice(start + open.length, end);
+};
+
 const findingCards = (document: Document): Element[] => [...document.querySelectorAll("#vd-list > li.vd-finding")];
 
 const withFindings = (report: Report, count: number): Report => {
@@ -186,8 +193,10 @@ describe("--format html: security", () => {
     const policy = /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1] ?? "";
     expect(policy).toContain("default-src 'none'");
     expect(policy).not.toMatch(/unsafe-inline|unsafe-eval|https?:|\*/);
-    const style = /<style>(.*?)<\/style>/s.exec(html)?.[1] ?? "";
-    const script = /<script>(.*?)<\/script>/s.exec(html)?.[1] ?? "";
+    const style = textBetween(html, "<style>", "</style>");
+    const script = textBetween(html, "<script>", "</script>");
+    expect(style).not.toBe("");
+    expect(script).not.toBe("");
     expect(policy).toContain(`style-src ${hash(style)}`);
     expect(policy).toContain(`script-src ${hash(script)}`);
     expect(script).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|setAttribute\("style"/);

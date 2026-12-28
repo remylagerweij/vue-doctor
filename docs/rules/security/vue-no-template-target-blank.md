@@ -12,7 +12,6 @@
 | **Since** | v1.0.0 |
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-1022 |
-
 ## Why it matters
 
 Add `rel="noopener noreferrer"` to links that use `target="_blank"`

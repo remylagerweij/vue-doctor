@@ -32,6 +32,7 @@ import { handleError } from "./utils/handle-error.js";
 import { configureLogger, logger, output } from "./utils/logger.js";
 import { createPrivateTempDirectory } from "./utils/private-temp.js";
 import { getToolVersions } from "./utils/tool-versions.js";
+import { shouldSkipPrompts } from "./utils/prompts.js";
 import { selectProjects } from "./utils/select-projects.js";
 
 const VERSION = process.env.VERSION ?? "1.0.0";
@@ -147,13 +148,11 @@ export const createProgram = (): Command => {
         logger.debug("env", `argv ${JSON.stringify(process.argv.slice(2))}`);
         logger.debug("env", `tools ${JSON.stringify(getToolVersions())}`);
         const resolvedDirectory = path.resolve(directoryArg);
-        const isCI = Boolean(process.env.CI);
-        const shouldSkipPrompts = options.yes ?? isCI;
 
         const projectDirectories = await selectProjects(
           resolvedDirectory,
           options.project,
-          shouldSkipPrompts,
+          shouldSkipPrompts(options.yes),
         );
 
         const format = resolveFormat(options);

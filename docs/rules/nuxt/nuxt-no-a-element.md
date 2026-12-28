@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use `<NuxtLink>` — enables client-side navigation and prefetching

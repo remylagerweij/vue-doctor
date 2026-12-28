@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **CWE** | CWE-693 |
 | **OWASP** | A05:2021 |
-
 ## Why it matters
 
 Configure security headers and avoid insecure defaults in `nuxt.config.ts` (e.g. disable devtools in production, protect client sourcemaps)

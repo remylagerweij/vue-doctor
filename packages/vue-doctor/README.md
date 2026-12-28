@@ -121,8 +121,12 @@ Deep `.vue` template structure checks via bundled flat-config ESLint:
 # Scan current directory
 vue-doctor
 
-# Scan a specific directory or workspace project
+# Scan a specific directory
 vue-doctor ./apps/web
+
+# At a monorepo root: scan every Vue, Nuxt and Nitro workspace, or the ones you name
+vue-doctor -y
+vue-doctor --project web,api
 
 # Fix the reported findings of fixable rules, then scan the fixed code
 vue-doctor --fix
@@ -267,7 +271,7 @@ export default defineConfig({
     "vue-doctor/architecture/no-giant-component": "off",
   },
   ignore: {
-    paths: ["legacy/**", "dist/**", "coverage/**"],
+    files: ["legacy/**", "dist/**", "coverage/**"],
     rules: ["vue-doctor/bundle-size/no-full-lodash-import"],
   },
   baseline: ".vue-doctor-baseline.json",

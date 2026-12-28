@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { CODEMODS } from "../src/fix/codemods.js";
 import { RULE_CATEGORIES, type RuleMeta } from "../src/plugin/define-rule.js";
 import {
   RULE_REGISTRY,
@@ -66,14 +67,20 @@ ${Object.entries(meta.options.properties)
 `
     : "";
 
+  const groupKey = `${canonicalId.slice(0, canonicalId.lastIndexOf("/"))}/*`;
+  // Mirrors resolveOptedInRules: a group key opts in a preview only when its whole category is previews.
+  const isPreviewCategory = RULE_REGISTRY.every((other) => other.category !== meta.category || other.defaultSeverity === "off");
   const optInNote =
     meta.defaultSeverity === "off"
       ? `
-::: tip Opt-in rule
-This rule is off by default. Turn it on in \`vue-doctor.config.*\` with \`"rules": { "${canonicalId}": "warn" }\`, or the whole category with \`"${canonicalId.slice(0, canonicalId.lastIndexOf("/"))}/*": "warn"\` ([opt-in rules](/guide/configuration#preview-rules)).
+::: tip Opt-in preview rule
+This rule is off by default. Turn it on in \`vue-doctor.config.*\` with \`rules: { "${canonicalId}": "warn" }\`${
+          isPreviewCategory ? `, or the whole category with \`"${groupKey}": "warn"\`` : ` (the group key \`"${groupKey}"\` does not turn it on)`
+        }. See [Preview rules](/guide/configuration#preview-rules).
 :::
 `
       : "";
+  const fixFlags = CODEMODS.get(canonicalId)?.safety === "unsafe" ? "--fix --unsafe" : "--fix";
 
   const content = `# \`${canonicalId}\`
 
@@ -84,23 +91,18 @@ ${optInNote}
 | **Category** | ${meta.category} |
 | **Default Severity** | \`${meta.defaultSeverity}\` |
 | **Confidence** | ${meta.confidence} |
-| **Fixable** | ${meta.fixable ? "Yes (`--fix`)" : "No"} |
+| **Fixable** | ${meta.fixable ? `Yes (\`${fixFlags}\`)` : "No"} |
 | **Engine** | \`${meta.engine}\` |
 | **Since** | v${meta.since} |
 | **Frameworks** | ${meta.frameworks.join(", ")} |
 ${meta.skipTestFiles ? "| **Test files** | Not checked ([which files](/guide/configuration#test-files)) |\n" : ""}${secRows.join("\n")}
-${meta.defaultSeverity === "off" ? `
-::: tip Opt-in preview rule
-This rule is off by default. Enable it by naming it in your config: \`rules: { "${canonicalId}": "warn" }\` (a \`/*\` group key does not enable it). See [Preview rules](/guide/configuration#preview-rules).
-:::
-` : ""}
 ## Why it matters
 
 ${meta.help}
 
 ## How to fix
 
-${meta.fixable ? "This rule is automatically fixable. Run `npx @remylagerweij/vue-doctor@latest . --fix` to apply the codemod." : "Review the finding and update the code according to best practices below."}
+${meta.fixable ? `This rule is automatically fixable. Run \`npx @remylagerweij/vue-doctor@latest . ${fixFlags}\` to apply the codemod.${fixFlags.includes("unsafe") ? " It may change edge-case behaviour, so plain `--fix` leaves it alone." : ""}` : "Review the finding and update the code according to best practices below."}
 
 ${optionsSection}## Agent Guidance
 
@@ -223,7 +225,7 @@ console.log(`Generated ${path.relative(repoRoot, cliMdPath)}`);
 const configMdPath = path.join(docsDir, "reference", "config.md");
 const configContent = `# Configuration Reference
 
-Vue Doctor is configured using \`vue-doctor.config.ts\` in the root of your project or workspace.
+Vue Doctor reads \`vue-doctor.config.ts\` from the directory of the project it scans. In a monorepo that is each workspace's own directory: a config at the repository root applies to the root project only ([Monorepos](/guide/monorepos)).
 
 ## TypeScript Configuration (\`defineConfig\`)
 
@@ -253,8 +255,8 @@ export default defineConfig({
 
   // Ignore settings
   ignore: {
-    rules: ["vue-doctor/bundle-size/no-lodash"],
-    paths: [
+    rules: ["vue-doctor/bundle-size/no-full-lodash-import"],
+    files: [
       "dist/**",
       "coverage/**",
       "legacy/**",
@@ -265,7 +267,6 @@ export default defineConfig({
   // Dependency audit (OSV.dev)
   audit: {
     enabled: false,
-    severity: "moderate", // "low" | "moderate" | "high" | "critical"
   },
 
   // Baseline file
@@ -326,7 +327,7 @@ ${RULE_REGISTRY.map((meta) => `## ${getCanonicalRuleId(meta)}
 - Category: ${meta.category}
 - Default Severity: ${meta.defaultSeverity}
 - Confidence: ${meta.confidence}
-- Fixable: ${meta.fixable ? "Yes" : "No"}
+- Fixable: ${meta.fixable ? (CODEMODS.get(getCanonicalRuleId(meta))?.safety === "unsafe" ? "Yes (--fix --unsafe)" : "Yes (--fix)") : "No"}
 - Help: ${meta.help}
 - Agent Guidance: ${meta.agentGuidance}
 - Docs: https://remylagerweij.github.io/vue-doctor/rules/${categorySlug(meta.category)}/${meta.id.replaceAll("/", "-")}

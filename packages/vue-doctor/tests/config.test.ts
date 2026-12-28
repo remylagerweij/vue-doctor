@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfigError, loadConfig } from "../src/config/load-config.js";
 import { defineConfig } from "../src/config/define-config.js";
 import { createJsonSchema } from "../src/config/schema.js";
@@ -9,6 +9,7 @@ import { diagnose } from "../src/index.js";
 import type { Diagnostic } from "../src/types.js";
 import { filterDiagnostics, matchesRuleKey } from "../src/utils/filter-diagnostics.js";
 import { resolveRuleKey } from "../src/plugin/rule-ids.js";
+import { logger } from "../src/utils/logger.js";
 
 const PACKAGE_DIRECTORY = path.resolve(import.meta.dirname, "..");
 const BASIC_VUE_DIRECTORY = path.join(PACKAGE_DIRECTORY, "tests", "fixtures", "basic-vue");
@@ -360,5 +361,89 @@ describe("diagnose() with config", () => {
     await expect(
       diagnose(BASIC_VUE_DIRECTORY, { config: { lint: false, deadCode: false, typo: 1 } as never }),
     ).rejects.toBeInstanceOf(ConfigError);
+  });
+});
+
+describe("overrides", () => {
+  const finding = (filePath: string): Diagnostic => ({
+    filePath,
+    plugin: "vue-doctor",
+    rule: "no-moment",
+    severity: "warning",
+    message: "m",
+    help: "h",
+    line: 1,
+    column: 1,
+    category: "Bundle Size",
+  });
+  const files = [finding("src/a.ts"), finding("server/api/public/b.ts")];
+  const summarize = (diagnostics: Diagnostic[]) => diagnostics.map((d) => `${d.severity} ${d.filePath}`);
+
+  it("changes the severity of a rule for matching files only; the last match wins", () => {
+    const filtered = filterDiagnostics(files, {
+      overrides: [
+        { files: ["server/**"], rules: { "vue-doctor/bundle-size/*": "off" } },
+        { files: ["server/api/public/**"], rules: { "vue-doctor/bundle-size/no-moment": "error" } },
+      ],
+    });
+    expect(summarize(filtered)).toEqual(["warning src/a.ts", "error server/api/public/b.ts"]);
+  });
+
+  it("can turn a globally disabled rule on for some files, but `ignore` still wins", () => {
+    const rules = { "vue-doctor/bundle-size/no-moment": "off" as const };
+    const overrides = [{ files: ["server/**"], rules: { "vue-doctor/bundle-size/no-moment": "warn" as const } }];
+    expect(summarize(filterDiagnostics(files, { rules, overrides }))).toEqual(["warning server/api/public/b.ts"]);
+    expect(filterDiagnostics(files, { rules, overrides, ignore: { files: ["server/**"] } })).toEqual([]);
+  });
+
+  it("turns an off-by-default rule on for the matching files only", async () => {
+    const source = 'import { watch } from "vue";\nexport async function useLive(a) {\n  await ready();\n  watch(a, sync);\n}\n';
+    const directory = makeProject({
+      "package.json": JSON.stringify({ name: "o", dependencies: { vue: "^3.5.0" } }),
+      "a.ts": source,
+      "b.ts": source,
+    });
+    const result = await diagnose(directory, {
+      deadCode: false,
+      config: {
+        overrides: [{ files: ["b.ts"], rules: { "vue-doctor/reactivity/no-unowned-watcher": "error" } }],
+      },
+    });
+    const found = result.diagnostics.filter((d) => d.rule.endsWith("no-unowned-watcher"));
+    expect(found.map((d) => `${d.severity} ${d.filePath}`)).toEqual(["error b.ts"]);
+  });
+
+  it("rejects rule options", async () => {
+    const override = (rules: Record<string, unknown>) =>
+      makeProject({ "vue-doctor.config.json": JSON.stringify({ overrides: [{ files: ["src/**"], rules }] }) });
+    await expectConfigError(override({ "vue-doctor/bundle-size/no-moment": ["warn", {}] }), "overrides");
+  });
+
+  it("applies in a real scan and warns about an entry that matches no file", async () => {
+    const directory = makeProject({
+      "package.json": JSON.stringify({ name: "o", dependencies: { vue: "^3.5.0" } }),
+      "a.ts": 'import moment from "moment";\nexport const now = moment;\n',
+      "b.ts": 'import moment from "moment";\nexport const then = moment;\n',
+    });
+    const warnings: string[] = [];
+    const spy = vi.spyOn(logger, "warn").mockImplementation((message) => void warnings.push(String(message)));
+    try {
+      const result = await diagnose(directory, {
+        deadCode: false,
+        config: {
+          rules: { "vue-doctor/bundle-size/no-moment": "off" },
+          overrides: [
+            { files: ["b.ts"], rules: { "vue-doctor/bundle-size/no-moment": "error" } },
+            { files: ["gone/**"], rules: { "vue-doctor/bundle-size/no-moment": "off" } },
+          ],
+        },
+      });
+      const moment = result.diagnostics.filter((d) => d.rule.endsWith("no-moment"));
+      expect(moment.map((d) => `${d.severity} ${d.filePath}`)).toEqual(["error b.ts"]);
+      expect(warnings.join("\n")).toContain('Config "overrides[1]" matches no file');
+      expect(warnings.join("\n")).not.toContain("overrides[0]");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

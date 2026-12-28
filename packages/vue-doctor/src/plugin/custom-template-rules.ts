@@ -1,5 +1,5 @@
 import type { Rule } from "eslint";
-import { getStaticKeyName } from "./helpers.js";
+import { getRuleOptions, getStaticKeyName, getStringListOption } from "./helpers.js";
 import clickEventsHaveKeyEvents from "./rules/accessibility/click-events-have-key-events.js";
 import { fromTemplateElement, type DefinedAccessibilityRule } from "./rules/accessibility/helpers.js";
 import noAriaHiddenOnFocusable from "./rules/accessibility/no-aria-hidden-on-focusable.js";
@@ -13,8 +13,8 @@ import requireImgAlt from "./rules/accessibility/require-img-alt.js";
 import requireLinkName from "./rules/accessibility/require-link-name.js";
 import roleHasRequiredAriaProps from "./rules/accessibility/role-has-required-aria-props.js";
 import { isTestFile } from "./test-files.js";
-import { HTML_INJECTION_PROPERTIES, UNSAFE_HTML_MESSAGE, isKnownSafeHtml } from "./rules/security/helpers.js";
-import type { EsTreeNode } from "./types.js";
+import { HTML_INJECTION_PROPERTIES, UNSAFE_HTML_MESSAGE, collectTrustedNames, isKnownSafeHtml } from "./rules/security/helpers.js";
+import type { EsTreeNode, RuleContext } from "./types.js";
 import {
   JAVASCRIPT_PLACEHOLDER_MESSAGE,
   JAVASCRIPT_URL_MESSAGE,
@@ -68,19 +68,29 @@ const noUnsafeHtmlSink: Rule.RuleModule = {
   meta: {
     type: "problem",
     docs: { description: "Disallow binding unsanitised HTML with v-html / :innerHTML" },
-    schema: [],
+    schema: [{ type: "object" }],
   },
   create(context) {
     const services = context.sourceCode.parserServices as unknown as Partial<TemplateParserServices>;
     // Without vue-eslint-parser (a plain script file) there is no template to visit.
     if (!services.defineTemplateBodyVisitor) return {};
+    const sanitizers = new Set(getStringListOption(getRuleOptions(context as unknown as RuleContext), "sanitizers"));
+    const scriptNames = new Set<string>();
+    for (const statement of (context.sourceCode.ast as unknown as EsTreeNode).body as EsTreeNode[]) {
+      if (statement.type === "VariableDeclaration") collectTrustedNames(statement, scriptNames, sanitizers);
+    }
 
     return services.defineTemplateBodyVisitor({
       "VAttribute[directive=true]"(attribute: EsTreeNode) {
         const directive: string = attribute.key.name.name;
-        // Names are not proof of safety: only literals and direct sanitizer calls pass.
+        // Names are not proof of safety: only literals, sanitizer calls and script constants bound to those
+        // pass. A `v-for` or slot variable of the same name shadows the constant.
+        const names = new Set(scriptNames);
+        for (const reference of (attribute.value?.references ?? []) as EsTreeNode[]) {
+          if (reference.variable) names.delete(reference.id.name);
+        }
         const unsafe = (expressions: EsTreeNode[]): boolean =>
-          expressions.some((expression) => !isKnownSafeHtml(expression));
+          expressions.some((expression) => !isKnownSafeHtml(expression, { names, sanitizers }));
 
         if (directive === "html") {
           const expression = attribute.value?.expression;
@@ -193,10 +203,51 @@ const accessibilityTemplateRule = (rule: DefinedAccessibilityRule): Rule.RuleMod
   },
 });
 
+/** Formats `<NuxtImg>` passes through untouched, so there is nothing to optimise. */
+const UNOPTIMIZED_IMAGE_SOURCE = /^data:|\.svg(?:[?#]|$)/i;
+
+/** Templates that nuxt-og-image renders to a picture (Satori, Takumi): plain elements only. */
+const OG_IMAGE_TEMPLATE = /\/og-?image\/|\.(?:satori|takumi)\.vue$/i;
+
+/** The end of a `src` that is known statically: the attribute, or the tail of a string or template literal. */
+const getImageSourceText = (tag: EsTreeNode): string => {
+  for (const attribute of tag.startTag.attributes as EsTreeNode[]) {
+    if (!attribute.directive) {
+      if (attribute.key.name === "src") return attribute.value?.value ?? "";
+      continue;
+    }
+    if (attribute.key.name?.name !== "bind" || attribute.key.argument?.name !== "src") continue;
+    const source = attribute.value?.expression;
+    if (source?.type === "Literal") return String(source.value);
+    if (source?.type === "TemplateLiteral") return source.quasis.at(-1)?.value.cooked ?? "";
+  }
+  return "";
+};
+
+/** The template half of `nuxt-no-img-element`: `<img>` tags; the oxlint half sees `h("img")`. */
+const nuxtNoImgElement: Rule.RuleModule = {
+  meta: { type: "suggestion", docs: { description: "Prefer <NuxtImg> when @nuxt/image is installed" }, schema: [] },
+  create(context) {
+    const services = context.sourceCode.parserServices as unknown as Partial<TemplateParserServices>;
+    if (!services.defineTemplateBodyVisitor || isTestFile(context.filename, context.cwd)) return {};
+    if (OG_IMAGE_TEMPLATE.test(context.filename.replaceAll("\\", "/"))) return {};
+    return services.defineTemplateBodyVisitor({
+      "VElement[name='img']"(node: EsTreeNode) {
+        if (UNOPTIMIZED_IMAGE_SOURCE.test(getImageSourceText(node))) return;
+        context.report({
+          node: node.startTag as never,
+          message: "Using <img> in Nuxt — use <NuxtImg> from @nuxt/image for automatic optimization",
+        });
+      },
+    }) as Rule.RuleListener;
+  },
+};
+
 /** Custom template rules by flat rule name, which is also the name of the oxlint rule they extend. */
 export const CUSTOM_TEMPLATE_RULES: Readonly<Record<string, Rule.RuleModule>> = {
   "no-unsafe-html-sink": noUnsafeHtmlSink,
   "no-javascript-url": noJavascriptUrl,
   "no-user-controlled-url": noUserControlledUrl,
+  "nuxt-no-img-element": nuxtNoImgElement,
   ...Object.fromEntries(ACCESSIBILITY_RULES.map((rule) => [rule.ruleMeta.id, accessibilityTemplateRule(rule)])),
 };

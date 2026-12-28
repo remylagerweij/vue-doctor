@@ -19,6 +19,7 @@ const cases: RuleCases = {
   ],
   template: {
     valid: [
+      { name: "v-if / v-else roots are one root at a time", code: vue(`  <img v-if="wide" :src="wide">\n  <img v-else :src="narrow">`) },
       { name: "img under Transition at the component root", code: vue(`  <Transition><img v-if="src" :src="src"></Transition>`) },
       { name: "root img receives alt through attribute fallthrough", code: vue(`  <img :src="src" class="avatar">`) },
       { name: "static alt", code: vue(`  <div><img src="/logo.svg" alt="Acme"></div>`) },
@@ -35,6 +36,8 @@ const cases: RuleCases = {
       { name: "component rendered through is", code: vue(`  <div><img is="vue:LazyImage" src="/a.png"></div>`) },
     ],
     invalid: [
+      { name: "root of a component with several roots", code: vue(`  <header>Title</header>\n  <img :src="src">`) },
+      { name: "root rendered by v-for", code: vue(`  <img v-for="src in sources" :key="src" :src="src">`) },
       { name: "img without alt", code: vue(`  <div><img src="/logo.svg"></div>`) },
       { name: "bound src but no alt", code: vue(`  <div><div><img :src="user.avatar" class="avatar"></div></div>`) },
       { name: "input type image without alt", code: vue(`  <div><form><input type="image" src="/go.png"></form></div>`) },

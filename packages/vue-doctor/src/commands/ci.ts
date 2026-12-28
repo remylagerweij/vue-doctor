@@ -7,10 +7,11 @@ import { formatReport } from "../report/format-report.js";
 import { formatHtml } from "../report/format-html.js";
 import { renderMarkdown } from "../report/format-markdown.js";
 import { evaluateGate, EXIT_CODES, FAIL_ON_VALUES, GATE_SCOPE_VALUES, type FailOn, type GateScope } from "../core/gate.js";
-import { scanProjects } from "../scan.js";
+import { scanProjects, type ProjectScan } from "../scan.js";
 import type { ScanOptions } from "../types.js";
 import { getDiffInfo, filterSourceFiles } from "../utils/get-diff-files.js";
 import { logger } from "../utils/logger.js";
+import { selectProjects } from "../utils/select-projects.js";
 import { relativeToSourceRoot } from "../utils/find-source-root.js";
 import { handleError } from "../utils/handle-error.js";
 import { GitHubClient } from "../ci/github-client.js";
@@ -24,6 +25,7 @@ import {
 } from "../ci/feedback.js";
 import {
   calculateScoreDelta,
+  getHeadlineProject,
   loadCachedBaseReport,
   scanBaseBranchWithWorktree,
 } from "../ci/score-cache.js";
@@ -51,6 +53,7 @@ export const registerCiCommand = (program: Command): void => {
   ci.command("run")
     .description("Execute CI scan with gate evaluation, reports and optional PR feedback")
     .argument("[directory]", "Directory to scan", ".")
+    .option("--project <names>", "Workspace project(s) to scan (comma-separated; default: every Vue, Nuxt or Nitro workspace)")
     .option("--scope <scope>", "Scope: changed, lines, or full")
     .addOption(new Option("--fail-on <severity>", "Gate severity").choices(FAIL_ON_VALUES).default("error"))
     .addOption(new Option("--gate <scope>", "Gate scope").choices(GATE_SCOPE_VALUES).default("new"))
@@ -82,25 +85,32 @@ export const registerCiCommand = (program: Command): void => {
         const isPr = Boolean(process.env.GITHUB_BASE_REF || process.env.GITHUB_HEAD_REF);
         const scope = options.scope ?? (isPr ? "changed" : "full");
 
-        let changedFiles: string[] | undefined;
-        if (scope === "changed" || scope === "lines") {
-          const baseRef = process.env.GITHUB_BASE_REF?.trim() || undefined;
-          const diffInfo = getDiffInfo(projectDir, baseRef);
-          if (diffInfo.status === "ok") {
-            changedFiles = filterSourceFiles(diffInfo.changedFiles);
-            logger.log(`Scanning ${changedFiles.length} changed files...`);
+        const projectDirectories = await selectProjects(projectDir, options.project, true);
+        const isMultiProject = projectDirectories.length > 1;
+        const scans: ProjectScan[] = [];
+        for (const directory of projectDirectories) {
+          let changedFiles: string[] | undefined;
+          if (scope === "changed" || scope === "lines") {
+            const baseRef = process.env.GITHUB_BASE_REF?.trim() || undefined;
+            const diffInfo = getDiffInfo(directory, baseRef);
+            const label = isMultiProject ? ` in ${path.relative(projectDir, directory) || "."}` : "";
+            if (diffInfo.status === "ok") changedFiles = filterSourceFiles(diffInfo.changedFiles);
+            // An empty list means "scan everything", so an untouched workspace is left out instead.
+            if (isMultiProject && diffInfo.status !== "unavailable" && !changedFiles?.length) {
+              logger.log(`No changed source files${label}; nothing to scan.`);
+              continue;
+            }
+            if (changedFiles) logger.log(`Scanning ${changedFiles.length} changed files${label}...`);
           }
+          const scanOptions: ScanOptions = {
+            includePaths: changedFiles ?? [],
+            baseline: options.baseline ? path.resolve(options.baseline) : undefined,
+            audit: options.audit,
+          };
+          scans.push({ directory, options: scanOptions });
         }
 
-        const scanOptions: ScanOptions = {
-          includePaths: changedFiles ?? [],
-          baseline: options.baseline ? path.resolve(options.baseline) : undefined,
-          audit: options.audit,
-        };
-
-        const scanResults = await scanProjects([
-          { directory: projectDir, options: scanOptions },
-        ]);
+        const scanResults = await scanProjects(scans);
 
         const projectResults: ProjectResult[] = scanResults.map((outcome) => ({
           directory: outcome.directory,
@@ -116,11 +126,15 @@ export const registerCiCommand = (program: Command): void => {
         // Score Delta against base branch if in PR
         let deltaInfo = { baseScore: null as number | null, scoreDelta: null as number | null, newIssuesCount: 0, fixedIssuesCount: 0 };
         const baseRef = process.env.GITHUB_BASE_REF;
-        if (baseRef) {
+        if (baseRef && scans.length > 0) {
           const cachePath = path.resolve(projectDir, "node_modules/.cache/vue-doctor/vue-doctor-base.json");
           let baseReport = loadCachedBaseReport(cachePath);
           if (!baseReport) {
-            baseReport = await scanBaseBranchWithWorktree(projectDir, baseRef);
+            baseReport = await scanBaseBranchWithWorktree(
+              projectDir,
+              baseRef,
+              scans.map((scan) => path.relative(projectDir, scan.directory) || "."),
+            );
           }
           if (baseReport) {
             deltaInfo = calculateScoreDelta(report, baseReport);
@@ -168,7 +182,7 @@ export const registerCiCommand = (program: Command): void => {
         }
 
         // GITHUB_OUTPUT
-        writeGitHubOutput("score", report.projects[0]?.score.value ?? 100);
+        writeGitHubOutput("score", getHeadlineProject(report)?.score.value ?? 100);
         if (deltaInfo.baseScore !== null) writeGitHubOutput("base-score", deltaInfo.baseScore);
         if (deltaInfo.scoreDelta !== null) writeGitHubOutput("score-delta", deltaInfo.scoreDelta);
         writeGitHubOutput("errors", report.summary.errors);

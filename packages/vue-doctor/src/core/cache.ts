@@ -51,7 +51,7 @@ export interface CacheStats {
   misses: Record<CacheStatsAnalyzer, number>;
 }
 
-export const hashText = (text: string | Buffer): string => createHash("sha1").update(text).digest("hex");
+export const hashText = (text: string | Buffer): string => createHash("sha256").update(text).digest("hex");
 
 const hashFile = (filePath: string): string | null => {
   try {

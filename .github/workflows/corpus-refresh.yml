@@ -1,0 +1,43 @@
+name: Corpus refresh
+
+# Regenerates the corpus manifest (benchmarks/corpus.json): searches GitHub for popular Vue/Nuxt repositories, verifies
+# each one is a Vue project, and pins its HEAD. Manual only. Read-only: the new manifest is uploaded as an artifact; copy it
+# over benchmarks/corpus.json in a pull request and review the diff (added, dropped and re-pinned repositories).
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of repositories in the manifest"
+        type: string
+        default: "1000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Discover and verify repositories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LIMIT: ${{ inputs.limit }}
+        run: node packages/vue-doctor/scripts/corpus/discover.mjs --limit "$LIMIT" --output "$RUNNER_TEMP/corpus.json"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: corpus-manifest
+          path: ${{ runner.temp }}/corpus.json
+          retention-days: 90

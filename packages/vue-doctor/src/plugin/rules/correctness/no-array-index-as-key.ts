@@ -1,4 +1,4 @@
-import { INDEX_PARAMETER_NAMES } from "../../constants.js";
+import { INDEX_PARAMETER_NAMES, RENDER_FUNCTIONS } from "../../constants.js";
 import { getStaticKeyName, WALK_STOP, walkAst } from "../../helpers.js";
 import { defineRule } from "../../define-rule.js";
 import type { EsTreeNode, RuleContext } from "../../types.js";
@@ -14,10 +14,18 @@ const referencesName = (node: EsTreeNode | null | undefined, name: string): bool
   return didFindReference;
 };
 
+/** `h(Row, { key: … })`: the object holds an element's props. A `key` field of any other object is plain data. */
+const isVNodeProps = (object: EsTreeNode | undefined): boolean => {
+  const call = object?.type === "ObjectExpression" ? object.parent : undefined;
+  if (call?.type !== "CallExpression" || !call.arguments.includes(object)) return false;
+  const name: string | undefined = call.callee.type === "MemberExpression" ? call.callee.property?.name : call.callee.name;
+  return name !== undefined && RENDER_FUNCTIONS.has(name.replace(/^_(?!c$|jsx)/, ""));
+};
+
 // `key: index`, `key: \`row-${index}\``, `key={index}` (JSX) or `h(Comp, { key: index })`.
 const isKeyUsingIndex = (node: EsTreeNode, indexName: string): boolean => {
   if (node.type === "Property" && getStaticKeyName(node) === "key") {
-    return referencesName(node.value, indexName);
+    return isVNodeProps(node.parent) && referencesName(node.value, indexName);
   }
   if (
     node.type === "JSXAttribute" &&

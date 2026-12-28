@@ -13,7 +13,6 @@
 | **Frameworks** | nuxt |
 | **Test files** | Not checked ([which files](/guide/configuration#test-files)) |
 
-
 ## Why it matters
 
 Use `useSeoMeta({ title, description })` instead of passing `meta` tags to `useHead()`
@@ -24,7 +23,7 @@ Review the finding and update the code according to best practices below.
 
 ## Agent Guidance
 
-Replace `useHead({ meta: [...] })` with `useSeoMeta({ title, description, ogTitle, ... })` for type-safe SEO tags.
+Replace `useHead({ meta: [...] })` with `useSeoMeta({ title, description, ogTitle, ... })` for type-safe SEO tags. Calls that also set `link`, `script` or attributes, and meta arrays built at runtime, are not reported: `useSeoMeta` cannot express them.
 
 ---
 

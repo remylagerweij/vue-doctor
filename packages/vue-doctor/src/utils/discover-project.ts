@@ -45,6 +45,7 @@ const FRAMEWORK_PACKAGES: Record<string, Framework> = {
   quasar: "quasar",
   "@quasar/app-vite": "quasar",
   "@quasar/app-webpack": "quasar",
+  "@quasar/app": "quasar",
   "@vue/cli-service": "vuecli",
 };
 
@@ -53,6 +54,7 @@ const FRAMEWORK_DISPLAY_NAMES: Record<Framework, string> = {
   vite: "Vite",
   quasar: "Quasar",
   vuecli: "Vue CLI",
+  nitro: "Nitro",
   unknown: "Vue",
 };
 
@@ -98,6 +100,19 @@ const detectFrameworkFromDependencies = (dependencies: Record<string, string>): 
   return "unknown";
 };
 
+/** UI frameworks other than Vue whose apps can also be served by Nitro (TanStack Start, SolidStart...). */
+const OTHER_UI_FRAMEWORKS = ["react", "preact", "svelte", "solid-js", "@angular/core"];
+
+/** A server built on Nitro alone (h3 handlers, no Vue app): the server rules apply, the Vue ones have nothing to check. */
+const isStandaloneNitro = (packageJson: PackageJson): boolean => {
+  const dependencies = collectAllDependencies(packageJson);
+  return (
+    Boolean(dependencies.nitropack || dependencies.nitro) &&
+    !hasVueDependency(packageJson) &&
+    !OTHER_UI_FRAMEWORKS.some((name) => dependencies[name])
+  );
+};
+
 const detectFrameworkFromConfig = (directory: string): Framework => {
   for (const filename of NUXT_CONFIG_FILENAMES) {
     if (fs.existsSync(path.join(directory, filename))) return "nuxt";
@@ -120,6 +135,34 @@ export const inferVueVersionFromNuxt = (nuxtVersion?: string | null): string => 
   if (cleaned.startsWith("2")) return "^2.7.0";
   if (cleaned.startsWith("4")) return "^3.5.0";
   return "^3.0.0";
+};
+
+/**
+ * Packages released in lockstep with Vue: their version is the Vue version. `@vue/compiler-sfc` is left
+ * out because formatters and bundler setups of other frameworks install it.
+ */
+const VUE_VERSIONED_PACKAGES = ["@vue/compat", "@vue/runtime-dom", "@vue/runtime-core", "vue-template-compiler", "vue-server-renderer"];
+
+/** The major version a range starts at, e.g. `^2.15.0` -> 2; `null` for `latest` and other tags. */
+const majorOf = (range: string): number | null => {
+  const match = /(\d+)/.exec(range);
+  return match ? Number(match[1]) : null;
+};
+
+/**
+ * Vue version of a project that does not list `vue` itself, from packages that bring it along:
+ * Nuxt, Quasar, VitePress, Slidev and the packages versioned with Vue. `null` when there are none.
+ */
+export const inferVueVersion = (dependencies: Record<string, string>): string | null => {
+  for (const name of VUE_VERSIONED_PACKAGES) {
+    if (dependencies[name]) return dependencies[name];
+  }
+  if (dependencies.nuxt) return inferVueVersionFromNuxt(dependencies.nuxt);
+  // Quasar 1 and `@quasar/app` 1-2 are the Vue 2 line; everything after is Vue 3.
+  if (dependencies.quasar) return majorOf(dependencies.quasar) === 1 ? "^2.6.0" : "^3.0.0";
+  if (dependencies["@quasar/app"]) return (majorOf(dependencies["@quasar/app"]) ?? 3) < 3 ? "^2.6.0" : "^3.0.0";
+  const vue3Only = ["@quasar/app-vite", "@quasar/app-webpack", "vitepress", "@slidev/cli"];
+  return vue3Only.some((name) => dependencies[name]) ? "^3.0.0" : null;
 };
 
 const extractDependencyInfo = (packageJson: PackageJson, directory?: string): DependencyInfo => {
@@ -210,12 +253,22 @@ const resolveWorkspaceDirectories = (rootDirectory: string, pattern: string): st
     );
 };
 
+/** Linters, type checkers and test helpers whose name mentions Vue; depending on one does not make a package a Vue project. */
+const VUE_TOOLING_PACKAGE =
+  /(?:^|\/)(?:vue-doctor|vue-tsc|vue-eslint-parser|vue-component-meta)$|^@vue\/(?:test-utils|tsconfig|eslint-config-|language-)|eslint-plugin-vue|eslint-config-vue|prettier-plugin-vue/;
+
 export const hasVueDependency = (packageJson: PackageJson): boolean => {
   const allDependencies = collectAllDependencies(packageJson);
-  return Object.keys(allDependencies).some(
-    (packageName) => packageName === "vue" || packageName === "nuxt" || packageName.includes("vue"),
+  return (
+    Object.keys(allDependencies).some(
+      (packageName) => packageName === "nuxt" || (packageName.includes("vue") && !VUE_TOOLING_PACKAGE.test(packageName)),
+    ) || inferVueVersion(allDependencies) !== null
   );
 };
+
+/** Whether a package is scanned as a project of its own: a Vue/Nuxt package or a standalone Nitro server. */
+const isProjectPackage = (packageJson: PackageJson): boolean =>
+  hasVueDependency(packageJson) || isStandaloneNitro(packageJson);
 
 const findVueInWorkspaces = (rootDirectory: string, packageJson: PackageJson): DependencyInfo => {
   const patterns = getWorkspacePatterns(rootDirectory, packageJson);
@@ -244,18 +297,21 @@ const findVueInWorkspaces = (rootDirectory: string, packageJson: PackageJson): D
   return result;
 };
 
-const findDependencyInfoFromMonorepoRoot = (directory: string): DependencyInfo => {
+/**
+ * What the enclosing monorepo adds to a workspace that does not declare it: the Vue version and
+ * framework of the root's own package.json. Siblings say nothing about a workspace's framework; only
+ * the Vue version is taken from them, for a workspace that uses Vue packages without declaring `vue`.
+ */
+const findDependencyInfoFromMonorepoRoot = (directory: string, packageJson: PackageJson): DependencyInfo => {
   const monorepoRoot = findMonorepoRoot(directory);
   if (!monorepoRoot) return { vueVersion: null, framework: "unknown" };
 
   const rootPackageJson = readPackageJson(path.join(monorepoRoot, "package.json"));
-  const rootInfo = extractDependencyInfo(rootPackageJson);
-  const workspaceInfo = findVueInWorkspaces(monorepoRoot, rootPackageJson);
+  const rootInfo = extractDependencyInfo(rootPackageJson, monorepoRoot);
+  const siblingVersion = (): string | null =>
+    hasVueDependency(packageJson) ? findVueInWorkspaces(monorepoRoot, rootPackageJson).vueVersion : null;
 
-  return {
-    vueVersion: rootInfo.vueVersion ?? workspaceInfo.vueVersion,
-    framework: rootInfo.framework !== "unknown" ? rootInfo.framework : workspaceInfo.framework,
-  };
+  return { vueVersion: rootInfo.vueVersion ?? siblingVersion(), framework: rootInfo.framework };
 };
 
 export const discoverVueSubprojects = (rootDirectory: string): WorkspacePackage[] => {
@@ -274,7 +330,7 @@ export const discoverVueSubprojects = (rootDirectory: string): WorkspacePackage[
     if (!fs.existsSync(packageJsonPath)) continue;
 
     const packageJson = readPackageJson(packageJsonPath);
-    if (!hasVueDependency(packageJson)) continue;
+    if (!isProjectPackage(packageJson)) continue;
 
     const name = packageJson.name ?? entry.name;
     packages.push({ name, directory: subdirectory });
@@ -306,7 +362,7 @@ export const listWorkspacePackages = (rootDirectory: string): WorkspacePackage[]
 
   for (const workspaceDirectory of listWorkspaceDirectories(rootDirectory)) {
     const workspacePackageJson = readPackageJson(path.join(workspaceDirectory, "package.json"));
-    if (!hasVueDependency(workspacePackageJson)) continue;
+    if (!isProjectPackage(workspacePackageJson)) continue;
 
     const name = workspacePackageJson.name ?? path.basename(workspaceDirectory);
     packages.push({ name, directory: workspaceDirectory });
@@ -315,8 +371,16 @@ export const listWorkspacePackages = (rootDirectory: string): WorkspacePackage[]
   return packages;
 };
 
+/** Names of the workspaces that are not scanned: they use neither Vue, Nuxt nor standalone Nitro. */
+export const listSkippedWorkspaceNames = (rootDirectory: string): string[] => {
+  const scanned = new Set(listWorkspacePackages(rootDirectory).map((workspace) => workspace.directory));
+  return listWorkspaceDirectories(rootDirectory)
+    .filter((directory) => !scanned.has(directory))
+    .map((directory) => readPackageJson(path.join(directory, "package.json")).name ?? path.basename(directory));
+};
+
 /**
- * The monorepo root itself as a project, when its own package.json depends on Vue or Nuxt (the
+ * The monorepo root itself as a project, when its own package.json depends on Vue, Nuxt or Nitro (the
  * same detection as for workspaces), e.g. a Nuxt app at the root with only `docs` as a workspace.
  */
 export const getRootPackage = (rootDirectory: string): WorkspacePackage | null => {
@@ -324,14 +388,14 @@ export const getRootPackage = (rootDirectory: string): WorkspacePackage | null =
   if (!fs.existsSync(packageJsonPath)) return null;
 
   const packageJson = readPackageJson(packageJsonPath);
-  if (!hasVueDependency(packageJson)) return null;
+  if (!isProjectPackage(packageJson)) return null;
   return { name: packageJson.name ?? path.basename(rootDirectory), directory: rootDirectory };
 };
 
 /**
- * Directories of the workspace projects (Vue workspaces) nested in a monorepo root; empty for any
+ * Directories of the workspace projects (Vue, Nuxt and Nitro workspaces) nested in a monorepo root; empty for any
  * other directory. They are scanned as projects of their own, so the root project's analysis must
- * leave their files alone. Workspaces without Vue are not projects: their files stay with the root.
+ * leave their files alone. Other workspaces are not projects: their files stay with the root.
  */
 export const listNestedWorkspaceDirectories = (directory: string): string[] =>
   isMonorepoRoot(directory)
@@ -363,6 +427,29 @@ export const resolveTsconfigPath = (directory: string): string | null => {
   return null;
 };
 
+const createProjectInfo = (
+  directory: string,
+  packageJson: PackageJson,
+  { vueVersion, framework }: DependencyInfo,
+): ProjectInfo => {
+  const projectName = packageJson.name ?? path.basename(directory);
+  const hasTypeScript = resolveTsconfigPath(directory) !== null;
+  const sourceFileCount = countSourceFiles(directory, listNestedWorkspaceDirectories(directory));
+
+  return {
+    rootDirectory: directory,
+    projectName,
+    vueVersion,
+    framework,
+    hasTypeScript,
+    sourceFileCount,
+  };
+};
+
+/** Vue Doctor has rules for this project: it uses Vue (or Nuxt), or is a standalone Nitro server. */
+export const isSupportedProject = (project: Pick<ProjectInfo, "vueVersion" | "framework">): boolean =>
+  project.vueVersion !== null || project.framework === "nitro";
+
 export const discoverProject = (directory: string): ProjectInfo => {
   const packageJsonPath = path.join(directory, "package.json");
   if (!fs.existsSync(packageJsonPath)) {
@@ -370,6 +457,9 @@ export const discoverProject = (directory: string): ProjectInfo => {
   }
 
   const packageJson = readPackageJson(packageJsonPath);
+  if (isStandaloneNitro(packageJson)) {
+    return createProjectInfo(directory, packageJson, { vueVersion: null, framework: "nitro" });
+  }
   let { vueVersion, framework } = extractDependencyInfo(packageJson, directory);
 
   // Also try to detect framework from config files
@@ -399,38 +489,13 @@ export const discoverProject = (directory: string): ProjectInfo => {
   }
 
   if ((!vueVersion || framework === "unknown") && !isMonorepoRoot(directory)) {
-    const monorepoInfo = findDependencyInfoFromMonorepoRoot(directory);
-    if (!vueVersion) {
-      vueVersion = monorepoInfo.vueVersion;
-    }
-    if (framework === "unknown") {
-      // If the package already declares its own Vue dependency, it is a Vue package,
-      // not a Nuxt/Vite app unless the monorepo root itself explicitly declares that framework.
-      if (!hasOwnVue) {
-        framework = monorepoInfo.framework;
-      } else {
-        const monorepoRoot = findMonorepoRoot(directory);
-        if (monorepoRoot) {
-          const rootPackageJson = readPackageJson(path.join(monorepoRoot, "package.json"));
-          const rootInfo = extractDependencyInfo(rootPackageJson, monorepoRoot);
-          if (rootInfo.framework !== "unknown") {
-            framework = rootInfo.framework;
-          }
-        }
-      }
-    }
+    const monorepoInfo = findDependencyInfoFromMonorepoRoot(directory, packageJson);
+    vueVersion ??= monorepoInfo.vueVersion;
+    if (framework === "unknown") framework = monorepoInfo.framework;
   }
 
-  const projectName = packageJson.name ?? path.basename(directory);
-  const hasTypeScript = resolveTsconfigPath(directory) !== null;
-  const sourceFileCount = countSourceFiles(directory, listNestedWorkspaceDirectories(directory));
+  // Last resort, so a VitePress docs site at a monorepo root does not hide its packages' Vue version.
+  vueVersion ??= inferVueVersion(collectAllDependencies(packageJson));
 
-  return {
-    rootDirectory: directory,
-    projectName,
-    vueVersion,
-    framework,
-    hasTypeScript,
-    sourceFileCount,
-  };
+  return createProjectInfo(directory, packageJson, { vueVersion, framework });
 };

@@ -1,4 +1,4 @@
-export type Framework = "nuxt" | "vite" | "quasar" | "vuecli" | "unknown";
+export type Framework = "nuxt" | "vite" | "quasar" | "vuecli" | "nitro" | "unknown";
 
 export interface ProjectInfo {
   rootDirectory: string;

@@ -20,7 +20,7 @@ const ruleKey = ruleIdOf;
  *
  * Line and column are deliberately left out, so moving code within a file (or adding lines above
  * it) keeps the fingerprint stable. Identical findings on identical lines in one file are told
- * apart by their order of appearance. Findings without a source line (e.g. an unused file) use
+ * apart by their order of appearance. Knip findings and findings without a source line use
  * their message as the snippet.
  *
  * `deferred` (audit mode, `--no-inline-disables`) holds findings that a normal run would not
@@ -46,6 +46,8 @@ export const addFingerprints = (
   };
 
   const snippetOf = (diagnostic: Diagnostic): string => {
+    // The message names the symbol, and baselines written when knip findings had no line keep matching.
+    if (diagnostic.plugin === "knip") return `message:${diagnostic.message}`;
     const lines = diagnostic.line > 0 ? readLines(diagnostic.filePath) : null;
     const line = lines?.[diagnostic.line - 1];
     return line === undefined ? `message:${diagnostic.message}` : normalizeSnippet(line);

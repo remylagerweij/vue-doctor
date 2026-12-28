@@ -10,10 +10,9 @@
 | **Fixable** | No |
 | **Engine** | `oxlint` |
 | **Since** | v2.0.0 |
-| **Frameworks** | nuxt |
+| **Frameworks** | nuxt, nitro |
 | **CWE** | CWE-601 |
 | **OWASP** | A01:2021 |
-
 ## Why it matters
 
 Redirect only to relative paths or allow-listed hosts: check `value.startsWith('/') && !value.startsWith('//')`, or parse it with `new URL(value, origin)` and compare the origin

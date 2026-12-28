@@ -58,6 +58,7 @@ export default defineConfig({
             { text: "AI coding agents", link: "/guide/agents" },
             { text: "MCP server", link: "/guide/mcp" },
             { text: "Configuration", link: "/guide/configuration" },
+            { text: "Monorepos", link: "/guide/monorepos" },
             { text: "Scoring formula", link: "/guide/scoring" },
             { text: "Dependency audit", link: "/guide/dependency-audit" },
             { text: "Suppressing findings", link: "/guide/suppressions" },

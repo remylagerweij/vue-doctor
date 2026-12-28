@@ -22,6 +22,10 @@ export default defineRule({
       const source = node.source?.value;
       if (typeof source !== "string") return;
       if (!source.startsWith(".")) return;
+      // `import Card from "./Card/index"` takes one module's default export (a component, a store),
+      // not a name re-exported by a barrel.
+      const specifiers: EsTreeNode[] = node.specifiers ?? [];
+      if (specifiers.length > 0 && specifiers.every((specifier) => specifier.type === "ImportDefaultSpecifier")) return;
 
       if (BARREL_INDEX_SUFFIXES.some((suffix) => source.endsWith(suffix)) || source.endsWith("/")) {
         context.report({

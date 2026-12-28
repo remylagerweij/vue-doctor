@@ -27,7 +27,8 @@ ruleTester.run("no-async-setup-without-suspense", rule, {
     },
     // Not a .vue file
     { code: `await load()`, filename: "util.ts" },
-    // Nuxt renders app.vue, error.vue, pages and layouts inside <Suspense>
+    // Nuxt's root component wraps the whole app in <Suspense>
+    { code: `const data = await useFetch("/api")`, filename: "app/components/Chart.vue", settings: nuxt },
     { code: `const data = await useFetch("/api")`, filename: "app/pages/index.vue", settings: nuxt },
     { code: `const data = await useFetch("/api")`, filename: "pages/[id].vue", settings: nuxt },
     { code: `const data = await useFetch("/api")`, filename: "app/layouts/default.vue", settings: nuxt },
@@ -38,8 +39,6 @@ ruleTester.run("no-async-setup-without-suspense", rule, {
     { code: `const data = await fetch("/api")`, filename: "Comp.vue", errors: [{ message }] },
     // Without Nuxt, pages/ is just a folder
     { code: `const data = await fetch("/api")`, filename: "src/pages/Home.vue", errors: [{ message }] },
-    // Nuxt components are not rendered inside Suspense by default
-    { code: `const data = await useFetch("/api")`, filename: "app/components/Chart.vue", settings: nuxt, errors: [{ message }] },
     { code: `export default { async setup() { await load() } }`, filename: "Comp.vue", errors: [{ message }] },
     { code: `export default { setup: async () => { await load() } }`, filename: "Comp.vue", errors: [{ message }] },
     {

@@ -23,6 +23,8 @@ export interface FixPlan {
   entries: FixPlanEntry[];
   /** Files with fixable findings that were not touched, and why. */
   skippedFiles: Array<{ filePath: string; reason: string }>;
+  /** Findings per rule that were left alone because their codemod only runs with `--unsafe`. */
+  needsUnsafe: Record<string, number>;
 }
 
 const isInside = (root: string, target: string): boolean => {
@@ -45,10 +47,15 @@ export const planFixes = (
   const includeUnsafe = options.unsafe === true;
   const projectRoot = fs.realpathSync(path.resolve(projectDirectory));
   const findingsByFile = new Map<string, Map<string, FixLocation[]>>();
+  const needsUnsafe: Record<string, number> = {};
   for (const diagnostic of diagnostics) {
     const ruleId = ruleIdOf(diagnostic);
     const codemod = CODEMODS.get(ruleId);
-    if (!codemod || (!includeUnsafe && codemod.safety === "unsafe")) continue;
+    if (!codemod) continue;
+    if (!includeUnsafe && codemod.safety === "unsafe") {
+      needsUnsafe[ruleId] = (needsUnsafe[ruleId] ?? 0) + 1;
+      continue;
+    }
     const byRule = findingsByFile.get(diagnostic.filePath) ?? new Map<string, FixLocation[]>();
     const locations = byRule.get(ruleId) ?? [];
     locations.push({ line: diagnostic.line, column: diagnostic.column });
@@ -56,7 +63,7 @@ export const planFixes = (
     findingsByFile.set(diagnostic.filePath, byRule);
   }
 
-  const plan: FixPlan = { entries: [], skippedFiles: [] };
+  const plan: FixPlan = { entries: [], skippedFiles: [], needsUnsafe };
   for (const [reportedPath, findings] of findingsByFile) {
     const filePath = toPosix(reportedPath);
     let absolutePath: string;
@@ -198,6 +205,21 @@ export const countFixedRules = (entries: readonly FixPlanEntry[]): Record<string
   return counts;
 };
 
+/** Points at `--unsafe` for findings whose codemod was left out, so "nothing to fix" is not a dead end. */
+const reportNeedsUnsafe = (plans: FixPassResult["plans"]): void => {
+  const counts: Record<string, number> = {};
+  for (const plan of plans) {
+    for (const [ruleId, count] of Object.entries(plan.needsUnsafe)) counts[ruleId] = (counts[ruleId] ?? 0) + count;
+  }
+  const rules = Object.entries(counts);
+  if (rules.length === 0) return;
+  const total = rules.reduce((sum, [, count]) => sum + count, 0);
+  logger.log(
+    `${plural(total, "finding")} ${total === 1 ? "has" : "have"} a codemod that only runs with --fix --unsafe: ` +
+      `${rules.map(([ruleId, count]) => `${ruleId} (${count})`).join(", ")}.`,
+  );
+};
+
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 /**
@@ -221,7 +243,8 @@ export const runFixPass = async (
 
   const entries = result.plans.flatMap((plan) => plan.entries);
   if (entries.length === 0) {
-    logger.log("No fixable findings.");
+    logger.log("No findings were fixed.");
+    reportNeedsUnsafe(result.plans);
     return result;
   }
   const counts = countFixedRules(entries);
@@ -233,6 +256,7 @@ export const runFixPass = async (
   if (options.dryRun) {
     output.line(formatFixDiffs(entries, options.displayRoot).join("\n\n"));
     logger.log(`Would fix ${plural(total, "finding")} in ${plural(entries.length, "file")}: ${byRule}. No files were changed.`);
+    reportNeedsUnsafe(result.plans);
     return result;
   }
 
@@ -248,5 +272,6 @@ export const runFixPass = async (
       .map(([ruleId, count]) => `${ruleId} (${count})`)
       .join(", ")}.`,
   );
+  reportNeedsUnsafe(result.plans);
   return result;
 };

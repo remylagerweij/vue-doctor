@@ -13,7 +13,6 @@
 | **Frameworks** | vue, nuxt |
 | **CWE** | CWE-540 |
 | **OWASP** | A05:2021 |
-
 ## Why it matters
 
 Variables with a `VITE_` / `NUXT_PUBLIC_` prefix are inlined into the browser bundle; keep secrets in server-only variables

@@ -1,6 +1,6 @@
 # Configuration Reference
 
-Vue Doctor is configured using `vue-doctor.config.ts` in the root of your project or workspace.
+Vue Doctor reads `vue-doctor.config.ts` from the directory of the project it scans. In a monorepo that is each workspace's own directory: a config at the repository root applies to the root project only ([Monorepos](/guide/monorepos)).
 
 ## TypeScript Configuration (`defineConfig`)
 
@@ -30,8 +30,8 @@ export default defineConfig({
 
   // Ignore settings
   ignore: {
-    rules: ["vue-doctor/bundle-size/no-lodash"],
-    paths: [
+    rules: ["vue-doctor/bundle-size/no-full-lodash-import"],
+    files: [
       "dist/**",
       "coverage/**",
       "legacy/**",
@@ -42,7 +42,6 @@ export default defineConfig({
   // Dependency audit (OSV.dev)
   audit: {
     enabled: false,
-    severity: "moderate", // "low" | "moderate" | "high" | "critical"
   },
 
   // Baseline file

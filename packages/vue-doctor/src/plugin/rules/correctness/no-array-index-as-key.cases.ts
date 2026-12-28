@@ -3,6 +3,15 @@ import type { RuleCases } from "../../rule-cases.js";
 const cases: RuleCases = {
   valid: [
     {
+      name: "key field of a plain object",
+      filename: "server/utils/lines.ts",
+      code: `export const lines = labels.map((label, index) => ({ key: \`line-\${index}\`, label }));\n`,
+    },
+    {
+      name: "key field of a returned record and of an argument to another function",
+      code: `export const jobs = groups.map((group, index) => { enqueue({ key: index }); return { key: index, group }; });\n`,
+    },
+    {
       name: "index used for display, not as a key",
       code: "export const labels = items.map((item, index) => `${index + 1}. ${item}`);\n",
     },
@@ -20,6 +29,10 @@ const cases: RuleCases = {
     },
   ],
   invalid: [
+    {
+      name: "createVNode keyed by the index",
+      code: `export const rows = items.map((item, index) => createVNode(Row, { key: index, item }));\n`,
+    },
     {
       name: "render function keyed by index",
       code: `export const rows = items.map((item, index) => h("li", { key: index }, item));\n`,

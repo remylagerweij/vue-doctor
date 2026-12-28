@@ -15,6 +15,8 @@ export interface ProviderPattern {
   regex: RegExp;
   /** How sure a match is a live credential; a pattern with a `verify` hook only matches when it passes. */
   confidence: "high" | "medium";
+  /** Made to be used from browsers (restricted by referrer), so not a secret by itself. */
+  browserKey?: boolean;
   /** Extra check on the matched text, for formats a regex cannot fully express (JWT claims). */
   verify?: (match: string) => boolean;
 }
@@ -44,6 +46,7 @@ export const PROVIDER_PATTERNS: readonly ProviderPattern[] = [
     description: "Google API key",
     regex: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/,
     confidence: "high",
+    browserKey: true,
   },
   {
     id: "github-token",

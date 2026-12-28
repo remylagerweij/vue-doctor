@@ -15,6 +15,8 @@ export interface RuleCase {
   filename?: string;
   /** The rule's options (`["warn", options]` in config), e.g. what a scan infers about the project. */
   options?: Record<string, unknown>;
+  /** The project's framework. Defaults to `nuxt`, which enables every rule. */
+  framework?: "nuxt" | "vite";
 }
 
 export interface InvalidRuleCase extends RuleCase {

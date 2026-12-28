@@ -163,6 +163,21 @@ describe("matchGlobPattern", () => {
 });
 
 describe("combineDiagnostics", () => {
+  const emits = (rule: string, line: number, filePath = "src/a.vue") => finding({ rule, line, filePath });
+
+  it("reports one $emit once when both emits rules see it", () => {
+    const own = "correctness/require-emits-declaration";
+    const upstream = "vue/require-explicit-emits";
+    const findings = [emits(own, 4), emits(upstream, 4), emits(own, 9), emits(upstream, 10), emits(own, 20), emits(own, 4, "src/b.vue")];
+    expect(combineDiagnostics(findings, [], "/p", false, null).map(({ rule, line, filePath }) => `${rule}:${filePath}:${line}`)).toEqual([
+      `${upstream}:src/a.vue:4`,
+      `${upstream}:src/a.vue:10`,
+      `${own}:src/a.vue:20`,
+      `${own}:src/b.vue:4`,
+    ]);
+    expect(combineDiagnostics(findings, [], "/p", false, { rules: { [upstream]: "off" } })).toHaveLength(4);
+  });
+
   it("merges lint and dead-code findings and applies the user config", () => {
     const lint = [finding(), finding({ rule: "no-eval", filePath: "src/b.ts" })];
     const dead = [finding({ plugin: "knip", rule: "files", category: "Dead Code", severity: "warning" })];

@@ -57,6 +57,10 @@ jobs:
           agent-prompt: true
 ```
 
+The action runs the CLI version of its own checkout: `@v2` follows the 2.x releases, and pinning the action to a tag or commit SHA pins the CLI too. Set the `version` input to run another one.
+
+At a monorepo root every Vue, Nuxt and Nitro workspace is scanned; see [Monorepos](/guide/monorepos#in-ci).
+
 ---
 
 ## PR Feedback Modes

@@ -82,7 +82,7 @@ describe("vue-doctor --fix (built CLI)", () => {
     expect(result.stderr).toContain("Fixed 4 findings in 3 files");
     const jsPerf = read(directory, "js-perf-issues.ts");
     expect(jsPerf).toContain("items.sort(); // Wait");
-    expect(jsPerf).toContain("items.sort()[0];");
+    expect(jsPerf).toContain("items.sort((a, b) => a - b)[0];");
     expect(jsPerf).toContain('const hoistedRegex = new RegExp("abc");');
     expect(read(directory, "template-issues.vue")).toContain('target="_blank" rel="noopener noreferrer"');
     expect(read(directory, "performance-issues.vue")).toContain("{ passive: true }");
@@ -101,7 +101,7 @@ describe("vue-doctor --fix (built CLI)", () => {
     const fixedTree = hashTree(directory);
     const again = runCli([directory, ...FAST, "--fix", "--score"]);
     expect(again.status, again.stderr).toBe(0);
-    expect(again.stderr).toContain("No fixable findings.");
+    expect(again.stderr).toContain("No findings were fixed.");
     expect(hashTree(directory)).toEqual(fixedTree);
   });
 
@@ -126,7 +126,7 @@ describe("vue-doctor --fix (built CLI)", () => {
     const fixedTree = hashTree(directory);
     const secondRun = runCli([directory, ...FAST, "--fix", "--unsafe", "--score"]);
     expect(secondRun.status, secondRun.stderr).toBe(0);
-    expect(secondRun.stderr).toContain("No fixable findings.");
+    expect(secondRun.stderr).toContain("No findings were fixed.");
     expect(hashTree(directory)).toEqual(fixedTree);
   });
 
@@ -228,6 +228,24 @@ describe("vue-doctor --fix (built CLI)", () => {
     expect(hashTree(directory)).toEqual(before);
   });
 
+  it("names the findings that need --unsafe instead of ending at nothing to fix", () => {
+    const directory = copyFixture();
+    for (const file of fs.readdirSync(directory)) if (/\.(?:vue|ts|js|css)$/.test(file)) fs.rmSync(path.join(directory, file));
+    const file = path.join(directory, "sorted.ts");
+    fs.writeFileSync(file, "export const sorted = (list: number[]) => [...list].sort();\n");
+
+    const plain = runCli([directory, ...FAST, "--fix"]);
+    expect(plain.stderr).toContain("No findings were fixed.");
+    expect(plain.stderr).toContain(
+      "1 finding has a codemod that only runs with --fix --unsafe: vue-doctor/performance/js-tosorted-immutable (1).",
+    );
+    expect(fs.readFileSync(file, "utf8")).toContain("[...list].sort()");
+
+    const unsafe = runCli([directory, ...FAST, "--fix", "--unsafe"]);
+    expect(unsafe.stderr).not.toContain("only runs with");
+    expect(fs.readFileSync(file, "utf8")).toContain("list.toSorted()");
+  });
+
   it("writes nothing when the project has no Vue dependency", () => {
     const directory = copyFixture();
     const packageJson = path.join(directory, "package.json");
@@ -235,7 +253,7 @@ describe("vue-doctor --fix (built CLI)", () => {
     const before = hashTree(directory);
     const result = runCli([directory, ...FAST, "--fix"]);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain("No Vue dependency found");
+    expect(result.stderr).toContain("No Vue, Nuxt or Nitro dependency found");
     expect(hashTree(directory)).toEqual(before);
   });
 });
