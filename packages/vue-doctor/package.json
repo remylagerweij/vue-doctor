@@ -101,7 +101,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "commander": "^15.1.0",
     "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.14.0",
