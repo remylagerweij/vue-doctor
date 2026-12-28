@@ -104,7 +104,7 @@
     "@typescript-eslint/parser": "^8.75.0",
     "commander": "^15.1.0",
     "eslint": "^10.17.0",
-    "eslint-plugin-vue": "^10.13.0",
+    "eslint-plugin-vue": "^10.14.0",
     "espree": "^11.2.0",
     "jiti": "^2.7.0",
     "knip": "^6.56.0",
